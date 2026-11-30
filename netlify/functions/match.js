@@ -20,7 +20,8 @@ export default async (req) => {
 
   const existing = await db.execute({
     sql: `SELECT id, user_a, user_b FROM rooms
-          WHERE status = 'active' AND (user_a = ? OR user_b = ?)
+          WHERE status = 'active' AND room_type = 'random'
+            AND (user_a = ? OR user_b = ?)
           LIMIT 1`,
     args: [sessionId, sessionId],
   });
@@ -52,8 +53,8 @@ export default async (req) => {
           args: [partnerId, sessionId],
         },
         {
-          sql: `INSERT INTO rooms (id, user_a, user_b, status, created_at)
-                VALUES (?, ?, ?, 'active', ?)`,
+          sql: `INSERT INTO rooms (id, user_a, user_b, status, created_at, room_type)
+                VALUES (?, ?, ?, 'active', ?, 'random')`,
           args: [roomId, partnerId, sessionId, now],
         },
       ],

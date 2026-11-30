@@ -5,7 +5,16 @@ export default async (req) => {
     return new Response("Method Not Allowed", { status: 405 });
   }
 
-  const { sessionId, roomId = null } = await req.json();
+  let payload;
+  try {
+    payload = await req.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+  const { sessionId, roomId = null } = payload;
   if (
     typeof sessionId !== "string" ||
     !sessionId ||
@@ -14,6 +23,7 @@ export default async (req) => {
     return Response.json({ error: "sessionId required" }, { status: 400 });
   }
 
+  const db = getDb();
   const statements = [
     {
       sql: "DELETE FROM waiting_users WHERE session_id = ?",
@@ -22,24 +32,46 @@ export default async (req) => {
   ];
 
   if (roomId) {
-    statements.push({
-      sql: `UPDATE rooms
-            SET status = 'closed', closed_by = ?
-            WHERE id = ? AND status = 'active'
-              AND (user_a = ? OR user_b = ?)`,
-      args: [sessionId, roomId, sessionId, sessionId],
+    const roomResult = await db.execute({
+      sql: "SELECT room_type FROM rooms WHERE id = ? AND status = 'active'",
+      args: [roomId],
     });
-    statements.push({
-      sql: `DELETE FROM messages
-            WHERE room_id = ?
-              AND EXISTS (
-                SELECT 1 FROM rooms
-                WHERE id = ? AND status = 'closed' AND closed_by = ?
-              )`,
-      args: [roomId, roomId, sessionId],
-    });
+
+    if (roomResult.rows[0]?.room_type === "group") {
+      statements.push({
+        sql: `UPDATE room_members SET left_at = ?
+              WHERE room_id = ? AND session_id = ? AND left_at IS NULL`,
+        args: [Date.now(), roomId, sessionId],
+      });
+    } else {
+      statements.push({
+        sql: `UPDATE rooms
+              SET status = 'closed', closed_by = ?
+              WHERE id = ? AND status = 'active' AND room_type = 'random'
+                AND (user_a = ? OR user_b = ?)`,
+        args: [sessionId, roomId, sessionId, sessionId],
+      });
+      statements.push({
+        sql: `UPDATE room_members SET left_at = ?
+              WHERE room_id = ? AND left_at IS NULL
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [Date.now(), roomId, roomId, sessionId],
+      });
+      statements.push({
+        sql: `DELETE FROM messages
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      });
+    }
   }
 
-  await getDb().batch(statements, "write");
+  await db.batch(statements, "write");
   return Response.json({ status: "left" });
 };
