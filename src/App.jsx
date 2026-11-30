@@ -1,5 +1,6 @@
 import "./App.css";
 import { useEffect, useRef, useState } from "react";
+import { Button, Card, Chip, Input } from "@heroui/react";
 
 function getSessionId() {
   let id = sessionStorage.getItem("chatrepos_session_id");
@@ -12,7 +13,7 @@ function getSessionId() {
 
 export default function App() {
   const [sessionId] = useState(getSessionId);
-  const [phase, setPhase] = useState("idle"); // 'idle' | 'searching' | 'chatting' | 'left'
+  const [phase, setPhase] = useState("idle");
   const [roomId, setRoomId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
@@ -127,8 +128,8 @@ export default function App() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  async function handleSend(e) {
-    e.preventDefault();
+  async function handleSend(event) {
+    event.preventDefault();
     const text = draft.trim();
     if (!text || !roomId || phase !== "chatting") return;
 
@@ -148,10 +149,16 @@ export default function App() {
   }
 
   const phaseLabel = {
-    idle: "Ready to play",
-    searching: "Finding a player",
-    chatting: "In a room",
-    left: "Room ended",
+    idle: "Anonymous",
+    searching: "Searching",
+    chatting: "Connected",
+    left: "Ended",
+  }[phase];
+  const phaseColor = {
+    idle: "default",
+    searching: "warning",
+    chatting: "success",
+    left: "default",
   }[phase];
 
   return (
@@ -159,144 +166,189 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
           <span className="brand-mark" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M5 7.5h22v15H15l-7 5v-5H5v-15Z" />
+              <path d="M11 13h10M11 17h7" />
+            </svg>
           </span>
           <span className="brand-name">ChatRepos</span>
         </a>
-        <div className={`phase-badge phase-badge--${phase}`} aria-live="polite">
-          <span className="phase-indicator" />
-          {phaseLabel}
-        </div>
+        <Chip
+          className={`phase-chip phase-chip--${phase}`}
+          color={phaseColor}
+          size="sm"
+          variant="soft"
+          aria-live="polite"
+        >
+          <span className="phase-indicator" aria-hidden="true" />
+          <Chip.Label>{phaseLabel}</Chip.Label>
+        </Chip>
       </header>
 
-      <section className={`game-panel game-panel--${phase}`}>
-        <div className="panel-heading">
-          <div>
-            <p className="eyebrow">A little corner of the internet</p>
-            <h1>Chat with a stranger.</h1>
-          </div>
-          {(phase === "chatting" || phase === "searching") && (
-            <button
-              className="button button--quiet"
-              type="button"
-              onClick={() =>
-                phase === "searching"
-                  ? leaveRoom("idle", "Search cancelled.")
-                  : leaveRoom("left", "You left the chat.")
-              }
-            >
-              {phase === "searching" ? "Cancel search" : "Leave room"}
-            </button>
-          )}
-        </div>
-
-        {phase === "idle" && (
-          <div className="welcome-layout">
-            <div className="welcome-copy">
-              <span className="pixel-tag">NO ACCOUNT NEEDED</span>
-              <h2>Meet someone new.</h2>
-              <p className="welcome-description">
-                Drop into a one-on-one text chat with a random person. Say hello,
-                see where the conversation goes, and leave whenever you like.
+      <div className={`app-layout app-layout--${phase}`}>
+        <Card className={`conversation-card conversation-card--${phase}`}>
+          <div className="panel-heading">
+            <div className="panel-heading-copy">
+              <p className="eyebrow">
+                {phase === "chatting" ? "Connected to a stranger" : "Anonymous text chat"}
               </p>
-              <button className="button button--primary" type="button" onClick={joinRandomRoom}>
-                <span className="button-icon" aria-hidden="true">+</span>
-                Find a player
-              </button>
-              {statusNote && <p className="notice" role="status">{statusNote}</p>}
+              <Card.Title className="panel-title">
+                {phase === "idle"
+                  ? "Random chat"
+                  : phase === "searching"
+                    ? "Finding someone"
+                    : phase === "chatting"
+                      ? "Conversation"
+                      : "Chat ended"}
+              </Card.Title>
             </div>
-            <div className="world-scene" aria-hidden="true">
-              <span className="scene-sun" />
-              <span className="scene-cloud scene-cloud--one" />
-              <span className="scene-cloud scene-cloud--two" />
-              <span className="scene-tree">
-                <i />
-                <i />
-              </span>
-              <span className="scene-ground" />
-            </div>
+            {(phase === "chatting" || phase === "searching") && (
+              <Button
+                className="leave-button"
+                size="sm"
+                variant="tertiary"
+                onPress={() =>
+                  phase === "searching"
+                    ? leaveRoom("idle", "Search cancelled.")
+                    : leaveRoom("left", "You left the chat.")
+                }
+              >
+                {phase === "searching" ? "Cancel" : "Stop"}
+              </Button>
+            )}
           </div>
-        )}
 
-        {phase === "searching" && (
-          <div className="state-panel" role="status">
-            <div className="search-blocks" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </div>
-            <div>
-              <h2>Looking for a player...</h2>
-              <p>Keeping the door open. You’ll be connected as soon as someone joins.</p>
-            </div>
-          </div>
-        )}
-
-        {phase === "chatting" && (
-          <div className="chat-layout">
-            <div className="chat-status">
-              <span className="connected-marker" />
-              <p>{statusNote || "You’re connected. Start with a friendly hello."}</p>
-            </div>
-            <div className="message-list" role="log" aria-live="polite" aria-label="Chat messages">
-              {messages.length === 0 && (
-                <div className="empty-chat">
-                  <span className="empty-chat-icon" aria-hidden="true">?</span>
-                  <p>No messages yet. Break the ice!</p>
+          <Card.Content className="panel-content">
+            {phase === "idle" && (
+              <div className="welcome-layout">
+                <div className="welcome-copy">
+                  <h1>Start a conversation</h1>
+                  <p className="welcome-description">
+                    We’ll pair you with one person at random. No account or profile needed.
+                  </p>
+                  <Button className="start-button" size="md" onPress={joinRandomRoom}>
+                    Start chat
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M4 10h11m-4-4 4 4-4 4" />
+                    </svg>
+                  </Button>
+                  {statusNote && <p className="notice" role="status">{statusNote}</p>}
                 </div>
-              )}
-              {messages.map((message) => {
-                const mine = message.sender_id === sessionId;
-                return (
-                  <div
-                    className={`message-row${mine ? " message-row--mine" : ""}`}
-                    key={message.id}
-                  >
-                    <span className="message-sender">{mine ? "You" : "Player"}</span>
-                    <p className="message-bubble">{message.body}</p>
-                  </div>
-                );
-              })}
-              <div ref={bottomRef} />
-            </div>
-            <form className="message-form" onSubmit={handleSend}>
-              <label className="sr-only" htmlFor="message-input">Your message</label>
-              <input
-                id="message-input"
-                type="text"
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder="Type a message..."
-                maxLength={1000}
-                autoComplete="off"
-              />
-              <button className="button button--primary" type="submit" disabled={!draft.trim()}>
-                Send
-              </button>
-            </form>
-          </div>
-        )}
+              </div>
+            )}
 
-        {phase === "left" && (
-          <div className="state-panel state-panel--ended">
-            <div className="ended-icon" aria-hidden="true">↗</div>
-            <div>
-              <h2>{statusNote || "This room has ended."}</h2>
-              <p>There are plenty more conversations waiting out there.</p>
-              <button className="button button--primary" type="button" onClick={joinRandomRoom}>
-                Find another player
-              </button>
+          {phase === "searching" && (
+            <div className="state-panel" role="status">
+              <div className="search-spinner" aria-hidden="true" />
+              <div>
+                <h2>Looking for a match</h2>
+                <p>This can take a moment. You’ll be connected when someone joins.</p>
+              </div>
             </div>
-          </div>
-        )}
-      </section>
+          )}
+
+          {phase === "chatting" && (
+            <div className="chat-layout">
+              <div className="chat-status">
+                <div className="partner-avatar" aria-hidden="true">A</div>
+                <div className="partner-details">
+                  <strong>Anonymous participant</strong>
+                  <span><i /> Online now</span>
+                </div>
+                {statusNote && <p role="status">{statusNote}</p>}
+              </div>
+              <div className="message-list" role="log" aria-live="polite" aria-label="Chat messages">
+                {messages.length === 0 && (
+                  <div className="empty-chat">
+                    <p>No messages yet</p>
+                    <span>Send a message to start the conversation.</span>
+                  </div>
+                )}
+                {messages.map((message) => {
+                  const mine = message.sender_id === sessionId;
+                  return (
+                    <div
+                      className={`message-row${mine ? " message-row--mine" : ""}`}
+                      key={message.id}
+                    >
+                      <span className="message-sender">{mine ? "You" : "Stranger"}</span>
+                      <p className="message-bubble">{message.body}</p>
+                    </div>
+                  );
+                })}
+                <div ref={bottomRef} />
+              </div>
+              <form className="message-form" onSubmit={handleSend}>
+                <Input
+                  aria-label="Your message"
+                  className="message-input"
+                  maxLength={1000}
+                  autoComplete="off"
+                  placeholder="Write a message..."
+                  value={draft}
+                  variant="secondary"
+                  onChange={(event) => setDraft(event.target.value)}
+                />
+                <Button className="send-button" type="submit" isDisabled={!draft.trim()}>
+                  Send
+                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="m3 9 14-6-5 14-2-6-7-2Z" />
+                    <path d="m10 11 7-8" />
+                  </svg>
+                </Button>
+              </form>
+            </div>
+          )}
+
+            {phase === "left" && (
+              <div className="state-panel state-panel--ended">
+                <div>
+                  <h2>{statusNote || "This chat has ended."}</h2>
+                  <p>Messages from this chat have been deleted.</p>
+                  <Button className="start-button" size="md" onPress={joinRandomRoom}>
+                    Start another chat
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M4 10h11m-4-4 4 4-4 4" />
+                    </svg>
+                  </Button>
+                </div>
+              </div>
+            )}
+          </Card.Content>
+        </Card>
+
+        <aside className="info-column">
+          <Card className="info-card">
+            <Card.Content className="info-content">
+              <h2>How it works</h2>
+              <ol className="steps-list">
+                <li>
+                  <span>1</span>
+                  <div><strong>Start a chat</strong><p>Join the matching queue.</p></div>
+                </li>
+                <li>
+                  <span>2</span>
+                  <div><strong>Meet someone</strong><p>We pair you one-to-one.</p></div>
+                </li>
+                <li>
+                  <span>3</span>
+                  <div><strong>Leave anytime</strong><p>Stop the chat whenever you want.</p></div>
+                </li>
+              </ol>
+            </Card.Content>
+          </Card>
+          <Card className="info-card info-card--privacy">
+            <Card.Content className="info-content">
+              <h2>Privacy</h2>
+              <p>Chats are anonymous. Messages are deleted when either person leaves.</p>
+            </Card.Content>
+          </Card>
+        </aside>
+      </div>
 
       <footer className="app-footer">
-        <span>Be kind. Keep it human.</span>
-        <span>One chat at a time</span>
+        <span>ChatRepos</span>
+        <span>Anonymous one-to-one text chat</span>
       </footer>
     </main>
   );
