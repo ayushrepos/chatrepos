@@ -4,18 +4,67 @@ import { Button, Input } from "@heroui/react";
 import PopcornMark from "./PopcornMark.jsx";
 
 const PHASE_STORAGE_KEY = "chatrepos_phase";
+const SESSION_ID_STORAGE_KEY = "chatrepos_session_id";
 const ROOM_STORAGE_KEY = "chatrepos_room_id";
 const ROOM_TYPE_STORAGE_KEY = "chatrepos_room_type";
 const ROOM_NAME_STORAGE_KEY = "chatrepos_room_name";
 const ROOM_CODE_STORAGE_KEY = "chatrepos_room_code";
+const ROOM_CODE_PATTERN = /[A-HJKMNP-Z2-9]{6}/;
+
+function normalizeRoomCode(value) {
+  const upperValue = value.toUpperCase();
+  const match = upperValue.match(ROOM_CODE_PATTERN);
+  if (match) return match[0];
+
+  const parts = upperValue.match(/[A-Z0-9]+/g) || [];
+  for (let start = parts.length - 1; start >= 0; start -= 1) {
+    let candidate = "";
+    for (let end = start; end < parts.length; end += 1) {
+      candidate += parts[end];
+      if (candidate.length > 6) break;
+      if (candidate.length === 6 && ROOM_CODE_PATTERN.test(candidate)) return candidate;
+    }
+  }
+
+  return upperValue.replace(/[^A-HJKMNP-Z2-9]/g, "").slice(0, 6);
+}
+
+function mergeMessages(currentMessages, incomingMessages) {
+  const messagesById = new Map(currentMessages.map((message) => [message.id, message]));
+  for (const message of incomingMessages) messagesById.set(message.id, message);
+
+  return [...messagesById.values()].sort((first, second) => {
+    const firstId = Number(first.id);
+    const secondId = Number(second.id);
+    const firstIsSaved = Number.isFinite(firstId);
+    const secondIsSaved = Number.isFinite(secondId);
+
+    if (firstIsSaved && secondIsSaved) return firstId - secondId;
+    if (firstIsSaved) return -1;
+    if (secondIsSaved) return 1;
+    return 0;
+  });
+}
 
 function getSessionId() {
-  let id = sessionStorage.getItem("chatrepos_session_id");
-  if (!id) {
-    id = crypto.randomUUID();
-    sessionStorage.setItem("chatrepos_session_id", id);
+  const tabId = sessionStorage.getItem(SESSION_ID_STORAGE_KEY);
+  const savedPhase = sessionStorage.getItem(PHASE_STORAGE_KEY);
+  const tabHasActiveChat =
+    savedPhase === "searching" ||
+    (savedPhase === "chatting" && sessionStorage.getItem(ROOM_STORAGE_KEY));
+  let deviceId = localStorage.getItem(SESSION_ID_STORAGE_KEY);
+
+  if (!deviceId) {
+    deviceId = tabId || crypto.randomUUID();
+    localStorage.setItem(SESSION_ID_STORAGE_KEY, deviceId);
   }
-  return id;
+
+  if (tabHasActiveChat && tabId && tabId !== deviceId) {
+    return tabId;
+  }
+
+  sessionStorage.setItem(SESSION_ID_STORAGE_KEY, deviceId);
+  return deviceId;
 }
 
 function getStoredPhase() {
@@ -76,7 +125,14 @@ function RoomJoinForm({ code, onCodeChange, onSubmit, joining }) {
           placeholder="6-character code"
           value={code}
           variant="secondary"
-          onChange={(event) => onCodeChange(event.target.value.toUpperCase())}
+          onChange={(event) => onCodeChange(normalizeRoomCode(event.target.value))}
+          onPaste={(event) => {
+            const pastedCode = normalizeRoomCode(event.clipboardData.getData("text"));
+            if (pastedCode.length === 6) {
+              event.preventDefault();
+              onCodeChange(pastedCode);
+            }
+          }}
         />
         <Button
           className="room-join-button"
@@ -119,7 +175,7 @@ function RoomCreateForm({ name, onNameChange, onSubmit, creating }) {
 }
 
 export default function App() {
-  const [sessionId] = useState(getSessionId);
+  const [sessionId, setSessionId] = useState(getSessionId);
   const [phase, setPhase] = useState(getStoredPhase);
   const [roomId, setRoomId] = useState(getStoredRoomId);
   const [roomInfo, setRoomInfo] = useState(getStoredRoomInfo);
@@ -135,6 +191,29 @@ export default function App() {
   const lastIdRef = useRef(0);
   const sendingRef = useRef(false);
   const bottomRef = useRef(null);
+
+  useEffect(() => {
+    const syncDeviceIdentity = (deviceId) => {
+      if (
+        !deviceId ||
+        deviceId === sessionId ||
+        phase === "searching" ||
+        phase === "chatting"
+      ) {
+        return;
+      }
+
+      sessionStorage.setItem(SESSION_ID_STORAGE_KEY, deviceId);
+      setSessionId(deviceId);
+    };
+    const handleStorage = (event) => {
+      if (event.key === SESSION_ID_STORAGE_KEY) syncDeviceIdentity(event.newValue);
+    };
+
+    syncDeviceIdentity(localStorage.getItem(SESSION_ID_STORAGE_KEY));
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [phase, sessionId]);
 
   useEffect(() => {
     storeChatState(phase, roomId, roomInfo);
@@ -191,7 +270,6 @@ export default function App() {
           setRoomId(data.roomId);
           setRoomInfo(nextRoomInfo);
           setPhase("chatting");
-          setStatusNote("Connected to a random stranger.");
         }
       } catch (error) {
         console.error("Matching request failed.", error);
@@ -248,7 +326,20 @@ export default function App() {
           const newMessages = data.messages.filter((message) => message.id > lastIdRef.current);
           if (newMessages.length > 0) {
             lastIdRef.current = newMessages[newMessages.length - 1].id;
-            setMessages((prev) => [...prev, ...newMessages]);
+            setMessages((prev) => {
+              const pending = prev.find(
+                (message) =>
+                  message.pending &&
+                  newMessages.some(
+                    (saved) =>
+                      saved.sender_id === message.sender_id && saved.body === message.body
+                  )
+              );
+              const withoutPending = pending
+                ? prev.filter((message) => message.id !== pending.id)
+                : prev;
+              return mergeMessages(withoutPending, newMessages);
+            });
           }
         }
 
@@ -271,7 +362,7 @@ export default function App() {
     };
 
     pollMessages();
-    const timer = setInterval(pollMessages, 1200);
+    const timer = setInterval(pollMessages, 600);
     return () => {
       cancelled = true;
       clearInterval(timer);
@@ -287,9 +378,19 @@ export default function App() {
     const text = draft.trim();
     if (!text || !roomId || phase !== "chatting" || sendingRef.current) return;
 
+    const optimisticId = `pending-${crypto.randomUUID()}`;
+    const optimisticMessage = {
+      id: optimisticId,
+      sender_id: sessionId,
+      body: text,
+      created_at: Date.now(),
+      pending: true,
+    };
     sendingRef.current = true;
     setSending(true);
     setStatusNote("");
+    setDraft("");
+    setMessages((prev) => mergeMessages(prev, [optimisticMessage]));
     try {
       const res = await fetch("/api/messages", {
         method: "POST",
@@ -308,10 +409,19 @@ export default function App() {
       } else if (!res.ok) {
         throw new Error(`Sending message failed with status ${res.status}.`);
       } else {
-        setDraft("");
+        const data = await res.json();
+        if (!data.message) throw new Error("Message response did not include the saved message.");
+        setMessages((prev) =>
+          mergeMessages(
+            prev.filter((message) => message.id !== optimisticId),
+            [data.message]
+          )
+        );
       }
     } catch (error) {
       console.error("Message send failed.", error);
+      setMessages((prev) => prev.filter((message) => message.id !== optimisticId));
+      setDraft((current) => current || text);
       setStatusNote("Message could not be sent. Please try again.");
     } finally {
       sendingRef.current = false;
@@ -321,7 +431,7 @@ export default function App() {
 
   async function joinGroupRoom(event) {
     event.preventDefault();
-    const code = roomCodeInput.trim().toUpperCase();
+    const code = normalizeRoomCode(roomCodeInput);
     if (!code || joiningRoom) return;
 
     setJoiningRoom(true);
@@ -429,7 +539,7 @@ export default function App() {
                     <span />
                     {roomInfo.type === "group"
                       ? `Room ${roomInfo.code} · ${roomInfo.participantCount || 1} members`
-                      : "Connected"}
+                      : "Connected to a random stranger."}
                   </p>
                 </div>
                 <Button
@@ -531,9 +641,9 @@ export default function App() {
                       <h2 id="privacy-title">Clear about what stays here.</h2>
                     </div>
                     <p className="privacy-intro">
-                      No account or profile is required. A random session ID keeps your chat
-                      connected in this browser tab. Room details, participant IDs, connection
-                      timestamps, and message content are stored in Turso to run the service.
+                      No account is required. A random session ID identifies you across tabs in
+                      this browser profile. Room details, participant IDs, connection timestamps,
+                      and message content are stored in Turso to run the service.
                     </p>
                     <div className="privacy-facts">
                       <article>
