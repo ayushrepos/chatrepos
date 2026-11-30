@@ -31,6 +31,7 @@ export default function App() {
   async function leaveRoom(nextPhase = "left", note = "You left the chat.") {
     const currentRoom = roomId;
     setRoomId(null);
+    setMessages([]);
     setPhase(nextPhase);
     setStatusNote(note);
 
@@ -91,6 +92,7 @@ export default function App() {
 
         if (data.roomStatus === "closed") {
           setRoomId(null);
+          setMessages([]);
           setPhase("left");
           setStatusNote(
             data.closedBy === sessionId ? "You left the chat." : "Stranger disconnected."
@@ -139,6 +141,7 @@ export default function App() {
 
     if (res.status === 409) {
       setRoomId(null);
+      setMessages([]);
       setPhase("left");
       setStatusNote("Stranger disconnected.");
     }

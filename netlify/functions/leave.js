@@ -29,6 +29,15 @@ export default async (req) => {
               AND (user_a = ? OR user_b = ?)`,
       args: [sessionId, roomId, sessionId, sessionId],
     });
+    statements.push({
+      sql: `DELETE FROM messages
+            WHERE room_id = ?
+              AND EXISTS (
+                SELECT 1 FROM rooms
+                WHERE id = ? AND status = 'closed' AND closed_by = ?
+              )`,
+      args: [roomId, roomId, sessionId],
+    });
   }
 
   await getDb().batch(statements, "write");
