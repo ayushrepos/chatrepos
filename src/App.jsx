@@ -1,6 +1,7 @@
 import "./App.css";
 import { useEffect, useRef, useState } from "react";
-import { Button, Chip, Input } from "@heroui/react";
+import { Button, Input } from "@heroui/react";
+import PopcornMark from "./PopcornMark.jsx";
 
 const PHASE_STORAGE_KEY = "chatrepos_phase";
 const ROOM_STORAGE_KEY = "chatrepos_room_id";
@@ -89,6 +90,34 @@ function RoomJoinForm({ code, onCodeChange, onSubmit, joining }) {
   );
 }
 
+function RoomCreateForm({ name, onNameChange, onSubmit, creating }) {
+  return (
+    <form className="room-join-form" onSubmit={onSubmit}>
+      <label className="room-join-label" htmlFor="new-room-name">Room name</label>
+      <div className="room-join-controls">
+        <Input
+          id="new-room-name"
+          aria-label="Room name"
+          className="room-name-input"
+          maxLength={60}
+          autoComplete="off"
+          placeholder="e.g. Friday plans"
+          value={name}
+          variant="secondary"
+          onChange={(event) => onNameChange(event.target.value)}
+        />
+        <Button
+          className="room-create-button"
+          type="submit"
+          isDisabled={name.trim().length < 2 || creating}
+        >
+          {creating ? "Creating…" : "Create"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export default function App() {
   const [sessionId] = useState(getSessionId);
   const [phase, setPhase] = useState(getStoredPhase);
@@ -101,6 +130,8 @@ export default function App() {
   const [sending, setSending] = useState(false);
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [joiningRoom, setJoiningRoom] = useState(false);
+  const [roomNameInput, setRoomNameInput] = useState("");
+  const [creatingRoom, setCreatingRoom] = useState(false);
   const lastIdRef = useRef(0);
   const sendingRef = useRef(false);
   const bottomRef = useRef(null);
@@ -307,18 +338,12 @@ export default function App() {
         return;
       }
 
-      const nextRoomInfo = {
-        type: "group",
+      enterGroupRoom({
+        id: data.roomId,
         name: data.name,
         code: data.code,
         participantCount: data.participantCount,
-      };
-      lastIdRef.current = 0;
-      setMessages([]);
-      setRoomInfo(nextRoomInfo);
-      setRoomId(data.roomId);
-      storeChatState("chatting", data.roomId, nextRoomInfo);
-      setPhase("chatting");
+      });
       setRoomCodeInput("");
       setStatusNote("");
     } catch (error) {
@@ -329,75 +354,68 @@ export default function App() {
     }
   }
 
-  const phaseLabel = {
-    idle: "Anonymous",
-    searching: "Looking for someone",
-    chatting: "Connected",
-    left: "Chat ended",
-  }[phase];
-  const phaseColor = phase === "chatting" ? "success" : phase === "searching" ? "warning" : "default";
+  function enterGroupRoom(room) {
+    const nextRoomInfo = {
+      type: "group",
+      name: room.name,
+      code: room.code,
+      participantCount: room.participantCount,
+    };
+    lastIdRef.current = 0;
+    setMessages([]);
+    setRoomInfo(nextRoomInfo);
+    setRoomId(room.id);
+    storeChatState("chatting", room.id, nextRoomInfo);
+    setPhase("chatting");
+  }
+
+  async function createGroupRoom(event) {
+    event.preventDefault();
+    const name = roomNameInput.trim();
+    if (name.length < 2 || creatingRoom) return;
+
+    setCreatingRoom(true);
+    setStatusNote("");
+    try {
+      const res = await fetch("/api/room-create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId, name }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusNote(data.error || "Could not create the room.");
+        return;
+      }
+
+      enterGroupRoom(data.room);
+      setRoomNameInput("");
+    } catch (error) {
+      console.error("Creating room failed.", error);
+      setStatusNote("Could not create the room. Please try again.");
+    } finally {
+      setCreatingRoom(false);
+    }
+  }
 
   return (
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
-          <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none">
-              <path d="M5 7.5h22v15H15l-7 5v-5H5v-15Z" />
-              <path d="M11 13h10M11 17h7" />
-            </svg>
+          <span className="brand-mark">
+            <PopcornMark />
           </span>
           <span className="brand-name">ChatRepos</span>
         </a>
-        <Chip
-          className={`phase-chip phase-chip--${phase}`}
-          color={phaseColor}
-          size="sm"
-          variant="soft"
-          aria-live="polite"
-        >
-          <span className="phase-indicator" aria-hidden="true" />
-          <Chip.Label>{phaseLabel}</Chip.Label>
-        </Chip>
-        <a className="admin-link" href="/admin">Admin</a>
+        {phase === "idle" && (
+          <nav className="landing-nav" aria-label="Page sections">
+            <a href="#privacy">Privacy</a>
+            <a href="#faqs">FAQs</a>
+          </nav>
+        )}
       </header>
 
       <div className={`app-layout app-layout--${phase}`}>
-        <aside className="sidebar">
-          <h1 className="sidebar-title">Messages</h1>
-          {phase === "idle" || phase === "left" ? (
-            <Button className="new-chat-button" onPress={joinRandomRoom}>
-              <span aria-hidden="true">+</span>
-              New conversation
-            </Button>
-          ) : (
-            <Button
-              className="new-chat-button new-chat-button--active"
-              onPress={() =>
-                phase === "searching"
-                  ? leaveRoom("idle", "Search cancelled.")
-                  : leaveRoom("left", "You left the chat.")
-              }
-            >
-              <span aria-hidden="true">×</span>
-              {phase === "searching" ? "Cancel search" : "End conversation"}
-            </Button>
-          )}
-
-          <div className="sidebar-divider" />
-          <div className="sidebar-note">
-            <span className="sidebar-note-icon" aria-hidden="true">i</span>
-            <div>
-              <strong>Private by design</strong>
-              <p>No account needed. Random chats are deleted when they end; room chats remain until closed.</p>
-            </div>
-          </div>
-          <div className="sidebar-bottom">
-            <span className="sidebar-presence" />
-            Anonymous chat
-          </div>
-        </aside>
-
         <section className={`conversation-panel conversation-panel--${phase}`}>
           <header className="conversation-header">
             {phase === "chatting" ? (
@@ -442,7 +460,7 @@ export default function App() {
                 </div>
                 {phase === "searching" && (
                   <Button
-                    className="header-action"
+                    className="header-action header-action--danger"
                     variant="tertiary"
                     onPress={() => leaveRoom("idle", "Search cancelled.")}
                   >
@@ -455,25 +473,139 @@ export default function App() {
 
           {phase === "idle" && (
             <div className="home-view">
-              <div className="home-content">
-                <span className="home-icon" aria-hidden="true">
-                  <svg viewBox="0 0 48 48" fill="none">
-                    <path d="M8 10h32v23H22l-9 7v-7H8V10Z" />
-                    <path d="M16 19h16M16 25h11" />
-                  </svg>
-                </span>
-                <h1>Say hello to someone new.</h1>
-                <p>Start an anonymous one-to-one chat. No account or profile required.</p>
-                <Button className="home-start-button" onPress={joinRandomRoom}>
-                  Start a conversation
-                  <span aria-hidden="true">→</span>
-                </Button>
-                <RoomJoinForm
-                  code={roomCodeInput}
-                  onCodeChange={setRoomCodeInput}
-                  onSubmit={joinGroupRoom}
-                  joining={joiningRoom}
-                />
+              <div className="landing-page">
+                <section className="landing-intro">
+                  <p className="landing-eyebrow">ONE-TO-ONE OR GROUP CHAT</p>
+                  <h1>Talk to someone new.</h1>
+                  <p className="landing-description">
+                    Start a one-to-one chat or join a group using its room code.
+                  </p>
+                </section>
+                <section className="landing-options" aria-label="Choose a conversation">
+                  <article className="landing-option landing-option--random">
+                    <span className="landing-option-index">01</span>
+                    <div>
+                      <h2>Random conversation</h2>
+                      <p>Get paired for a one-to-one conversation.</p>
+                    </div>
+                    <Button className="home-start-button" onPress={joinRandomRoom}>
+                      Start a conversation
+                      <span aria-hidden="true">→</span>
+                    </Button>
+                  </article>
+                  <article className="landing-option landing-option--group">
+                    <span className="landing-option-index">02</span>
+                    <div>
+                      <h2>Create a group room</h2>
+                      <p>Choose a name. We’ll make a code to share.</p>
+                    </div>
+                    <RoomCreateForm
+                      name={roomNameInput}
+                      onNameChange={setRoomNameInput}
+                      onSubmit={createGroupRoom}
+                      creating={creatingRoom}
+                    />
+                  </article>
+                  <article className="landing-option landing-option--join">
+                    <span className="landing-option-index">03</span>
+                    <div>
+                      <h2>Join a group room</h2>
+                      <p>Enter the six-character code you were given.</p>
+                    </div>
+                    <RoomJoinForm
+                      code={roomCodeInput}
+                      onCodeChange={setRoomCodeInput}
+                      onSubmit={joinGroupRoom}
+                      joining={joiningRoom}
+                    />
+                  </article>
+                </section>
+                <div className="landing-information">
+                  <section
+                    className="landing-info-section"
+                    id="privacy"
+                    aria-labelledby="privacy-title"
+                  >
+                    <div className="landing-info-heading">
+                      <p className="landing-eyebrow">PRIVACY</p>
+                      <h2 id="privacy-title">Clear about what stays here.</h2>
+                    </div>
+                    <p className="privacy-intro">
+                      No account or profile is required. A random session ID keeps your chat
+                      connected in this browser tab. Room details, participant IDs, connection
+                      timestamps, and message content are stored in Turso to run the service.
+                    </p>
+                    <div className="privacy-facts">
+                      <article>
+                        <h3>Who sees messages</h3>
+                        <p>
+                          People in the room can read its messages. The admin dashboard shows
+                          connection details, not message content. Site operators with database
+                          credentials can access stored records.
+                        </p>
+                      </article>
+                      <article>
+                        <h3>Random chats</h3>
+                        <p>
+                          Messages are deleted when a participant ends the chat. Reloading keeps
+                          the chat open; closing a tab without ending it does not immediately
+                          delete its messages.
+                        </p>
+                      </article>
+                      <article>
+                        <h3>Group rooms</h3>
+                        <p>
+                          Messages remain while members are in the room. When the last member
+                          leaves, the room closes and its messages are permanently deleted. An
+                          admin can also close the room sooner.
+                        </p>
+                      </article>
+                    </div>
+                  </section>
+
+                  <section
+                    className="landing-info-section"
+                    id="faqs"
+                    aria-labelledby="faqs-title"
+                  >
+                    <div className="landing-info-heading">
+                      <p className="landing-eyebrow">FAQ</p>
+                      <h2 id="faqs-title">A few useful details.</h2>
+                    </div>
+                    <div className="faq-list">
+                      <details>
+                        <summary>Do I need to sign up?</summary>
+                        <p>
+                          No. ChatRepos uses a random session ID in your browser tab instead of
+                          an account or profile.
+                        </p>
+                      </details>
+                      <details>
+                        <summary>How do I create or join a group?</summary>
+                        <p>
+                          Choose a room name to create a room; you’ll join it immediately and
+                          receive a six-character code to share. To join an existing room, enter
+                          its code. Rooms hold up to 10 active members.
+                        </p>
+                      </details>
+                      <details>
+                        <summary>What happens when I leave a group room?</summary>
+                        <p>
+                          The room stays open while other members remain. When the last member
+                          leaves, the room closes and its messages are permanently deleted. An
+                          admin can also close it sooner.
+                        </p>
+                      </details>
+                      <details>
+                        <summary>Can I return to my chat after a reload?</summary>
+                        <p>
+                          Reloading the same browser tab keeps your current chat. A different
+                          device or a new tab does not automatically inherit that session.
+                        </p>
+                      </details>
+                    </div>
+                  </section>
+                </div>
                 {statusNote && <p className="home-notice" role="status">{statusNote}</p>}
               </div>
             </div>
@@ -548,7 +680,7 @@ export default function App() {
               <h2>{statusNote || "This conversation has ended."}</h2>
               <p>
                 {endedRoomType === "group"
-                  ? "The room remains available to other members until an admin closes it."
+                  ? "If other members remain, the room stays open. When the last member leaves, it closes and its messages are permanently deleted."
                   : "Messages from this conversation have been deleted."}
               </p>
               <RoomJoinForm

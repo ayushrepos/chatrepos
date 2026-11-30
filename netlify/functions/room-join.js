@@ -42,22 +42,38 @@ export default async (req) => {
   });
 
   if (existing.rows.length > 0 && existing.rows[0].left_at === null) {
-    await db.execute({
+    const updated = await db.execute({
       sql: `UPDATE room_members SET last_seen = ?
-            WHERE room_id = ? AND session_id = ? AND left_at IS NULL`,
-      args: [Date.now(), room.id, sessionId],
+            WHERE room_id = ? AND session_id = ? AND left_at IS NULL
+              AND EXISTS (
+                SELECT 1 FROM rooms WHERE id = ? AND status = 'active'
+              )
+            RETURNING session_id`,
+      args: [Date.now(), room.id, sessionId, room.id],
     });
+    if (updated.rows.length === 0) {
+      return Response.json({ error: "Room not found or no longer active." }, { status: 404 });
+    }
   } else {
     try {
-      await db.execute({
+      const joined = await db.execute({
         sql: `INSERT INTO room_members (room_id, session_id, joined_at, last_seen, left_at)
-              VALUES (?, ?, ?, ?, NULL)
+              SELECT ?, ?, ?, ?, NULL
+              WHERE EXISTS (
+                SELECT 1 FROM rooms WHERE id = ? AND status = 'active'
+              )
               ON CONFLICT(room_id, session_id)
               DO UPDATE SET joined_at = excluded.joined_at,
                             last_seen = excluded.last_seen,
                             left_at = NULL`,
-        args: [room.id, sessionId, Date.now(), Date.now()],
+        args: [room.id, sessionId, Date.now(), Date.now(), room.id],
       });
+      if (joined.rowsAffected === 0) {
+        return Response.json(
+          { error: "Room not found or no longer active." },
+          { status: 404 }
+        );
+      }
     } catch (error) {
       if (String(error.message).includes("group room is full")) {
         return Response.json(

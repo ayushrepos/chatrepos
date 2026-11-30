@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import "./App.css";
+import PopcornMark from "./PopcornMark.jsx";
 
 function formatTime(value) {
   const timestamp = Number(value);
@@ -151,11 +152,8 @@ export default function AdminApp() {
     <main className="admin-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
-          <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none">
-              <path d="M5 7.5h22v15H15l-7 5v-5H5v-15Z" />
-              <path d="M11 13h10M11 17h7" />
-            </svg>
+          <span className="brand-mark">
+            <PopcornMark />
           </span>
           <span className="brand-name">ChatRepos</span>
         </a>

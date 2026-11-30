@@ -1,15 +1,7 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { getDb } from "./_db.js";
 import { hasAdminSession } from "./_admin.js";
-
-const ROOM_CODE_CHARACTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-
-function createRoomCode() {
-  return Array.from(
-    { length: 6 },
-    () => ROOM_CODE_CHARACTERS[randomInt(ROOM_CODE_CHARACTERS.length)]
-  ).join("");
-}
+import { createRoomCode } from "./_rooms.js";
 
 export default async (req) => {
   if (!hasAdminSession(req)) {

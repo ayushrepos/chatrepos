@@ -38,10 +38,35 @@ export default async (req) => {
     });
 
     if (roomResult.rows[0]?.room_type === "group") {
+      const leftAt = Date.now();
       statements.push({
         sql: `UPDATE room_members SET left_at = ?
               WHERE room_id = ? AND session_id = ? AND left_at IS NULL`,
-        args: [Date.now(), roomId, sessionId],
+        args: [leftAt, roomId, sessionId],
+      });
+      statements.push({
+        sql: `UPDATE rooms
+              SET status = 'closed', closed_by = ?
+              WHERE id = ? AND room_type = 'group' AND status = 'active'
+                AND EXISTS (
+                  SELECT 1 FROM room_members
+                  WHERE room_id = ? AND session_id = ? AND left_at = ?
+                )
+                AND NOT EXISTS (
+                  SELECT 1 FROM room_members
+                  WHERE room_id = ? AND left_at IS NULL
+                )`,
+        args: [sessionId, roomId, roomId, sessionId, leftAt, roomId],
+      });
+      statements.push({
+        sql: `DELETE FROM messages
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND room_type = 'group'
+                    AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
       });
     } else {
       statements.push({
