@@ -1,3 +1,4 @@
+import "./App.css";
 import { useEffect, useRef, useState } from "react";
 
 function getSessionId() {
@@ -143,95 +144,157 @@ export default function App() {
     }
   }
 
+  const phaseLabel = {
+    idle: "Ready to play",
+    searching: "Finding a player",
+    chatting: "In a room",
+    left: "Room ended",
+  }[phase];
+
   return (
-    <main style={{ maxWidth: 640, margin: "40px auto", padding: "0 16px", fontFamily: "system-ui, sans-serif" }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <h1 style={{ margin: 0, fontSize: 24 }}>ChatRepos</h1>
-        {(phase === "chatting" || phase === "searching") && (
-          <button
-            type="button"
-            onClick={() =>
-              phase === "searching"
-                ? leaveRoom("idle", "Cancelled search.")
-                : leaveRoom("left", "You left the chat.")
-            }
-          >
-            {phase === "searching" ? "Cancel" : "Leave"}
-          </button>
-        )}
+    <main className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="ChatRepos home">
+          <span className="brand-mark" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="brand-name">ChatRepos</span>
+        </a>
+        <div className={`phase-badge phase-badge--${phase}`} aria-live="polite">
+          <span className="phase-indicator" />
+          {phaseLabel}
+        </div>
       </header>
 
-      {phase === "idle" && (
-        <div>
-          <p>Anonymous 1-on-1 text chat. Click below to join a random room.</p>
-          <button type="button" onClick={joinRandomRoom}>
-            Join Random Room
-          </button>
-          {statusNote && <p>{statusNote}</p>}
-        </div>
-      )}
-
-      {phase === "searching" && <p>Looking for a stranger...</p>}
-
-      {phase === "chatting" && (
-        <div>
-          {statusNote && <p style={{ fontSize: 13, opacity: 0.75 }}>{statusNote}</p>}
-          <div
-            style={{
-              border: "1px solid #ccc",
-              borderRadius: 8,
-              padding: 12,
-              height: 360,
-              overflowY: "auto",
-              marginBottom: 12,
-            }}
-          >
-            {messages.map((m) => {
-              const mine = m.sender_id === sessionId;
-              return (
-                <div key={m.id} style={{ marginBottom: 8, textAlign: mine ? "right" : "left" }}>
-                  <span
-                    style={{
-                      display: "inline-block",
-                      padding: "6px 10px",
-                      borderRadius: 8,
-                      background: mine ? "#e6f0ff" : "#f2f2f2",
-                      color: "#111",
-                      maxWidth: "80%",
-                      wordBreak: "break-word",
-                    }}
-                  >
-                    {mine ? "You: " : "Stranger: "}
-                    {m.body}
-                  </span>
-                </div>
-              );
-            })}
-            <div ref={bottomRef} />
+      <section className={`game-panel game-panel--${phase}`}>
+        <div className="panel-heading">
+          <div>
+            <p className="eyebrow">A little corner of the internet</p>
+            <h1>Chat with a stranger.</h1>
           </div>
-
-          <form onSubmit={handleSend} style={{ display: "flex", gap: 8 }}>
-            <input
-              type="text"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Type a message..."
-              maxLength={1000}
-              style={{ flex: 1, padding: 8 }}
-            />
-            <button type="submit">Send</button>
-          </form>
+          {(phase === "chatting" || phase === "searching") && (
+            <button
+              className="button button--quiet"
+              type="button"
+              onClick={() =>
+                phase === "searching"
+                  ? leaveRoom("idle", "Search cancelled.")
+                  : leaveRoom("left", "You left the chat.")
+              }
+            >
+              {phase === "searching" ? "Cancel search" : "Leave room"}
+            </button>
+          )}
         </div>
-      )}
 
-      {phase === "left" && (
-        <div>
-          <p>{statusNote || "Chat ended."}</p>
-          <button type="button" onClick={joinRandomRoom}>
-            Find Another Stranger
-          </button>
-        </div>
-      )}
+        {phase === "idle" && (
+          <div className="welcome-layout">
+            <div className="welcome-copy">
+              <span className="pixel-tag">NO ACCOUNT NEEDED</span>
+              <h2>Meet someone new.</h2>
+              <p className="welcome-description">
+                Drop into a one-on-one text chat with a random person. Say hello,
+                see where the conversation goes, and leave whenever you like.
+              </p>
+              <button className="button button--primary" type="button" onClick={joinRandomRoom}>
+                <span className="button-icon" aria-hidden="true">+</span>
+                Find a player
+              </button>
+              {statusNote && <p className="notice" role="status">{statusNote}</p>}
+            </div>
+            <div className="world-scene" aria-hidden="true">
+              <span className="scene-sun" />
+              <span className="scene-cloud scene-cloud--one" />
+              <span className="scene-cloud scene-cloud--two" />
+              <span className="scene-tree">
+                <i />
+                <i />
+              </span>
+              <span className="scene-ground" />
+            </div>
+          </div>
+        )}
+
+        {phase === "searching" && (
+          <div className="state-panel" role="status">
+            <div className="search-blocks" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </div>
+            <div>
+              <h2>Looking for a player...</h2>
+              <p>Keeping the door open. You’ll be connected as soon as someone joins.</p>
+            </div>
+          </div>
+        )}
+
+        {phase === "chatting" && (
+          <div className="chat-layout">
+            <div className="chat-status">
+              <span className="connected-marker" />
+              <p>{statusNote || "You’re connected. Start with a friendly hello."}</p>
+            </div>
+            <div className="message-list" role="log" aria-live="polite" aria-label="Chat messages">
+              {messages.length === 0 && (
+                <div className="empty-chat">
+                  <span className="empty-chat-icon" aria-hidden="true">?</span>
+                  <p>No messages yet. Break the ice!</p>
+                </div>
+              )}
+              {messages.map((message) => {
+                const mine = message.sender_id === sessionId;
+                return (
+                  <div
+                    className={`message-row${mine ? " message-row--mine" : ""}`}
+                    key={message.id}
+                  >
+                    <span className="message-sender">{mine ? "You" : "Player"}</span>
+                    <p className="message-bubble">{message.body}</p>
+                  </div>
+                );
+              })}
+              <div ref={bottomRef} />
+            </div>
+            <form className="message-form" onSubmit={handleSend}>
+              <label className="sr-only" htmlFor="message-input">Your message</label>
+              <input
+                id="message-input"
+                type="text"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                placeholder="Type a message..."
+                maxLength={1000}
+                autoComplete="off"
+              />
+              <button className="button button--primary" type="submit" disabled={!draft.trim()}>
+                Send
+              </button>
+            </form>
+          </div>
+        )}
+
+        {phase === "left" && (
+          <div className="state-panel state-panel--ended">
+            <div className="ended-icon" aria-hidden="true">↗</div>
+            <div>
+              <h2>{statusNote || "This room has ended."}</h2>
+              <p>There are plenty more conversations waiting out there.</p>
+              <button className="button button--primary" type="button" onClick={joinRandomRoom}>
+                Find another player
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+
+      <footer className="app-footer">
+        <span>Be kind. Keep it human.</span>
+        <span>One chat at a time</span>
+      </footer>
     </main>
   );
 }
