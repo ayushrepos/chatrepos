@@ -814,22 +814,6 @@ export default function App() {
               </div>
               <form className="message-form" onSubmit={handleSend}>
                 <div className="message-composer">
-                  <span className="message-composer-icon" aria-hidden="true">
-                    <svg viewBox="0 0 20 20" fill="none">
-                      <path d="M3.5 4.5h13v9h-7l-4 3v-3h-2v-9Z" />
-                      <path d="M6.5 8h7M6.5 10.5h4" />
-                    </svg>
-                  </span>
-                  <Input
-                    aria-label="Your message"
-                    className="message-input"
-                    maxLength={1000}
-                    autoComplete="off"
-                    placeholder="Write a message..."
-                    value={draft}
-                    variant="secondary"
-                    onChange={(event) => setDraft(event.target.value)}
-                  />
                   <Button
                     aria-label="Send message"
                     className="send-button"
@@ -841,6 +825,16 @@ export default function App() {
                       <path d="m10 11 7-8" />
                     </svg>
                   </Button>
+                  <Input
+                    aria-label="Your message"
+                    className="message-input"
+                    maxLength={1000}
+                    autoComplete="off"
+                    placeholder="Write a message..."
+                    value={draft}
+                    variant="secondary"
+                    onChange={(event) => setDraft(event.target.value)}
+                  />
                 </div>
               </form>
               {statusNote && <p className="send-error" role="status">{statusNote}</p>}

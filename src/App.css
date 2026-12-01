@@ -1003,33 +1003,11 @@ a:focus:not(:focus-visible) {
   min-height: 54px;
   align-items: center;
   gap: 8px;
-  padding: 6px 7px 6px 15px;
+  padding: 6px 15px 6px 7px;
   overflow: hidden;
   border: 1px solid #4a5d5f;
   border-radius: 28px;
   background: #304144;
-}
-
-.message-composer:focus-within {
-  border-color: #9ac6a2;
-}
-
-.message-composer-icon {
-  display: grid;
-  width: 22px;
-  height: 22px;
-  flex: 0 0 auto;
-  place-items: center;
-  color: var(--tertiary);
-}
-
-.message-composer-icon svg {
-  width: 20px;
-  height: 20px;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.5;
 }
 
 .message-input {
@@ -1042,6 +1020,11 @@ a:focus:not(:focus-visible) {
   background: transparent;
   color: var(--ink);
   font-size: 13px;
+}
+
+.message-input:focus,
+.message-input:focus-visible {
+  outline: none;
 }
 
 .message-input::placeholder {
