@@ -40,9 +40,10 @@ export default async (req) => {
         [
           {
             sql: `INSERT INTO rooms
-                    (id, user_a, user_b, status, created_at, room_type, name, code)
-                  VALUES (?, ?, '', 'active', ?, 'group', ?, ?)`,
-            args: [roomId, sessionId, now, name, code],
+                    (id, user_a, user_b, status, created_at, room_type, name, code,
+                     host_session_id)
+                  VALUES (?, ?, '', 'active', ?, 'group', ?, ?, ?)`,
+            args: [roomId, sessionId, now, name, code, sessionId],
           },
           {
             sql: `INSERT INTO room_members
@@ -63,6 +64,7 @@ export default async (req) => {
             code,
             type: "group",
             participantCount: 1,
+            hostSessionId: sessionId,
           },
         },
         { status: 201 }

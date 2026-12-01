@@ -18,7 +18,8 @@ export default async (req) => {
     }
 
     const roomRes = await db.execute({
-      sql: "SELECT status, closed_by, room_type, name, user_a, user_b FROM rooms WHERE id = ?",
+      sql: `SELECT status, closed_by, room_type, name, user_a, user_b, host_session_id
+            FROM rooms WHERE id = ?`,
       args: [roomId],
     });
 
@@ -68,6 +69,7 @@ export default async (req) => {
 
     const msgsRes = await db.execute({
       sql: `SELECT r.status AS room_status, r.closed_by, r.room_type, r.name,
+                   r.host_session_id,
                    (SELECT COUNT(*) FROM room_members
                     WHERE room_id = r.id AND left_at IS NULL) AS participant_count,
                    m.id, m.sender_id, m.body, m.created_at
@@ -78,14 +80,34 @@ export default async (req) => {
       args: [Number.isFinite(afterId) ? afterId : 0, roomId],
     });
     const snapshot = msgsRes.rows[0];
+    let joinRequests = [];
+    if (
+      snapshot.room_type === "group" &&
+      snapshot.host_session_id === sessionId &&
+      snapshot.room_status === "active" &&
+      url.searchParams.get("includeRequests") === "1"
+    ) {
+      const requestResult = await db.execute({
+        sql: `SELECT session_id, created_at FROM room_join_requests
+              WHERE room_id = ? AND status = 'pending'
+              ORDER BY created_at ASC`,
+        args: [roomId],
+      });
+      joinRequests = requestResult.rows.map((request) => ({
+        sessionId: request.session_id,
+        createdAt: request.created_at,
+      }));
+    }
 
     return Response.json({
       roomStatus: snapshot.room_status,
       closedBy: snapshot.closed_by,
       roomType: snapshot.room_type,
       roomName: snapshot.name,
+      hostSessionId: snapshot.host_session_id,
       participantCount:
         snapshot.room_type === "group" ? Number(snapshot.participant_count) : null,
+      joinRequests,
       messages: msgsRes.rows
         .filter((message) => message.id !== null)
         .map(({ id, sender_id, body, created_at }) => ({ id, sender_id, body, created_at })),

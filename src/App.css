@@ -898,6 +898,78 @@ a:focus:not(:focus-visible) {
   font-size: 12px;
 }
 
+.join-pending-view {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 12px 0;
+  padding: 24px;
+  text-align: center;
+}
+
+.join-pending-view .search-spinner {
+  margin-bottom: 10px;
+}
+
+.join-pending-view .header-action {
+  margin-top: 12px;
+}
+
+.join-requests {
+  flex: 0 0 auto;
+  margin: 12px clamp(14px, 4vw, 42px) 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.join-requests h3 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.join-requests ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.join-requests li,
+.join-requests li > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.join-requests li {
+  justify-content: space-between;
+  color: var(--secondary);
+  font-size: 11px;
+}
+
+.join-requests li button {
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 10px;
+}
+
+.join-request-approve {
+  background: var(--send-green);
+  color: var(--send-green-text);
+}
+
+.join-request-reject {
+  background: var(--surface);
+  color: var(--secondary);
+}
+
 .ended-view .home-start-button {
   margin-top: 18px;
 }

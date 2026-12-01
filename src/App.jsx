@@ -11,24 +11,9 @@ const ROOM_STORAGE_KEY = "chatrepos_room_id";
 const ROOM_TYPE_STORAGE_KEY = "chatrepos_room_type";
 const ROOM_NAME_STORAGE_KEY = "chatrepos_room_name";
 const ROOM_CODE_STORAGE_KEY = "chatrepos_room_code";
-const ROOM_CODE_PATTERN = /[A-HJKMNP-Z2-9]{6}/;
 
 function normalizeRoomCode(value) {
-  const upperValue = value.toUpperCase();
-  const match = upperValue.match(ROOM_CODE_PATTERN);
-  if (match) return match[0];
-
-  const parts = upperValue.match(/[A-Z0-9]+/g) || [];
-  for (let start = parts.length - 1; start >= 0; start -= 1) {
-    let candidate = "";
-    for (let end = start; end < parts.length; end += 1) {
-      candidate += parts[end];
-      if (candidate.length > 6) break;
-      if (candidate.length === 6 && ROOM_CODE_PATTERN.test(candidate)) return candidate;
-    }
-  }
-
-  return upperValue.replace(/[^A-HJKMNP-Z2-9]/g, "").slice(0, 6);
+  return value.replace(/\D/g, "").slice(0, 8);
 }
 
 function mergeMessages(currentMessages, incomingMessages) {
@@ -122,15 +107,16 @@ function RoomJoinForm({ code, onCodeChange, onSubmit, joining }) {
         <Input
           aria-label="Room code"
           className="room-code-input"
-          maxLength={6}
+          maxLength={8}
+          inputMode="numeric"
           autoComplete="off"
-          placeholder="6-character code"
+          placeholder="8-digit code"
           value={code}
           variant="secondary"
           onChange={(event) => onCodeChange(normalizeRoomCode(event.target.value))}
           onPaste={(event) => {
             const pastedCode = normalizeRoomCode(event.clipboardData.getData("text"));
-            if (pastedCode.length === 6) {
+            if (pastedCode.length === 8) {
               event.preventDefault();
               onCodeChange(pastedCode);
             }
@@ -139,7 +125,7 @@ function RoomJoinForm({ code, onCodeChange, onSubmit, joining }) {
         <Button
           className="room-join-button"
           type="submit"
-          isDisabled={code.trim().length !== 6 || joining}
+          isDisabled={code.trim().length !== 8 || joining}
         >
           {joining ? "Joining…" : "Join room"}
         </Button>
@@ -188,6 +174,9 @@ export default function App() {
   const [roomId, setRoomId] = useState(getStoredRoomId);
   const [roomInfo, setRoomInfo] = useState(getStoredRoomInfo);
   const [messages, setMessages] = useState([]);
+  const [joinRequests, setJoinRequests] = useState([]);
+  const [pendingJoin, setPendingJoin] = useState(null);
+  const [decidingJoinRequest, setDecidingJoinRequest] = useState("");
   const [endedRoomType, setEndedRoomType] = useState("random");
   const [draft, setDraft] = useState("");
   const [statusNote, setStatusNote] = useState("");
@@ -198,6 +187,7 @@ export default function App() {
   const [creatingRoom, setCreatingRoom] = useState(false);
   const lastIdRef = useRef(0);
   const lastPresenceCheckRef = useRef(0);
+  const lastJoinRequestCheckRef = useRef(0);
   const sendingRef = useRef(false);
   const bottomRef = useRef(null);
 
@@ -250,6 +240,57 @@ export default function App() {
     storeChatState(phase, roomId, roomInfo);
   }, [phase, roomId, roomInfo]);
 
+  useEffect(() => {
+    if (!pendingJoin) return undefined;
+    let cancelled = false;
+    let polling = false;
+
+    const pollJoinRequest = async () => {
+      if (polling) return;
+      polling = true;
+      try {
+        const res = await fetch(
+          `/api/room-requests?roomId=${encodeURIComponent(pendingJoin.roomId)}&sessionId=${encodeURIComponent(sessionId)}`
+        );
+        if (res.status === 404) {
+          if (!cancelled) {
+            setPendingJoin(null);
+            setStatusNote("This room is no longer available.");
+          }
+          return;
+        }
+        if (!res.ok) throw new Error(`Checking join request failed with status ${res.status}.`);
+        const data = await res.json();
+        if (cancelled) return;
+
+        if (data.status === "approved") {
+          setPendingJoin(null);
+          enterGroupRoom(data);
+        } else if (data.status === "rejected") {
+          setPendingJoin(null);
+          setStatusNote("The host declined your request.");
+        } else if (data.status === "closed") {
+          setPendingJoin(null);
+          setStatusNote("This room is no longer available.");
+        } else if (data.status === "cancelled") {
+          setPendingJoin(null);
+          setStatusNote("Join request cancelled.");
+        }
+      } catch (error) {
+        console.error("Join request polling failed.", error);
+      } finally {
+        polling = false;
+      }
+    };
+
+    pollJoinRequest();
+    const timer = setInterval(pollJoinRequest, 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [pendingJoin, sessionId]);
+
   function joinRandomRoom() {
     storeChatState("searching");
     setStatusNote("");
@@ -267,6 +308,7 @@ export default function App() {
     setRoomId(null);
     setRoomInfo({ type: "random", name: "", code: "" });
     setMessages([]);
+    setJoinRequests([]);
     setPhase(nextPhase);
     setStatusNote(note);
 
@@ -327,9 +369,11 @@ export default function App() {
       polling = true;
       try {
         const checkPresence = Date.now() - lastPresenceCheckRef.current >= 5000;
+        const checkJoinRequests = Date.now() - lastJoinRequestCheckRef.current >= 1000;
         if (checkPresence) lastPresenceCheckRef.current = Date.now();
+        if (checkJoinRequests) lastJoinRequestCheckRef.current = Date.now();
         const res = await fetch(
-          `/api/messages?roomId=${encodeURIComponent(roomId)}&sessionId=${encodeURIComponent(sessionId)}&clientId=${encodeURIComponent(clientId)}&afterId=${lastIdRef.current}${checkPresence ? "&presenceCheck=1" : ""}`
+          `/api/messages?roomId=${encodeURIComponent(roomId)}&sessionId=${encodeURIComponent(sessionId)}&clientId=${encodeURIComponent(clientId)}&afterId=${lastIdRef.current}${checkPresence ? "&presenceCheck=1" : ""}${checkJoinRequests ? "&includeRequests=1" : ""}`
         );
         if (res.status === 403 || res.status === 404) {
           if (!cancelled) {
@@ -352,7 +396,11 @@ export default function App() {
             type: "group",
             name: data.roomName || current.name,
             participantCount: data.participantCount,
+            hostSessionId: data.hostSessionId,
           }));
+          if (checkJoinRequests) {
+            setJoinRequests(Array.isArray(data.joinRequests) ? data.joinRequests : []);
+          }
         }
 
         if (Array.isArray(data.messages) && data.messages.length > 0) {
@@ -501,11 +549,18 @@ export default function App() {
         return;
       }
 
+      if (data.status === "pending") {
+        setPendingJoin(data);
+        setRoomCodeInput("");
+        return;
+      }
+
       enterGroupRoom({
         id: data.roomId,
         name: data.name,
         code: data.code,
         participantCount: data.participantCount,
+        hostSessionId: data.hostSessionId,
       });
       setRoomCodeInput("");
       setStatusNote("");
@@ -523,13 +578,76 @@ export default function App() {
       name: room.name,
       code: room.code,
       participantCount: room.participantCount,
+      hostSessionId: room.hostSessionId || null,
     };
     lastIdRef.current = 0;
     setMessages([]);
+    setJoinRequests([]);
+    setPendingJoin(null);
     setRoomInfo(nextRoomInfo);
     setRoomId(room.id);
     storeChatState("chatting", room.id, nextRoomInfo);
     setPhase("chatting");
+  }
+
+  async function cancelJoinRequest() {
+    if (!pendingJoin) return;
+    try {
+      const res = await fetch("/api/room-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          roomId: pendingJoin.roomId,
+          requesterSessionId: sessionId,
+          decision: "cancel",
+        }),
+      });
+      if (!res.ok) throw new Error(`Cancelling join request failed with status ${res.status}.`);
+      const data = await res.json();
+      if (data.status === "approved") {
+        enterGroupRoom(data);
+        return;
+      }
+      setPendingJoin(null);
+      setStatusNote(
+        data.status === "closed"
+          ? "This room is no longer available."
+          : data.status === "cancelled"
+            ? "Join request cancelled."
+            : "Your request is no longer pending."
+      );
+    } catch (error) {
+      console.error("Cancelling join request failed.", error);
+      setStatusNote("Could not cancel the join request. Please try again.");
+    }
+  }
+
+  async function decideJoinRequest(requesterSessionId, decision) {
+    if (!roomId || !roomInfo.hostSessionId || decidingJoinRequest) return;
+    setDecidingJoinRequest(requesterSessionId);
+    setStatusNote("");
+    try {
+      const res = await fetch("/api/room-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          roomId,
+          hostSessionId: sessionId,
+          requesterSessionId,
+          decision,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Join request decision failed (${res.status}).`);
+      setJoinRequests((current) =>
+        current.filter((request) => request.sessionId !== requesterSessionId)
+      );
+    } catch (error) {
+      console.error("Join request decision failed.", error);
+      setStatusNote(error.message || "Could not update the join request.");
+    } finally {
+      setDecidingJoinRequest("");
+    }
   }
 
   async function createGroupRoom(event) {
@@ -592,6 +710,8 @@ export default function App() {
                     {roomInfo.type === "group"
                       ? `Room ${roomInfo.code} · ${roomInfo.participantCount || 1} members`
                       : "Connected to a random stranger."}
+                    {roomInfo.type === "group" && roomInfo.hostSessionId === sessionId &&
+                      " · You’re host"}
                   </p>
                 </div>
                 <Button
@@ -633,7 +753,7 @@ export default function App() {
             )}
           </header>
 
-          {phase === "idle" && (
+          {phase === "idle" && !pendingJoin && (
             <div className="home-view">
               <div className="landing-page">
                 <section className="landing-intro">
@@ -672,7 +792,7 @@ export default function App() {
                     <span className="landing-option-index">03</span>
                     <div>
                       <h2>Join a group room</h2>
-                      <p>Enter the six-character code you were given.</p>
+                      <p>Enter the 8-digit code you were given.</p>
                     </div>
                     <RoomJoinForm
                       code={roomCodeInput}
@@ -748,16 +868,17 @@ export default function App() {
                         <summary>How do I create or join a group?</summary>
                         <p>
                           Choose a room name to create a room; you’ll join it immediately and
-                          receive a six-character code to share. To join an existing room, enter
-                          its code. Rooms hold up to 10 active members.
+                          receive an 8-digit code to share. New members need the host’s approval.
+                          Rooms hold up to 10 active members.
                         </p>
                       </details>
                       <details>
                         <summary>What happens when I leave a group room?</summary>
                         <p>
                           The room stays open while other members remain. When the last member
-                          leaves, the room closes and its messages are permanently deleted. An
-                          admin can also close it sooner.
+                          leaves, the room closes and its messages are permanently deleted. If
+                          the host leaves first, host controls transfer to the earliest remaining
+                          member. An admin can also close the room sooner.
                         </p>
                       </details>
                       <details>
@@ -775,6 +896,22 @@ export default function App() {
             </div>
           )}
 
+          {phase === "idle" && pendingJoin && (
+            <div className="waiting-view join-pending-view" role="status">
+              <div className="search-spinner" aria-hidden="true" />
+              <h2>Waiting for host approval</h2>
+              <p>Your request to join {pendingJoin.name} is waiting for the host.</p>
+              {statusNote && <p className="home-notice" role="status">{statusNote}</p>}
+              <Button
+                className="header-action header-action--danger"
+                variant="tertiary"
+                onPress={cancelJoinRequest}
+              >
+                Cancel request
+              </Button>
+            </div>
+          )}
+
           {phase === "searching" && (
             <div className="waiting-view" role="status">
               <div className="search-spinner" aria-hidden="true" />
@@ -785,6 +922,38 @@ export default function App() {
 
           {phase === "chatting" && (
             <>
+              {roomInfo.type === "group" &&
+                roomInfo.hostSessionId === sessionId &&
+                joinRequests.length > 0 && (
+                  <section className="join-requests" aria-label="Room join requests">
+                    <h3>Requests to join</h3>
+                    <ul>
+                      {joinRequests.map((request) => (
+                        <li key={request.sessionId}>
+                          <span>
+                            Member {String(request.sessionId).slice(0, 6)} wants to join.
+                          </span>
+                          <div>
+                            <Button
+                              className="join-request-approve"
+                              isDisabled={Boolean(decidingJoinRequest)}
+                              onPress={() => decideJoinRequest(request.sessionId, "approve")}
+                            >
+                              Approve
+                            </Button>
+                            <Button
+                              className="join-request-reject"
+                              isDisabled={Boolean(decidingJoinRequest)}
+                              onPress={() => decideJoinRequest(request.sessionId, "reject")}
+                            >
+                              Decline
+                            </Button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
               <div className="message-list" role="log" aria-live="polite" aria-label="Chat messages">
                 {messages.length === 0 && (
                   <div className="empty-chat">

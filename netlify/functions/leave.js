@@ -46,6 +46,21 @@ export default async (req) => {
       });
       statements.push({
         sql: `UPDATE rooms
+              SET host_session_id = (
+                SELECT session_id FROM room_members
+                WHERE room_id = ? AND left_at IS NULL
+                ORDER BY joined_at ASC, session_id ASC LIMIT 1
+              )
+              WHERE id = ? AND room_type = 'group' AND status = 'active'
+                AND host_session_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM room_members
+                  WHERE room_id = ? AND session_id = ? AND left_at = ?
+                )`,
+        args: [roomId, roomId, sessionId, roomId, sessionId, leftAt],
+      });
+      statements.push({
+        sql: `UPDATE rooms
               SET status = 'closed', closed_by = ?
               WHERE id = ? AND room_type = 'group' AND status = 'active'
                 AND EXISTS (
