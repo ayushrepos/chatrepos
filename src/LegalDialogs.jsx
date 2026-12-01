@@ -2,6 +2,13 @@ import { useEffect, useState } from "react";
 import { Button, Input } from "@heroui/react";
 import PopcornMark from "./PopcornMark.jsx";
 
+function keepInputVisible(event) {
+  const input = event.currentTarget;
+  window.setTimeout(() => {
+    input.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, 250);
+}
+
 export function AgeGate({ country, onAccept, onOpenPolicy }) {
   const [countryOverride, setCountryOverride] = useState(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -48,6 +55,7 @@ export function AgeGate({ country, onAccept, onOpenPolicy }) {
               placeholder="Enter your country"
               value={countryName}
               variant="secondary"
+              onFocus={keepInputVisible}
               onChange={(event) => setCountryOverride(event.target.value)}
             />
             <label className="age-confirmation">

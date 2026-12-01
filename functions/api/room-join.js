@@ -63,9 +63,13 @@ export async function onRequest({ request: req, env }) {
 
   if (room.host_session_id === null) {
     if (Number(room.locked) === 1) {
-      return json({ error: "This room is locked and not accepting members." }, {
-        status: 409,
-      });
+      return json(
+        {
+          error: "This room is locked.",
+          code: "room_locked",
+        },
+        { status: 409 }
+      );
     }
     const now = Date.now();
     try {
@@ -169,9 +173,13 @@ export async function onRequest({ request: req, env }) {
     }
   } else {
     if (Number(room.locked) === 1) {
-      return json({ error: "This room is locked and not accepting members." }, {
-        status: 409,
-      });
+      return json(
+        {
+          error: "This room is locked.",
+          code: "room_locked",
+        },
+        { status: 409 }
+      );
     }
     const now = Date.now();
     const requestResult = await db.execute({
@@ -188,6 +196,22 @@ export async function onRequest({ request: req, env }) {
       args: [room.id, sessionId, now, room.id],
     });
     if (requestResult.rows.length === 0) {
+      const currentRoom = await db.execute({
+        sql: "SELECT status, locked FROM rooms WHERE id = ?",
+        args: [room.id],
+      });
+      if (
+        currentRoom.rows[0]?.status === "active" &&
+        Number(currentRoom.rows[0].locked) === 1
+      ) {
+        return json(
+          {
+            error: "This room is locked.",
+            code: "room_locked",
+          },
+          { status: 409 }
+        );
+      }
       return json({ error: "This room is locked or no longer active." }, { status: 409 });
     }
     return json({

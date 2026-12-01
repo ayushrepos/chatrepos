@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "@heroui/react";
 import { AgeGate, LegalDocumentDialog } from "./LegalDialogs.jsx";
 import PopcornMark from "./PopcornMark.jsx";
+import { useViewportHeight } from "./useViewportHeight.js";
 
 const PHASE_STORAGE_KEY = "chatrepos_phase";
 const SESSION_ID_STORAGE_KEY = "chatrepos_session_id";
@@ -14,6 +15,13 @@ const ROOM_CODE_STORAGE_KEY = "chatrepos_room_code";
 
 function normalizeRoomCode(value) {
   return value.replace(/\D/g, "").slice(0, 8);
+}
+
+function keepInputVisible(event) {
+  const input = event.currentTarget;
+  window.setTimeout(() => {
+    input.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, 250);
 }
 
 function mergeMessages(currentMessages, incomingMessages) {
@@ -124,10 +132,12 @@ function RoomJoinForm({ code, onCodeChange, onSubmit, joining }) {
           className="room-code-input"
           maxLength={8}
           inputMode="numeric"
+          enterKeyHint="go"
           autoComplete="off"
           placeholder="8-digit code"
           value={code}
           variant="secondary"
+          onFocus={keepInputVisible}
           onChange={(event) => onCodeChange(normalizeRoomCode(event.target.value))}
           onPaste={(event) => {
             const pastedCode = normalizeRoomCode(event.clipboardData.getData("text"));
@@ -142,7 +152,7 @@ function RoomJoinForm({ code, onCodeChange, onSubmit, joining }) {
           type="submit"
           isDisabled={code.trim().length !== 8 || joining}
         >
-          {joining ? "Joining…" : "Join room"}
+          {joining ? "Requesting…" : "Join room"}
         </Button>
       </div>
     </form>
@@ -159,10 +169,12 @@ function RoomCreateForm({ name, onNameChange, onSubmit, creating }) {
           aria-label="Room name"
           className="room-name-input"
           maxLength={60}
+          enterKeyHint="done"
           autoComplete="off"
           placeholder="e.g. Friday plans"
           value={name}
           variant="secondary"
+          onFocus={keepInputVisible}
           onChange={(event) => onNameChange(event.target.value)}
         />
         <Button
@@ -178,6 +190,7 @@ function RoomCreateForm({ name, onNameChange, onSubmit, creating }) {
 }
 
 export default function App() {
+  useViewportHeight();
   const [sessionId, setSessionId] = useState(
     () => sessionStorage.getItem(SESSION_ID_STORAGE_KEY) || ""
   );
@@ -197,6 +210,8 @@ export default function App() {
   const [decidingJoinRequest, setDecidingJoinRequest] = useState("");
   const [managingRoom, setManagingRoom] = useState("");
   const [roomCodeHidden, setRoomCodeHidden] = useState(false);
+  const [roomControlsOpen, setRoomControlsOpen] = useState(false);
+  const [composerFocused, setComposerFocused] = useState(false);
   const [endedRoomType, setEndedRoomType] = useState("random");
   const [draft, setDraft] = useState("");
   const [statusNote, setStatusNote] = useState("");
@@ -210,6 +225,26 @@ export default function App() {
   const lastJoinRequestCheckRef = useRef(0);
   const sendingRef = useRef(false);
   const bottomRef = useRef(null);
+
+  useEffect(() => {
+    if (phase !== "chatting" || !composerFocused) return undefined;
+    const viewport = window.visualViewport;
+    const keepLatestVisible = () => {
+      bottomRef.current?.scrollIntoView({ block: "end" });
+    };
+    const frame = window.requestAnimationFrame(keepLatestVisible);
+    viewport?.addEventListener("resize", keepLatestVisible);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", keepLatestVisible);
+    };
+  }, [phase, composerFocused]);
+
+  function focusComposer() {
+    setComposerFocused(true);
+    window.requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ block: "end" }));
+    window.setTimeout(() => bottomRef.current?.scrollIntoView({ block: "end" }), 250);
+  }
 
   useEffect(() => {
     if (phase !== "idle") return undefined;
@@ -288,7 +323,7 @@ export default function App() {
           setPendingJoin(null);
           setStatusNote(
             data.locked
-              ? "This room was locked and is no longer accepting participants."
+              ? "This room is locked."
               : "The host declined your request."
           );
         } else if (data.status === "closed") {
@@ -331,6 +366,8 @@ export default function App() {
     setRoomInfo({ type: "random", name: "", code: "" });
     setMessages([]);
     setJoinRequests([]);
+    setRoomControlsOpen(false);
+    setComposerFocused(false);
     setPhase(nextPhase);
     setStatusNote(note);
 
@@ -413,17 +450,60 @@ export default function App() {
         const data = await res.json();
         if (cancelled) return;
         if (data.roomType === "group") {
-          setRoomInfo((current) => ({
-            ...current,
-            type: "group",
-            name: data.roomName || current.name,
-            participantCount: data.participantCount,
-            isHost: Boolean(data.isHost),
-            locked: Boolean(data.locked),
-            participants: Array.isArray(data.participants) ? data.participants : [],
-          }));
+          setRoomInfo((current) => {
+            const nextParticipants =
+              checkJoinRequests && Array.isArray(data.participants)
+                ? data.participants
+                : current.participants || [];
+            const currentParticipants = current.participants || [];
+            const participantsChanged =
+              nextParticipants.length !== currentParticipants.length ||
+              nextParticipants.some((participant, index) => {
+                const previous = currentParticipants[index];
+                return (
+                  participant.sessionId !== previous?.sessionId ||
+                  participant.joinedAt !== previous?.joinedAt ||
+                  participant.online !== previous?.online
+                );
+              });
+            const nextName = data.roomName || current.name;
+            const nextParticipantCount = data.participantCount;
+            const nextIsHost = Boolean(data.isHost);
+            const nextLocked = Boolean(data.locked);
+
+            if (
+              current.type === "group" &&
+              current.name === nextName &&
+              current.participantCount === nextParticipantCount &&
+              current.isHost === nextIsHost &&
+              current.locked === nextLocked &&
+              !participantsChanged
+            ) {
+              return current;
+            }
+
+            return {
+              ...current,
+              type: "group",
+              name: nextName,
+              participantCount: nextParticipantCount,
+              isHost: nextIsHost,
+              locked: nextLocked,
+              participants: nextParticipants,
+            };
+          });
           if (checkJoinRequests) {
-            setJoinRequests(Array.isArray(data.joinRequests) ? data.joinRequests : []);
+            setJoinRequests((current) => {
+              const next = Array.isArray(data.joinRequests) ? data.joinRequests : [];
+              const requestsChanged =
+                current.length !== next.length ||
+                next.some(
+                  (request, index) =>
+                    request.sessionId !== current[index]?.sessionId ||
+                    request.createdAt !== current[index]?.createdAt
+                );
+              return requestsChanged ? next : current;
+            });
           }
         }
 
@@ -569,7 +649,11 @@ export default function App() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setStatusNote(data.error || "Could not join that room.");
+        setStatusNote(
+          data.code === "room_locked"
+            ? "This room is locked."
+            : data.error || "Could not join that room."
+        );
         return;
       }
 
@@ -612,6 +696,8 @@ export default function App() {
     setPendingJoin(null);
     setRoomManagementNotice("");
     setRoomCodeHidden(false);
+    setRoomControlsOpen(false);
+    setComposerFocused(false);
     setRoomInfo(nextRoomInfo);
     setRoomId(room.id);
     storeChatState("chatting", room.id, nextRoomInfo);
@@ -710,9 +796,12 @@ export default function App() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not update room settings.");
+      if (action === "lock" || action === "unlock") {
+        setRoomInfo((current) => ({ ...current, locked: action === "lock" }));
+      }
       setRoomManagementNotice(
         action === "lock"
-          ? "Room locked. Current participants can keep chatting."
+          ? "Room locked."
           : action === "unlock"
             ? "Room unlocked."
             : `Participant ${participantSessionId.slice(0, 8)} was removed.`
@@ -764,8 +853,10 @@ export default function App() {
     }
   }
 
+  const composing = composerFocused && phase === "chatting";
+
   return (
-    <main className="app-shell">
+    <main className={`app-shell${composing ? " app-shell--composing" : ""}`}>
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
           <span className="brand-mark">
@@ -795,6 +886,9 @@ export default function App() {
                     {roomInfo.type === "group"
                       ? `Room ${roomInfo.code} · ${roomInfo.participantCount || 1} members`
                       : "Connected to a random stranger."}
+                    {roomInfo.type === "group" && roomInfo.locked === true && (
+                      <strong className="room-locked-label"> · Locked</strong>
+                    )}
                     {roomInfo.type === "group" && roomInfo.isHost &&
                       " · You’re host"}
                   </p>
@@ -984,8 +1078,8 @@ export default function App() {
           {phase === "idle" && pendingJoin && (
             <div className="waiting-view join-pending-view" role="status">
               <div className="search-spinner" aria-hidden="true" />
-              <h2>Waiting for host approval</h2>
-              <p>Your request to join {pendingJoin.name} is waiting for the host.</p>
+              <h2>Requesting</h2>
+              <p>Requesting to join {pendingJoin.name}.</p>
               {statusNote && <p className="home-notice" role="status">{statusNote}</p>}
               <Button
                 className="header-action header-action--danger"
@@ -1027,61 +1121,78 @@ export default function App() {
                   </div>
                   {roomInfo.isHost && (
                     <>
-                      <div className="room-host-controls">
-                        <div>
-                          <h3>Host controls</h3>
-                          <p>
+                      <button
+                        type="button"
+                        className="room-controls-toggle"
+                        aria-expanded={roomControlsOpen}
+                        aria-controls="room-host-controls"
+                        onClick={() => setRoomControlsOpen((open) => !open)}
+                      >
+                        <span>Host controls &amp; participants</span>
+                        <span aria-hidden="true">{roomControlsOpen ? "−" : "+"}</span>
+                      </button>
+                      <div
+                        id="room-host-controls"
+                        className={`room-controls${roomControlsOpen ? " room-controls--open" : ""}`}
+                      >
+                        <div className="room-host-controls">
+                          <div>
+                            <h3>Host controls</h3>
+                            <p>
+                              {roomInfo.locked === null
+                                ? "Checking room access…"
+                                : roomInfo.locked
+                                ? "Locked · New participants cannot join."
+                                : "Open · New participants can request to join."}
+                            </p>
+                          </div>
+                          <Button
+                            className="room-lock-button"
+                            isDisabled={Boolean(managingRoom) || roomInfo.locked === null}
+                            onPress={() => manageGroupRoom(roomInfo.locked ? "unlock" : "lock")}
+                          >
                             {roomInfo.locked === null
-                              ? "Checking room access…"
+                              ? "Checking…"
+                              : managingRoom
+                              ? "Updating…"
                               : roomInfo.locked
-                              ? "Locked · New participants cannot join."
-                              : "Open · New participants can request to join."}
-                          </p>
+                                ? "Unlock room"
+                                : "Lock room"}
+                          </Button>
                         </div>
-                        <Button
-                          className="room-lock-button"
-                          isDisabled={Boolean(managingRoom) || roomInfo.locked === null}
-                          onPress={() => manageGroupRoom(roomInfo.locked ? "unlock" : "lock")}
-                        >
-                          {roomInfo.locked === null
-                            ? "Checking…"
-                            : managingRoom
-                            ? "Updating…"
-                            : roomInfo.locked
-                              ? "Unlock room"
-                              : "Lock room"}
-                        </Button>
-                      </div>
-                      <div className="room-roster">
-                        <h3>
-                          Participants <span>{roomInfo.participantCount || 0}</span>
-                        </h3>
-                        {roomInfo.participants?.length ? (
-                          <ul>
-                            {roomInfo.participants.map((participant) => (
-                              <li key={participant.sessionId}>
-                                <span className={participant.online ? "participant-dot participant-dot--online" : "participant-dot"} />
-                                <span>
-                                  {participant.sessionId === sessionId
-                                    ? "You (host)"
-                                    : `Member ${participant.id}`}
-                                </span>
-                                <span>{participant.online ? "Online" : "Inactive"}</span>
-                                {participant.sessionId !== sessionId && (
-                                  <Button
-                                    className="room-kick-button"
-                                    isDisabled={Boolean(managingRoom)}
-                                    onPress={() => manageGroupRoom("kick", participant.sessionId)}
-                                  >
-                                    Kick
-                                  </Button>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p>Loading participants…</p>
-                        )}
+                        <div className="room-roster">
+                          <h3>
+                            Participants <span>{roomInfo.participantCount || 0}</span>
+                          </h3>
+                          {roomInfo.participants?.length ? (
+                            <ul>
+                              {roomInfo.participants.map((participant) => (
+                                <li key={participant.sessionId}>
+                                  <span className={participant.online ? "participant-dot participant-dot--online" : "participant-dot"} />
+                                  <span>
+                                    {participant.sessionId === sessionId
+                                      ? "You (host)"
+                                      : `Member ${participant.id}`}
+                                  </span>
+                                  <span>{participant.online ? "Online" : "Inactive"}</span>
+                                  {participant.sessionId !== sessionId && (
+                                    <Button
+                                      className="room-kick-button"
+                                      isDisabled={Boolean(managingRoom)}
+                                      onPress={() => manageGroupRoom("kick", participant.sessionId)}
+                                    >
+                                      Kick
+                                    </Button>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            roomInfo.participantCount <= 1 && (
+                              <p>No other participants yet.</p>
+                            )
+                          )}
+                        </div>
                       </div>
                     </>
                   )}
@@ -1168,10 +1279,13 @@ export default function App() {
                     aria-label="Your message"
                     className="message-input"
                     maxLength={1000}
+                    enterKeyHint="send"
                     autoComplete="off"
                     placeholder="Write a message..."
                     value={draft}
                     variant="secondary"
+                    onFocus={focusComposer}
+                    onBlur={() => setComposerFocused(false)}
                     onChange={(event) => setDraft(event.target.value)}
                   />
                 </div>
