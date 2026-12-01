@@ -6,9 +6,9 @@
 
 - Anonymous random one-to-one matching
 - Create and join named group rooms with 8-digit numeric codes and a 10-member limit; room creators join automatically, approve new members, and pass host controls to the earliest remaining member when leaving
-- Group-room activity notices show member departures, host/admin removals, room locks, unlocks, and closures
+- Group-room activity notices show member departures, host/admin removals, and room locks or unlocks while the room remains active
 - Admin dashboard for creating and monitoring rooms, viewing and kicking group-room participants, locking rooms, and closing rooms
-- Messages stored in Turso; random-chat messages are deleted when the chat ends, and group messages are deleted when the last member leaves or an admin closes the room
+- Chat and room records are stored in Turso while a conversation is active; all room-linked records are deleted from the live database when a random chat ends, the last group member leaves, or an admin closes the room. Provider-managed backups or operational logs may have separate retention.
 - Responsive, minimal interface; no user accounts required
 
 ## Tech stack
@@ -40,9 +40,9 @@ The Pages Functions are in `functions/api/`; their file paths map directly to `/
 
 Open `/api/health` on the deployed site to check that the runtime database secrets, Turso connection, and required schema are available. The response never includes secret values.
 
-Admin sessions use a signed, HttpOnly, SameSite=Strict cookie. Anonymous chat sessions use a separate server-issued, signed, HttpOnly, SameSite=Lax cookie; the public session ID is only an identifier and is never accepted as proof of identity. The dashboard shows room codes, anonymous participant identifiers, connection state, and join times; it does not display message contents. Codes can be copied or concealed in the dashboard and in group rooms. Admins and the current group-room host can view participants, kick members, and lock or unlock a room. If the host is kicked or leaves, host controls transfer to the earliest remaining member. Locking a group room rejects pending join requests and prevents new participants from joining, while current participants can continue chatting. Group rooms allow up to 10 active members. Hosts approve new join requests. When an individual leaves, the remaining members and messages stay in the room. When the last member leaves, the room closes and its messages are permanently deleted. Admins can also close a room, which disconnects its members and deletes its messages.
+Admin sessions use a signed, HttpOnly, SameSite=Strict cookie. Anonymous chat sessions use a separate server-issued, signed, HttpOnly, SameSite=Lax cookie; the public session ID is only an identifier and is never accepted as proof of identity. The dashboard shows room codes, anonymous participant identifiers, connection state, and join times; it does not display message contents. Codes can be copied or concealed in the dashboard and in group rooms. Admins and the current group-room host can view participants, kick members, and lock or unlock a room. If the host is kicked or leaves, host controls transfer to the earliest remaining member. Locking a group room rejects pending join requests and prevents new participants from joining, while current participants can continue chatting. Group rooms allow up to 10 active members. Hosts approve new join requests. When an individual leaves, the remaining members and messages stay in the room while it remains active. When the last member leaves or an admin closes the room, all room-linked records (including messages, participant records, join requests, and activity events) are deleted from the live database. Provider-managed backups and operational logs may have separate retention.
 
-Random one-to-one rooms continue to match automatically. Their messages are deleted when either participant ends the chat.
+Random one-to-one rooms continue to match automatically. When either participant ends the chat, all room-linked records are deleted from the live database.
 
 Closing a chat tab sends a best-effort disconnect signal. Other participants process it after a short reconnect grace period, so a refresh can resume the same chat. If the browser cannot deliver the signal, inactive members are removed on the next poll after 45 seconds.
 

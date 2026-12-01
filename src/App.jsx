@@ -349,7 +349,7 @@ export default function App() {
         if (res.status === 404) {
           if (!cancelled) {
             setPendingJoin(null);
-            setStatusNote("This room is no longer available.");
+            setStatusNote("This conversation has ended. Its room data was deleted.");
           }
           return;
         }
@@ -480,7 +480,7 @@ export default function App() {
         if (res.status === 403 || res.status === 404) {
           const note = await getApiError(
             res,
-            "This room is no longer available to you."
+            "This conversation has ended. Its room data was deleted."
           );
           if (!cancelled) {
             setEndedRoomType(roomInfo.type);
@@ -679,7 +679,7 @@ export default function App() {
       const data = res.ok
         ? await res.json()
         : await getApiError(res, `Sending message failed (HTTP ${res.status}).`);
-      if (res.status === 409) {
+      if (res.status === 404 || res.status === 409) {
         setEndedRoomType(roomInfo.type);
         storeChatState("left");
         setRoomId(null);
@@ -687,7 +687,11 @@ export default function App() {
         setMessages([]);
         setPhase("left");
         setStatusNote(
-          roomInfo.type === "group"
+          res.status === 404
+            ? typeof data === "string"
+              ? data
+              : "This conversation has ended. Its room data was deleted."
+            : roomInfo.type === "group"
             ? typeof data === "string"
               ? data
               : "This group room is no longer available."
@@ -1091,8 +1095,10 @@ export default function App() {
                     <p className="privacy-intro">
                       No account is required. A random session ID identifies you across tabs in
                       this browser profile. Your age confirmation is saved in this browser until
-                      its site data is cleared. Room details, participant IDs, connection
-                      timestamps, and message content are stored in Turso to run the service.
+                      its site data is cleared. While a conversation is active, room details,
+                      participant IDs, connection timestamps, and message content are stored in
+                      Turso. When it ends, all room-linked records are deleted from the live
+                      database. Provider backups or operational logs may have separate retention.
                     </p>
                     <div className="privacy-facts">
                       <article>
@@ -1100,24 +1106,25 @@ export default function App() {
                         <p>
                           People in the room can read its messages. The admin dashboard shows
                           connection details, not message content. Site operators with database
-                          credentials can access stored records.
+                          credentials can access records while the conversation is active.
                         </p>
                       </article>
                       <article>
                         <h3>Random chats</h3>
                         <p>
-                          Messages are deleted when a participant ends the chat or closes their
-                          last active tab. Reloading reconnects during a brief grace period; if
-                          the browser cannot signal closure, inactivity is detected within 45
-                          seconds.
+                          Room and message records are deleted when a participant ends the chat.
+                          Closing the last active tab starts the same process after a brief
+                          reconnect grace period; if the browser cannot signal closure,
+                          inactivity is detected within 45 seconds. Provider backups or logs may
+                          have separate retention.
                         </p>
                       </article>
                       <article>
                         <h3>Group rooms</h3>
                         <p>
-                          Messages remain while members are in the room. When the last member
-                          leaves, the room closes and its messages are permanently deleted. An
-                          admin can also close the room sooner.
+                          Messages and room records remain while members are in the room. When the
+                          last member leaves, or an admin closes the room, all room-linked records
+                          are deleted from the live database.
                         </p>
                       </article>
                     </div>
@@ -1152,9 +1159,9 @@ export default function App() {
                         <summary>What happens when I leave a group room?</summary>
                         <p>
                           The room stays open while other members remain. When the last member
-                          leaves, the room closes and its messages are permanently deleted. If
-                          the host leaves first, host controls transfer to the earliest remaining
-                          member. An admin can also close the room sooner.
+                          leaves or an admin closes it, all room-linked records are deleted from
+                          the live database. If the host leaves first, host controls transfer to
+                          the earliest remaining member.
                         </p>
                       </details>
                       <details>
@@ -1404,8 +1411,8 @@ export default function App() {
               <h2>{statusNote || "This conversation has ended."}</h2>
               <p>
                 {endedRoomType === "group"
-                  ? "If other members remain, the room stays open. When the last member leaves, it closes and its messages are permanently deleted."
-                  : "Messages from this conversation have been deleted."}
+                  ? "If other members remain, the room stays open. When the last member leaves or an admin closes it, all room data is deleted from the live database."
+                  : "Room and message data from this conversation has been deleted from the live database."}
               </p>
               <RoomJoinForm
                 code={roomCodeInput}

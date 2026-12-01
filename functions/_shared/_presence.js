@@ -130,6 +130,11 @@ export async function finalizeInactiveMembers(db, roomId, now) {
                   WHERE id = ? AND status = 'closed' AND closed_by = ?
                 )`,
         args: [roomId, roomId, sessionId],
+      },
+      {
+        sql: `DELETE FROM rooms
+              WHERE id = ? AND status = 'closed' AND closed_by = ?`,
+        args: [roomId, sessionId],
       }
     );
   }

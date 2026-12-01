@@ -131,6 +131,11 @@ export async function onRequest({ request: req, env }) {
                 )`,
         args: [roomId, roomId, sessionId],
       });
+      statements.push({
+        sql: `DELETE FROM rooms
+              WHERE id = ? AND status = 'closed' AND closed_by = ?`,
+        args: [roomId, sessionId],
+      });
     } else {
       statements.push({
         sql: `UPDATE rooms
@@ -156,6 +161,11 @@ export async function onRequest({ request: req, env }) {
                   WHERE id = ? AND status = 'closed' AND closed_by = ?
                 )`,
         args: [roomId, roomId, sessionId],
+      });
+      statements.push({
+        sql: `DELETE FROM rooms
+              WHERE id = ? AND status = 'closed' AND closed_by = ?`,
+        args: [roomId, sessionId],
       });
     }
   }
