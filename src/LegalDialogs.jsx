@@ -53,7 +53,6 @@ export function AgeGate({ country, onAccept, onOpenPolicy }) {
             <label className="age-confirmation">
               <input
                 type="checkbox"
-                autoFocus
                 checked={confirmed}
                 onChange={(event) => setConfirmed(event.target.checked)}
               />
@@ -138,10 +137,11 @@ export function LegalDocumentDialog({ document, onClose }) {
               <h3>Information used to run chats</h3>
               <p>
                 ChatRepos does not require an account. It uses a browser-stored session
-                identifier, room names and codes, participant identifiers, connection times,
-                and the messages people send. Netlify may provide country-level location for
-                the age confirmation. The app does not request precise location for that
-                check.
+                identifier and age-confirmation flag, as well as room names and codes,
+                participant identifiers, connection times, and the messages people send. The
+                age flag remains in this browser until its site data is cleared. Netlify may
+                provide country-level location for the age confirmation; the app does not
+                request precise location for that check.
               </p>
               <h3>Storage and service providers</h3>
               <p>

@@ -6,6 +6,7 @@ import PopcornMark from "./PopcornMark.jsx";
 
 const PHASE_STORAGE_KEY = "chatrepos_phase";
 const SESSION_ID_STORAGE_KEY = "chatrepos_session_id";
+const AGE_CONFIRMATION_STORAGE_KEY = "chatrepos_age_confirmed_v1";
 const ROOM_STORAGE_KEY = "chatrepos_room_id";
 const ROOM_TYPE_STORAGE_KEY = "chatrepos_room_type";
 const ROOM_NAME_STORAGE_KEY = "chatrepos_room_name";
@@ -179,7 +180,9 @@ export default function App() {
   const [sessionId, setSessionId] = useState(getSessionId);
   const [clientId] = useState(() => crypto.randomUUID());
   const [phase, setPhase] = useState(getStoredPhase);
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(
+    () => localStorage.getItem(AGE_CONFIRMATION_STORAGE_KEY) === "true"
+  );
   const [visitorCountry, setVisitorCountry] = useState(null);
   const [legalDocument, setLegalDocument] = useState(null);
   const [roomId, setRoomId] = useState(getStoredRoomId);
@@ -197,7 +200,6 @@ export default function App() {
   const lastPresenceCheckRef = useRef(0);
   const sendingRef = useRef(false);
   const bottomRef = useRef(null);
-  const previousPhaseRef = useRef(phase);
 
   useEffect(() => {
     if (phase !== "idle") return undefined;
@@ -219,13 +221,6 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase === "idle" && previousPhaseRef.current !== "idle") {
-      setAgeConfirmed(false);
-    }
-    previousPhaseRef.current = phase;
   }, [phase]);
 
   useEffect(() => {
@@ -699,8 +694,9 @@ export default function App() {
                     </div>
                     <p className="privacy-intro">
                       No account is required. A random session ID identifies you across tabs in
-                      this browser profile. Room details, participant IDs, connection timestamps,
-                      and message content are stored in Turso to run the service.
+                      this browser profile. Your age confirmation is saved in this browser until
+                      its site data is cleared. Room details, participant IDs, connection
+                      timestamps, and message content are stored in Turso to run the service.
                     </p>
                     <div className="privacy-facts">
                       <article>
@@ -876,7 +872,10 @@ export default function App() {
       {phase === "idle" && !ageConfirmed && (
         <AgeGate
           country={visitorCountry}
-          onAccept={() => setAgeConfirmed(true)}
+          onAccept={() => {
+            localStorage.setItem(AGE_CONFIRMATION_STORAGE_KEY, "true");
+            setAgeConfirmed(true);
+          }}
           onOpenPolicy={setLegalDocument}
         />
       )}
