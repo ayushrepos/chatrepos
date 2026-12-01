@@ -68,6 +68,18 @@ export async function onRequest({ request: req, env }) {
         args: [leftAt, roomId, sessionId],
       });
       statements.push({
+        sql: `INSERT INTO room_events (
+                room_id, event_type, actor_type, actor_session_id,
+                subject_session_id, created_at
+              )
+              SELECT ?, 'member_left', 'member', ?, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM room_members
+                WHERE room_id = ? AND session_id = ? AND left_at = ?
+              )`,
+        args: [roomId, sessionId, sessionId, leftAt, roomId, sessionId, leftAt],
+      });
+      statements.push({
         sql: `UPDATE rooms
               SET host_session_id = (
                 SELECT session_id FROM room_members
@@ -95,6 +107,19 @@ export async function onRequest({ request: req, env }) {
                   WHERE room_id = ? AND left_at IS NULL
                 )`,
         args: [sessionId, roomId, roomId, sessionId, leftAt, roomId],
+      });
+      statements.push({
+        sql: `INSERT INTO room_events (
+                room_id, event_type, actor_type, actor_session_id,
+                subject_session_id, created_at
+              )
+              SELECT ?, 'room_closed', 'member', ?, NULL, ?
+              WHERE EXISTS (
+                SELECT 1 FROM rooms
+                WHERE id = ? AND room_type = 'group'
+                  AND status = 'closed' AND closed_by = ?
+              )`,
+        args: [roomId, sessionId, leftAt, roomId, sessionId],
       });
       statements.push({
         sql: `DELETE FROM messages

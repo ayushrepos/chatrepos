@@ -94,6 +94,35 @@ export async function finalizeInactiveMembers(db, roomId, now) {
         args: [sessionId, roomId, roomId, sessionId, leftAt, roomId],
       },
       {
+        sql: `INSERT INTO room_events (
+                room_id, event_type, actor_type, actor_session_id,
+                subject_session_id, created_at
+              )
+              SELECT ?, 'member_left', 'system', NULL, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM rooms
+                WHERE id = ? AND room_type = 'group'
+              )
+              AND EXISTS (
+                SELECT 1 FROM room_members
+                WHERE room_id = ? AND session_id = ? AND left_at = ?
+              )`,
+        args: [roomId, sessionId, leftAt, roomId, roomId, sessionId, leftAt],
+      },
+      {
+        sql: `INSERT INTO room_events (
+                room_id, event_type, actor_type, actor_session_id,
+                subject_session_id, created_at
+              )
+              SELECT ?, 'room_closed', 'system', NULL, NULL, ?
+              WHERE EXISTS (
+                SELECT 1 FROM rooms
+                WHERE id = ? AND room_type = 'group'
+                  AND status = 'closed' AND closed_by = ?
+              )`,
+        args: [roomId, leftAt, roomId, sessionId],
+      },
+      {
         sql: `DELETE FROM messages
               WHERE room_id = ?
                 AND EXISTS (

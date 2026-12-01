@@ -31,6 +31,9 @@ export async function onRequest({ request: req, env }) {
     const clientId = url.searchParams.get("clientId") || "";
     const afterIdRaw = Number(url.searchParams.get("afterId") || "0");
     const afterId = Number.isFinite(afterIdRaw) && afterIdRaw > 0 ? afterIdRaw : 0;
+    const afterEventIdRaw = Number(url.searchParams.get("afterEventId") || "0");
+    const afterEventId =
+      Number.isFinite(afterEventIdRaw) && afterEventIdRaw > 0 ? afterEventIdRaw : 0;
 
     if (!roomId || roomId.length > 100 || clientId.length > 80) {
       return json({ error: "roomId and a valid clientId are required." }, { status: 400 });
@@ -50,18 +53,42 @@ export async function onRequest({ request: req, env }) {
     const isGroup = room.room_type === "group";
     const isParticipant =
       !isGroup && (sessionId === room.user_a || sessionId === room.user_b);
+    let memberJoinedAt = 0;
 
     if (isGroup) {
       if (room.status === "active") {
         const membership = await db.execute({
-          sql: `SELECT last_seen, client_id, left_at FROM room_members
+          sql: `SELECT joined_at, last_seen, client_id, left_at FROM room_members
                 WHERE room_id = ? AND session_id = ? LIMIT 1`,
           args: [roomId, sessionId],
         });
         const member = membership.rows[0];
-        if (!member || member.left_at !== null) {
+        if (!member) {
           return json({ error: "Forbidden" }, { status: 403 });
         }
+        if (member.left_at !== null) {
+          const removal = await db.execute({
+            sql: `SELECT actor_type FROM room_events
+                  WHERE room_id = ? AND event_type = 'member_removed'
+                    AND subject_session_id = ? AND created_at = ?
+                  ORDER BY id DESC LIMIT 1`,
+            args: [roomId, sessionId, member.left_at],
+          });
+          if (removal.rows.length > 0) {
+            return json(
+              {
+                error:
+                  removal.rows[0].actor_type === "admin"
+                    ? "An admin removed you from this room."
+                    : "The room host removed you from this room.",
+                code: "member_removed",
+              },
+              { status: 403 }
+            );
+          }
+          return json({ error: "Forbidden" }, { status: 403 });
+        }
+        memberJoinedAt = Number(member.joined_at) || 0;
 
         const now = Date.now();
         const lastSeen = Number(member.last_seen) || 0;
@@ -78,13 +105,14 @@ export async function onRequest({ request: req, env }) {
         }
       } else {
         const membership = await db.execute({
-          sql: `SELECT 1 FROM room_members
+          sql: `SELECT joined_at FROM room_members
                 WHERE room_id = ? AND session_id = ? LIMIT 1`,
           args: [roomId, sessionId],
         });
         if (membership.rows.length === 0) {
           return json({ error: "Forbidden" }, { status: 403 });
         }
+        memberJoinedAt = Number(membership.rows[0].joined_at) || 0;
       }
     } else if (!isParticipant) {
       return json({ error: "Forbidden" }, { status: 403 });
@@ -144,6 +172,26 @@ export async function onRequest({ request: req, env }) {
 
     let joinRequests = [];
     let participants = [];
+    let roomEvents = [];
+    if (snapshot.room_type === "group") {
+      const eventResult = await db.execute({
+        sql: `SELECT id, event_type, actor_type, actor_session_id,
+                     subject_session_id, created_at
+              FROM room_events
+              WHERE room_id = ? AND id > ? AND created_at >= ?
+              ORDER BY id ASC
+              LIMIT 100`,
+        args: [roomId, afterEventId, memberJoinedAt],
+      });
+      roomEvents = eventResult.rows.map((event) => ({
+        id: event.id,
+        type: event.event_type,
+        actorType: event.actor_type,
+        actorSessionId: event.actor_session_id,
+        subjectSessionId: event.subject_session_id,
+        createdAt: event.created_at,
+      }));
+    }
     if (
       isHost &&
       snapshot.room_status === "active" &&
@@ -179,7 +227,9 @@ export async function onRequest({ request: req, env }) {
     return json({
       roomStatus: snapshot.room_status,
       closedBy: snapshot.closed_by
-        ? snapshot.closed_by === sessionId
+        ? snapshot.closed_by === "admin"
+          ? "admin"
+          : snapshot.closed_by === sessionId
           ? "you"
           : "other"
         : null,
@@ -189,6 +239,7 @@ export async function onRequest({ request: req, env }) {
       locked: Number(snapshot.locked) === 1,
       participantCount:
         snapshot.room_type === "group" ? Number(snapshot.participant_count) : null,
+      roomEvents,
       joinRequests,
       participants,
       messages: msgsRes.rows

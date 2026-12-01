@@ -50,6 +50,36 @@ function mergeMessages(currentMessages, incomingMessages) {
   });
 }
 
+function formatRoomEvent(event) {
+  const memberName = (sessionId) => `Member ${String(sessionId || "").slice(0, 6)}`;
+  const actorName =
+    event.actorType === "admin"
+      ? "an admin"
+      : event.actorType === "system"
+        ? "the system"
+        : `${memberName(event.actorSessionId)} (host)`;
+  const subjectName = memberName(event.subjectSessionId);
+
+  switch (event.type) {
+    case "member_left":
+      return event.actorType === "system"
+        ? `${subjectName} disconnected.`
+        : `${subjectName} left the room.`;
+    case "member_removed":
+      return `${subjectName} was removed by ${actorName}.`;
+    case "room_locked":
+      return `Room locked by ${actorName}.`;
+    case "room_unlocked":
+      return `Room unlocked by ${actorName}.`;
+    case "room_closed":
+      return event.actorType === "admin"
+        ? "Room closed by an admin."
+        : "Room closed because no members remain.";
+    default:
+      return "Room activity updated.";
+  }
+}
+
 let sessionPromise = null;
 
 function loadSession() {
@@ -213,6 +243,7 @@ export default function App() {
   const [roomId, setRoomId] = useState(getStoredRoomId);
   const [roomInfo, setRoomInfo] = useState(getStoredRoomInfo);
   const [messages, setMessages] = useState([]);
+  const [roomEvents, setRoomEvents] = useState([]);
   const [joinRequests, setJoinRequests] = useState([]);
   const [roomManagementNotice, setRoomManagementNotice] = useState("");
   const [pendingJoin, setPendingJoin] = useState(null);
@@ -230,6 +261,7 @@ export default function App() {
   const [roomNameInput, setRoomNameInput] = useState("");
   const [creatingRoom, setCreatingRoom] = useState(false);
   const lastIdRef = useRef(0);
+  const lastRoomEventIdRef = useRef(0);
   const lastPresenceCheckRef = useRef(0);
   const lastJoinRequestCheckRef = useRef(0);
   const sendingRef = useRef(false);
@@ -361,7 +393,9 @@ export default function App() {
     storeChatState("searching");
     setStatusNote("");
     lastIdRef.current = 0;
+    lastRoomEventIdRef.current = 0;
     setMessages([]);
+    setRoomEvents([]);
     setRoomId(null);
     setRoomInfo({ type: "random", name: "", code: "" });
     setPhase("searching");
@@ -441,9 +475,13 @@ export default function App() {
         if (checkPresence) lastPresenceCheckRef.current = Date.now();
         if (checkJoinRequests) lastJoinRequestCheckRef.current = Date.now();
         const res = await apiFetch(
-          `/api/messages?roomId=${encodeURIComponent(roomId)}&clientId=${encodeURIComponent(clientId)}&afterId=${lastIdRef.current}${checkPresence ? "&presenceCheck=1" : ""}${checkJoinRequests ? "&includeRequests=1" : ""}`
+          `/api/messages?roomId=${encodeURIComponent(roomId)}&clientId=${encodeURIComponent(clientId)}&afterId=${lastIdRef.current}&afterEventId=${lastRoomEventIdRef.current}${checkPresence ? "&presenceCheck=1" : ""}${checkJoinRequests ? "&includeRequests=1" : ""}`
         );
         if (res.status === 403 || res.status === 404) {
+          const note = await getApiError(
+            res,
+            "This room is no longer available to you."
+          );
           if (!cancelled) {
             setEndedRoomType(roomInfo.type);
             storeChatState("left");
@@ -451,7 +489,7 @@ export default function App() {
             setRoomInfo({ type: "random", name: "", code: "" });
             setMessages([]);
             setPhase("left");
-            setStatusNote("This room is no longer available to you.");
+            setStatusNote(note);
           }
           return;
         }
@@ -542,6 +580,16 @@ export default function App() {
           }
         }
 
+        if (Array.isArray(data.roomEvents) && data.roomEvents.length > 0) {
+          const newEvents = data.roomEvents.filter(
+            (event) => event.id > lastRoomEventIdRef.current
+          );
+          if (newEvents.length > 0) {
+            lastRoomEventIdRef.current = newEvents[newEvents.length - 1].id;
+            setRoomEvents((current) => [...current, ...newEvents]);
+          }
+        }
+
         if (data.roomStatus === "closed") {
           setEndedRoomType(roomInfo.type);
           storeChatState("left");
@@ -550,7 +598,17 @@ export default function App() {
           setMessages([]);
           setPhase("left");
           setStatusNote(
-            data.closedBy === "you" ? "You left the chat." : "Stranger disconnected."
+            roomInfo.type === "group"
+              ? data.roomEvents?.some(
+                  (event) => event.type === "room_closed" && event.actorType === "admin"
+                )
+                ? "An admin closed this room."
+                : "This group room closed because no members remain."
+              : data.closedBy === "you"
+                ? "You left the chat."
+                : data.closedBy === "admin"
+                  ? "An admin ended this chat."
+                : "Stranger disconnected."
           );
         }
       } catch (error) {
@@ -714,7 +772,9 @@ export default function App() {
       participants: [],
     };
     lastIdRef.current = 0;
+    lastRoomEventIdRef.current = 0;
     setMessages([]);
+    setRoomEvents([]);
     setJoinRequests([]);
     setPendingJoin(null);
     setRoomManagementNotice("");
@@ -877,6 +937,20 @@ export default function App() {
   }
 
   const composing = composerFocused && phase === "chatting";
+  const chatEntries = [
+    ...messages.map((message) => ({
+      type: "message",
+      key: `message-${message.id}`,
+      createdAt: Number(message.created_at) || 0,
+      message,
+    })),
+    ...roomEvents.map((event) => ({
+      type: "event",
+      key: `event-${event.id}`,
+      createdAt: Number(event.createdAt) || 0,
+      event,
+    })),
+  ].sort((first, second) => first.createdAt - second.createdAt);
 
   return (
     <main className={`app-shell${composing ? " app-shell--composing" : ""}`}>
@@ -1259,18 +1333,26 @@ export default function App() {
                   </section>
                 )}
               <div className="message-list" role="log" aria-live="polite" aria-label="Chat messages">
-                {messages.length === 0 && (
+                {chatEntries.length === 0 && (
                   <div className="empty-chat">
                     <p>No messages yet</p>
                     <span>Send a message to start the conversation.</span>
                   </div>
                 )}
-                {messages.map((message) => {
+                {chatEntries.map((entry) => {
+                  if (entry.type === "event") {
+                    return (
+                      <p className="room-event" key={entry.key}>
+                        {formatRoomEvent(entry.event)}
+                      </p>
+                    );
+                  }
+                  const { message } = entry;
                   const mine = message.pending || message.sender_id === sessionId;
                   return (
                     <div
                       className={`message-row${mine ? " message-row--mine" : ""}`}
-                      key={message.id}
+                      key={entry.key}
                     >
                       <span className="message-sender">
                         {mine
