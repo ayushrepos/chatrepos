@@ -36,6 +36,8 @@ Back up the database before applying migrations.
 
 The Pages Functions are in `functions/api/`; their file paths map directly to `/api/*`. Turso remains the database. Cloudflare supplies the visitor country code used by the age-gate country suggestion.
 
+Open `/api/health` on the deployed site to check that the runtime database secrets, Turso connection, and required schema are available. The response never includes secret values.
+
 Admin sessions use a signed, HttpOnly, SameSite=Strict cookie. The dashboard shows room codes, anonymous participant identifiers, connection state, and join times; it does not display message contents. Group rooms allow up to 10 active members. Hosts approve new join requests, and host controls transfer to the earliest remaining member when a host leaves. When an individual leaves, the remaining members and messages stay in the room. When the last member leaves, the room closes and its messages are permanently deleted. Admins can also close a room, which disconnects its members and deletes its messages.
 
 Random one-to-one rooms continue to match automatically. Their messages are deleted when either participant ends the chat.
