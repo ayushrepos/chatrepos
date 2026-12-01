@@ -24,6 +24,15 @@ function keepInputVisible(event) {
   }, 250);
 }
 
+async function getApiError(response, fallback) {
+  try {
+    const data = await response.json();
+    return typeof data.error === "string" ? data.error : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function mergeMessages(currentMessages, incomingMessages) {
   const messagesById = new Map(currentMessages.map((message) => [message.id, message]));
   for (const message of incomingMessages) messagesById.set(message.id, message);
@@ -446,7 +455,12 @@ export default function App() {
           }
           return;
         }
-        if (!res.ok) return;
+        if (!res.ok) {
+          setStatusNote(
+            await getApiError(res, `Could not refresh chat (HTTP ${res.status}).`)
+          );
+          return;
+        }
         const data = await res.json();
         if (cancelled) return;
         if (data.roomType === "group") {
@@ -541,6 +555,7 @@ export default function App() {
         }
       } catch (error) {
         console.error("Message polling failed.", error);
+        setStatusNote("Chat connection interrupted. Retrying…");
       } finally {
         polling = false;
       }
@@ -603,6 +618,9 @@ export default function App() {
         body: JSON.stringify({ roomId, body: text }),
       });
 
+      const data = res.ok
+        ? await res.json()
+        : await getApiError(res, `Sending message failed (HTTP ${res.status}).`);
       if (res.status === 409) {
         setEndedRoomType(roomInfo.type);
         storeChatState("left");
@@ -610,11 +628,16 @@ export default function App() {
         setRoomInfo({ type: "random", name: "", code: "" });
         setMessages([]);
         setPhase("left");
-        setStatusNote("Stranger disconnected.");
+        setStatusNote(
+          roomInfo.type === "group"
+            ? typeof data === "string"
+              ? data
+              : "This group room is no longer available."
+            : "Stranger disconnected."
+        );
       } else if (!res.ok) {
-        throw new Error(`Sending message failed with status ${res.status}.`);
+        throw new Error(data);
       } else {
-        const data = await res.json();
         if (!data.message) throw new Error("Message response did not include the saved message.");
         setMessages((prev) =>
           mergeMessages(
@@ -627,7 +650,7 @@ export default function App() {
       console.error("Message send failed.", error);
       setMessages((prev) => prev.filter((message) => message.id !== optimisticId));
       setDraft((current) => current || text);
-      setStatusNote("Message could not be sent. Please try again.");
+      setStatusNote(error.message || "Message could not be sent. Please try again.");
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -1269,6 +1292,7 @@ export default function App() {
                     className="send-button"
                     type="submit"
                     isDisabled={!draft.trim() || sending}
+                    onPointerDown={(event) => event.preventDefault()}
                   >
                     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                       <path d="m3 9 14-6-5 14-2-6-7-2Z" />
