@@ -1,4 +1,5 @@
 import { getDb } from "./_db.js";
+import { finalizeInactiveMembers } from "./_presence.js";
 
 export default async (req) => {
   const db = getDb();
@@ -7,10 +8,13 @@ export default async (req) => {
     const url = new URL(req.url);
     const roomId = url.searchParams.get("roomId");
     const sessionId = url.searchParams.get("sessionId");
+    const clientId = url.searchParams.get("clientId") || "";
     const afterId = Number(url.searchParams.get("afterId") || "0");
 
-    if (!roomId || !sessionId) {
-      return Response.json({ error: "roomId and sessionId required" }, { status: 400 });
+    if (!roomId || !sessionId || clientId.length > 80) {
+      return Response.json({ error: "roomId, sessionId, and a valid clientId are required" }, {
+        status: 400,
+      });
     }
 
     const roomRes = await db.execute({
@@ -23,53 +27,68 @@ export default async (req) => {
     }
 
     const room = roomRes.rows[0];
-    if (room.room_type === "group") {
+    if (room.status === "active" && room.room_type === "group") {
       const membership = await db.execute({
-        sql: `UPDATE room_members SET last_seen = ?
+        sql: `UPDATE room_members
+              SET last_seen = ?, client_id = CASE WHEN ? = '' THEN client_id ELSE ? END,
+                  disconnect_requested_at = NULL
               WHERE room_id = ? AND session_id = ? AND left_at IS NULL
               RETURNING session_id`,
-        args: [Date.now(), roomId, sessionId],
+        args: [Date.now(), clientId, clientId, roomId, sessionId],
       });
       if (membership.rows.length === 0) {
         return Response.json({ error: "Forbidden" }, { status: 403 });
       }
-    } else if (sessionId !== room.user_a && sessionId !== room.user_b) {
+    } else if (
+      room.room_type === "random" &&
+      sessionId !== room.user_a &&
+      sessionId !== room.user_b
+    ) {
       return Response.json({ error: "Forbidden" }, { status: 403 });
     } else if (room.status === "active") {
       const now = Date.now();
       await db.execute({
-        sql: `INSERT INTO room_members (room_id, session_id, joined_at, last_seen, left_at)
-              VALUES (?, ?, ?, ?, NULL)
+        sql: `INSERT INTO room_members (
+                room_id, session_id, joined_at, last_seen, left_at, client_id,
+                disconnect_requested_at
+              )
+              VALUES (?, ?, ?, ?, NULL, ?, NULL)
               ON CONFLICT(room_id, session_id)
-              DO UPDATE SET last_seen = excluded.last_seen, left_at = NULL`,
-        args: [roomId, sessionId, now, now],
+              DO UPDATE SET last_seen = excluded.last_seen, left_at = NULL,
+                            client_id = CASE WHEN excluded.client_id IS NULL
+                              THEN room_members.client_id ELSE excluded.client_id END,
+                            disconnect_requested_at = NULL`,
+        args: [roomId, sessionId, now, now, clientId || null],
       });
     }
 
-    let participantCount = null;
-    if (room.room_type === "group") {
-      const count = await db.execute({
-        sql: `SELECT COUNT(*) AS count FROM room_members
-              WHERE room_id = ? AND left_at IS NULL`,
-        args: [roomId],
-      });
-      participantCount = Number(count.rows[0].count);
+    if (room.status === "active" && url.searchParams.get("presenceCheck") === "1") {
+      await finalizeInactiveMembers(db, roomId, Date.now());
     }
 
     const msgsRes = await db.execute({
-      sql: `SELECT id, sender_id, body, created_at FROM messages
-            WHERE room_id = ? AND id > ?
-            ORDER BY id ASC`,
-      args: [roomId, Number.isFinite(afterId) ? afterId : 0],
+      sql: `SELECT r.status AS room_status, r.closed_by, r.room_type, r.name,
+                   (SELECT COUNT(*) FROM room_members
+                    WHERE room_id = r.id AND left_at IS NULL) AS participant_count,
+                   m.id, m.sender_id, m.body, m.created_at
+            FROM rooms r
+            LEFT JOIN messages m ON m.room_id = r.id AND m.id > ?
+            WHERE r.id = ?
+            ORDER BY m.id ASC`,
+      args: [Number.isFinite(afterId) ? afterId : 0, roomId],
     });
+    const snapshot = msgsRes.rows[0];
 
     return Response.json({
-      roomStatus: room.status,
-      closedBy: room.closed_by,
-      roomType: room.room_type,
-      roomName: room.name,
-      participantCount,
-      messages: msgsRes.rows,
+      roomStatus: snapshot.room_status,
+      closedBy: snapshot.closed_by,
+      roomType: snapshot.room_type,
+      roomName: snapshot.name,
+      participantCount:
+        snapshot.room_type === "group" ? Number(snapshot.participant_count) : null,
+      messages: msgsRes.rows
+        .filter((message) => message.id !== null)
+        .map(({ id, sender_id, body, created_at }) => ({ id, sender_id, body, created_at })),
     });
   }
 
@@ -90,6 +109,7 @@ export default async (req) => {
       typeof roomId !== "string" ||
       roomId.length > 100 ||
       typeof senderId !== "string" ||
+      !senderId ||
       senderId.length > 80 ||
       !cleanText ||
       cleanText.length > 1000
@@ -97,41 +117,57 @@ export default async (req) => {
       return Response.json({ error: "Invalid message" }, { status: 400 });
     }
 
+    const now = Date.now();
+    const results = await db.batch(
+      [
+        {
+          sql: `UPDATE room_members SET last_seen = ?, disconnect_requested_at = NULL
+                WHERE room_id = ? AND session_id = ? AND left_at IS NULL
+                  AND EXISTS (
+                    SELECT 1 FROM rooms
+                    WHERE id = ? AND room_type = 'group' AND status = 'active'
+                  )`,
+          args: [now, roomId, senderId, roomId],
+        },
+        {
+          sql: `INSERT INTO messages (room_id, sender_id, body, created_at)
+                SELECT ?, ?, ?, ?
+                WHERE EXISTS (
+                  SELECT 1 FROM rooms r
+                  WHERE r.id = ? AND r.status = 'active'
+                    AND (
+                      (r.room_type = 'random' AND (r.user_a = ? OR r.user_b = ?))
+                      OR (
+                        r.room_type = 'group'
+                        AND EXISTS (
+                          SELECT 1 FROM room_members
+                          WHERE room_id = r.id AND session_id = ? AND left_at IS NULL
+                        )
+                      )
+                    )
+                )
+                RETURNING id, sender_id, body, created_at`,
+          args: [roomId, senderId, cleanText, now, roomId, senderId, senderId, senderId],
+        },
+      ],
+      "write"
+    );
+    const inserted = results[1].rows[0];
+    if (inserted) {
+      return Response.json({ message: inserted }, { status: 201 });
+    }
+
     const roomRes = await db.execute({
-      sql: "SELECT status, room_type, user_a, user_b FROM rooms WHERE id = ?",
+      sql: "SELECT status FROM rooms WHERE id = ?",
       args: [roomId],
     });
-
     if (roomRes.rows.length === 0) {
       return Response.json({ error: "Room not found" }, { status: 404 });
     }
-
-    const room = roomRes.rows[0];
-    if (room.status !== "active") {
+    if (roomRes.rows[0].status !== "active") {
       return Response.json({ error: "Room closed" }, { status: 409 });
     }
-    if (room.room_type === "group") {
-      const membership = await db.execute({
-        sql: `UPDATE room_members SET last_seen = ?
-              WHERE room_id = ? AND session_id = ? AND left_at IS NULL
-              RETURNING session_id`,
-        args: [Date.now(), roomId, senderId],
-      });
-      if (membership.rows.length === 0) {
-        return Response.json({ error: "Forbidden" }, { status: 403 });
-      }
-    } else if (senderId !== room.user_a && senderId !== room.user_b) {
-      return Response.json({ error: "Forbidden" }, { status: 403 });
-    }
-
-    const inserted = await db.execute({
-      sql: `INSERT INTO messages (room_id, sender_id, body, created_at)
-            VALUES (?, ?, ?, ?)
-            RETURNING id, sender_id, body, created_at`,
-      args: [roomId, senderId, cleanText, Date.now()],
-    });
-
-    return Response.json({ message: inserted.rows[0] }, { status: 201 });
+    return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
   return new Response("Method Not Allowed", { status: 405 });

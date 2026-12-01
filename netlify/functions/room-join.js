@@ -43,7 +43,7 @@ export default async (req) => {
 
   if (existing.rows.length > 0 && existing.rows[0].left_at === null) {
     const updated = await db.execute({
-      sql: `UPDATE room_members SET last_seen = ?
+      sql: `UPDATE room_members SET last_seen = ?, disconnect_requested_at = NULL
             WHERE room_id = ? AND session_id = ? AND left_at IS NULL
               AND EXISTS (
                 SELECT 1 FROM rooms WHERE id = ? AND status = 'active'
@@ -65,6 +65,7 @@ export default async (req) => {
               ON CONFLICT(room_id, session_id)
               DO UPDATE SET joined_at = excluded.joined_at,
                             last_seen = excluded.last_seen,
+                            disconnect_requested_at = NULL,
                             left_at = NULL`,
         args: [room.id, sessionId, Date.now(), Date.now(), room.id],
       });

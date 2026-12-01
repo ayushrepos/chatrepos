@@ -1,6 +1,7 @@
 import "./App.css";
 import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "@heroui/react";
+import { AgeGate, LegalDocumentDialog } from "./LegalDialogs.jsx";
 import PopcornMark from "./PopcornMark.jsx";
 
 const PHASE_STORAGE_KEY = "chatrepos_phase";
@@ -176,7 +177,11 @@ function RoomCreateForm({ name, onNameChange, onSubmit, creating }) {
 
 export default function App() {
   const [sessionId, setSessionId] = useState(getSessionId);
+  const [clientId] = useState(() => crypto.randomUUID());
   const [phase, setPhase] = useState(getStoredPhase);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [visitorCountry, setVisitorCountry] = useState(null);
+  const [legalDocument, setLegalDocument] = useState(null);
   const [roomId, setRoomId] = useState(getStoredRoomId);
   const [roomInfo, setRoomInfo] = useState(getStoredRoomInfo);
   const [messages, setMessages] = useState([]);
@@ -189,8 +194,39 @@ export default function App() {
   const [roomNameInput, setRoomNameInput] = useState("");
   const [creatingRoom, setCreatingRoom] = useState(false);
   const lastIdRef = useRef(0);
+  const lastPresenceCheckRef = useRef(0);
   const sendingRef = useRef(false);
   const bottomRef = useRef(null);
+  const previousPhaseRef = useRef(phase);
+
+  useEffect(() => {
+    if (phase !== "idle") return undefined;
+    let cancelled = false;
+    fetch("/api/visitor-location")
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Country lookup failed with status ${res.status}.`);
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled) {
+          setVisitorCountry(data.countryName ? { name: data.countryName } : null);
+        }
+      })
+      .catch((error) => {
+        console.warn("Country lookup unavailable; visitor can enter their country.", error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase === "idle" && previousPhaseRef.current !== "idle") {
+      setAgeConfirmed(false);
+    }
+    previousPhaseRef.current = phase;
+  }, [phase]);
 
   useEffect(() => {
     const syncDeviceIdentity = (deviceId) => {
@@ -295,8 +331,10 @@ export default function App() {
       if (polling) return;
       polling = true;
       try {
+        const checkPresence = Date.now() - lastPresenceCheckRef.current >= 5000;
+        if (checkPresence) lastPresenceCheckRef.current = Date.now();
         const res = await fetch(
-          `/api/messages?roomId=${encodeURIComponent(roomId)}&sessionId=${encodeURIComponent(sessionId)}&afterId=${lastIdRef.current}`
+          `/api/messages?roomId=${encodeURIComponent(roomId)}&sessionId=${encodeURIComponent(sessionId)}&clientId=${encodeURIComponent(clientId)}&afterId=${lastIdRef.current}${checkPresence ? "&presenceCheck=1" : ""}`
         );
         if (res.status === 403 || res.status === 404) {
           if (!cancelled) {
@@ -361,13 +399,33 @@ export default function App() {
       }
     };
 
+    const handlePageHide = () => {
+      const payload = new Blob(
+        [JSON.stringify({ roomId, sessionId, clientId })],
+        { type: "application/json" }
+      );
+      if (!navigator.sendBeacon("/api/disconnect", payload)) {
+        fetch("/api/disconnect", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+        }).catch((error) => console.error("Disconnect signal failed.", error));
+      }
+    };
+    const handlePageShow = () => pollMessages();
+
     pollMessages();
-    const timer = setInterval(pollMessages, 600);
+    const timer = setInterval(pollMessages, 250);
+    window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("pageshow", handlePageShow);
     return () => {
       cancelled = true;
       clearInterval(timer);
+      window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("pageshow", handlePageShow);
     };
-  }, [phase, roomId, roomInfo.type, sessionId]);
+  }, [phase, roomId, roomInfo.type, sessionId, clientId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -517,15 +575,14 @@ export default function App() {
           </span>
           <span className="brand-name">ChatRepos</span>
         </a>
-        {phase === "idle" && (
-          <nav className="landing-nav" aria-label="Page sections">
-            <a href="#privacy">Privacy</a>
-            <a href="#faqs">FAQs</a>
-          </nav>
-        )}
+        <nav className="landing-nav" aria-label="Legal and page links">
+          <button type="button" onClick={() => setLegalDocument("privacy")}>Privacy</button>
+          <button type="button" onClick={() => setLegalDocument("terms")}>Terms</button>
+          {phase === "idle" && <a href="#faqs">FAQs</a>}
+        </nav>
       </header>
 
-      <div className={`app-layout app-layout--${phase}`}>
+      <div className={`app-layout app-layout--${phase}`} inert={!ageConfirmed && phase === "idle"}>
         <section className={`conversation-panel conversation-panel--${phase}`}>
           <header className="conversation-header">
             {phase === "chatting" ? (
@@ -543,7 +600,7 @@ export default function App() {
                   </p>
                 </div>
                 <Button
-                  className="header-action"
+                  className="header-action header-action--danger"
                   variant="tertiary"
                   onPress={() => leaveRoom("left", "You left the chat.")}
                 >
@@ -657,9 +714,10 @@ export default function App() {
                       <article>
                         <h3>Random chats</h3>
                         <p>
-                          Messages are deleted when a participant ends the chat. Reloading keeps
-                          the chat open; closing a tab without ending it does not immediately
-                          delete its messages.
+                          Messages are deleted when a participant ends the chat or closes their
+                          last active tab. Reloading reconnects during a brief grace period; if
+                          the browser cannot signal closure, inactivity is detected within 45
+                          seconds.
                         </p>
                       </article>
                       <article>
@@ -759,27 +817,35 @@ export default function App() {
                 <div ref={bottomRef} />
               </div>
               <form className="message-form" onSubmit={handleSend}>
-                <Input
-                  aria-label="Your message"
-                  className="message-input"
-                  maxLength={1000}
-                  autoComplete="off"
-                  placeholder="Write a message..."
-                  value={draft}
-                  variant="secondary"
-                  onChange={(event) => setDraft(event.target.value)}
-                />
-                <Button
-                  aria-label="Send message"
-                  className="send-button"
-                  type="submit"
-                  isDisabled={!draft.trim() || sending}
-                >
-                  <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                    <path d="m3 9 14-6-5 14-2-6-7-2Z" />
-                    <path d="m10 11 7-8" />
-                  </svg>
-                </Button>
+                <div className="message-composer">
+                  <span className="message-composer-icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none">
+                      <path d="M3.5 4.5h13v9h-7l-4 3v-3h-2v-9Z" />
+                      <path d="M6.5 8h7M6.5 10.5h4" />
+                    </svg>
+                  </span>
+                  <Input
+                    aria-label="Your message"
+                    className="message-input"
+                    maxLength={1000}
+                    autoComplete="off"
+                    placeholder="Write a message..."
+                    value={draft}
+                    variant="secondary"
+                    onChange={(event) => setDraft(event.target.value)}
+                  />
+                  <Button
+                    aria-label="Send message"
+                    className="send-button"
+                    type="submit"
+                    isDisabled={!draft.trim() || sending}
+                  >
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="m3 9 14-6-5 14-2-6-7-2Z" />
+                      <path d="m10 11 7-8" />
+                    </svg>
+                  </Button>
+                </div>
               </form>
               {statusNote && <p className="send-error" role="status">{statusNote}</p>}
             </>
@@ -807,6 +873,17 @@ export default function App() {
           )}
         </section>
       </div>
+      {phase === "idle" && !ageConfirmed && (
+        <AgeGate
+          country={visitorCountry}
+          onAccept={() => setAgeConfirmed(true)}
+          onOpenPolicy={setLegalDocument}
+        />
+      )}
+      <LegalDocumentDialog
+        document={legalDocument}
+        onClose={() => setLegalDocument(null)}
+      />
     </main>
   );
 }

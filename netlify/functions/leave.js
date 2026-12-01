@@ -40,7 +40,7 @@ export default async (req) => {
     if (roomResult.rows[0]?.room_type === "group") {
       const leftAt = Date.now();
       statements.push({
-        sql: `UPDATE room_members SET left_at = ?
+        sql: `UPDATE room_members SET left_at = ?, disconnect_requested_at = NULL
               WHERE room_id = ? AND session_id = ? AND left_at IS NULL`,
         args: [leftAt, roomId, sessionId],
       });
@@ -77,7 +77,7 @@ export default async (req) => {
         args: [sessionId, roomId, sessionId, sessionId],
       });
       statements.push({
-        sql: `UPDATE room_members SET left_at = ?
+        sql: `UPDATE room_members SET left_at = ?, disconnect_requested_at = NULL
               WHERE room_id = ? AND left_at IS NULL
                 AND EXISTS (
                   SELECT 1 FROM rooms
