@@ -6,6 +6,7 @@
 
 - Anonymous random one-to-one matching
 - Create and join named group rooms with 8-digit numeric codes and a 10-member limit; room creators join automatically, approve new members, and pass host controls to the earliest remaining member when leaving
+- Group-room activity notices show member departures, host/admin removals, room locks, unlocks, and closures
 - Admin dashboard for creating and monitoring rooms, viewing and kicking group-room participants, locking rooms, and closing rooms
 - Messages stored in Turso; random-chat messages are deleted when the chat ends, and group messages are deleted when the last member leaves or an admin closes the room
 - Responsive, minimal interface; no user accounts required
@@ -18,7 +19,7 @@ React · Vite · Cloudflare Pages Functions · Turso (libSQL)
 
 1. Install dependencies with `npm install`.
 2. Copy `.dev.vars.example` to `.dev.vars` and set your Turso database URL, auth token, a private admin password of at least 16 characters, and a separate `SESSION_SECRET` of at least 32 random characters.
-3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, then `004_room_lock.sql`. Run each migration once.
+3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, `004_room_lock.sql`, then `005_room_events.sql`. Run each migration once.
 4. Run `npm run dev` to build the app and start Cloudflare Pages Functions locally with Wrangler.
 
 Back up the database before applying migrations.

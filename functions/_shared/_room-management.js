@@ -31,6 +31,28 @@ export async function setGroupRoomLock(db, roomId, locked, now, hostSessionId = 
       args: [now, roomId, roomId],
     });
   }
+  statements.push({
+    sql: `INSERT INTO room_events (
+            room_id, event_type, actor_type, actor_session_id,
+            subject_session_id, created_at
+          )
+          SELECT ?, ?, ?, ?, NULL, ?
+          WHERE EXISTS (
+            SELECT 1 FROM rooms
+            WHERE id = ? AND room_type = 'group' AND status = 'active'
+              AND locked = ? ${hostGuard}
+          )`,
+    args: [
+      roomId,
+      locked ? "room_locked" : "room_unlocked",
+      hostSessionId === null ? "admin" : "member",
+      hostSessionId,
+      now,
+      roomId,
+      locked ? 1 : 0,
+      ...(hostSessionId === null ? [] : [hostSessionId, hostSessionId]),
+    ],
+  });
   const results = await db.batch(statements, "write");
   return results[0].rows.length > 0;
 }
@@ -70,6 +92,27 @@ export async function kickGroupParticipant(
         args: [now, roomId, participantSessionId, roomId, ...hostArgs],
       },
       {
+        sql: `INSERT INTO room_events (
+                room_id, event_type, actor_type, actor_session_id,
+                subject_session_id, created_at
+              )
+              SELECT ?, 'member_removed', ?, ?, ?, ?
+              WHERE EXISTS (
+                SELECT 1 FROM room_members
+                WHERE room_id = ? AND session_id = ? AND left_at = ?
+              )`,
+        args: [
+          roomId,
+          hostSessionId === null ? "admin" : "member",
+          hostSessionId,
+          participantSessionId,
+          now,
+          roomId,
+          participantSessionId,
+          now,
+        ],
+      },
+      {
         sql: `UPDATE rooms
               SET host_session_id = (
                 SELECT session_id FROM room_members
@@ -97,6 +140,19 @@ export async function kickGroupParticipant(
                   WHERE room_id = ? AND left_at IS NULL
                 )`,
         args: [roomId, roomId, participantSessionId, now, roomId],
+      },
+      {
+        sql: `INSERT INTO room_events (
+                room_id, event_type, actor_type, actor_session_id,
+                subject_session_id, created_at
+              )
+              SELECT ?, 'room_closed', 'admin', NULL, NULL, ?
+              WHERE EXISTS (
+                SELECT 1 FROM rooms
+                WHERE id = ? AND room_type = 'group'
+                  AND status = 'closed' AND closed_by = 'admin'
+              )`,
+        args: [roomId, now, roomId],
       },
       {
         sql: `DELETE FROM messages

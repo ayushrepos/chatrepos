@@ -54,6 +54,16 @@ export async function onRequest({ request: req, env }) {
     await db.batch(
       [
         {
+          sql: `INSERT INTO room_events (
+                  room_id, event_type, actor_type, actor_session_id,
+                  subject_session_id, created_at
+                )
+                SELECT id, 'room_closed', 'admin', NULL, NULL, ?
+                FROM rooms
+                WHERE id = ? AND room_type = 'group' AND status = 'active'`,
+          args: [now, roomId],
+        },
+        {
           sql: `UPDATE rooms
                 SET status = 'closed', closed_by = 'admin'
                 WHERE id = ? AND status = 'active'`,

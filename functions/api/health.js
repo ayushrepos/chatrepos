@@ -40,6 +40,7 @@ export async function onRequest({ request, env }) {
         "SELECT room_id, session_id, status, created_at, decided_at FROM room_join_requests LIMIT 0",
         "SELECT session_id, created_at FROM waiting_users LIMIT 0",
         "SELECT id, room_id, sender_id, body, created_at FROM messages LIMIT 0",
+        "SELECT id, room_id, event_type, actor_type, actor_session_id, subject_session_id, created_at FROM room_events LIMIT 0",
       ].map((sql) => ({ sql, args: [] })),
       "read"
     );
