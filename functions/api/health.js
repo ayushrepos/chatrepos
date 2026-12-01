@@ -1,14 +1,21 @@
 import { getDb } from "../_shared/_db.js";
+import {
+  json,
+  methodNotAllowed,
+  rateLimit,
+  tooManyRequests,
+} from "../_shared/_security.js";
 
 export async function onRequest({ request, env }) {
-  if (request.method !== "GET") {
-    return new Response("Method Not Allowed", { status: 405 });
-  }
+  if (request.method !== "GET") return methodNotAllowed("GET");
+
+  const limited = rateLimit(request, "health", 20, 60_000);
+  if (!limited.ok) return tooManyRequests(limited.retryAfter);
 
   if (!env?.TURSO_DATABASE_URL || !env?.TURSO_AUTH_TOKEN) {
-    return Response.json(
+    return json(
       { status: "error", code: "database_binding_missing" },
-      { status: 503, headers: { "Cache-Control": "no-store" } }
+      { status: 503 }
     );
   }
 
@@ -18,16 +25,16 @@ export async function onRequest({ request, env }) {
     await db.execute("SELECT 1");
   } catch (error) {
     console.error("Database health check could not connect to Turso.", error);
-    return Response.json(
+    return json(
       { status: "error", code: "database_unavailable" },
-      { status: 503, headers: { "Cache-Control": "no-store" } }
+      { status: 503 }
     );
   }
 
   try {
     await db.batch(
       [
-        "SELECT id, user_a, user_b, status, room_type, code, host_session_id FROM rooms LIMIT 0",
+        "SELECT id, user_a, user_b, status, room_type, code, host_session_id, locked FROM rooms LIMIT 0",
         `SELECT room_id, session_id, joined_at, last_seen, left_at, client_id,
                 disconnect_requested_at FROM room_members LIMIT 0`,
         "SELECT room_id, session_id, status, created_at, decided_at FROM room_join_requests LIMIT 0",
@@ -38,14 +45,11 @@ export async function onRequest({ request, env }) {
     );
   } catch (error) {
     console.error("Database health check found an incomplete schema.", error);
-    return Response.json(
+    return json(
       { status: "error", code: "database_schema_incomplete" },
-      { status: 503, headers: { "Cache-Control": "no-store" } }
+      { status: 503 }
     );
   }
 
-  return Response.json(
-    { status: "ok", database: "connected", schema: "ready" },
-    { headers: { "Cache-Control": "no-store" } }
-  );
+  return json({ status: "ok", database: "connected", schema: "ready" });
 }

@@ -33,25 +33,37 @@ function mergeMessages(currentMessages, incomingMessages) {
   });
 }
 
-function getSessionId() {
-  const tabId = sessionStorage.getItem(SESSION_ID_STORAGE_KEY);
-  const savedPhase = sessionStorage.getItem(PHASE_STORAGE_KEY);
-  const tabHasActiveChat =
-    savedPhase === "searching" ||
-    (savedPhase === "chatting" && sessionStorage.getItem(ROOM_STORAGE_KEY));
-  let deviceId = localStorage.getItem(SESSION_ID_STORAGE_KEY);
+let sessionPromise = null;
 
-  if (!deviceId) {
-    deviceId = tabId || crypto.randomUUID();
-    localStorage.setItem(SESSION_ID_STORAGE_KEY, deviceId);
+function loadSession() {
+  if (!sessionPromise) {
+    sessionPromise = fetch("/api/session", {
+      method: "GET",
+      credentials: "same-origin",
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`Session bootstrap failed with status ${response.status}.`);
+        }
+        const data = await response.json();
+        if (!data.sessionId) {
+          throw new Error("Session bootstrap did not return a session ID.");
+        }
+        return data.sessionId;
+      })
+      .catch((error) => {
+        sessionPromise = null;
+        throw error;
+      });
   }
 
-  if (tabHasActiveChat && tabId && tabId !== deviceId) {
-    return tabId;
-  }
+  return sessionPromise;
+}
 
-  sessionStorage.setItem(SESSION_ID_STORAGE_KEY, deviceId);
-  return deviceId;
+async function apiFetch(input, init = {}) {
+  await loadSession();
+  return fetch(input, { ...init, credentials: "same-origin" });
 }
 
 function getStoredPhase() {
@@ -72,6 +84,9 @@ function getStoredRoomInfo() {
     type: sessionStorage.getItem(ROOM_TYPE_STORAGE_KEY) || "random",
     name: sessionStorage.getItem(ROOM_NAME_STORAGE_KEY) || "",
     code: sessionStorage.getItem(ROOM_CODE_STORAGE_KEY) || "",
+    isHost: false,
+    locked: null,
+    participants: [],
   };
 }
 
@@ -163,7 +178,9 @@ function RoomCreateForm({ name, onNameChange, onSubmit, creating }) {
 }
 
 export default function App() {
-  const [sessionId, setSessionId] = useState(getSessionId);
+  const [sessionId, setSessionId] = useState(
+    () => sessionStorage.getItem(SESSION_ID_STORAGE_KEY) || ""
+  );
   const [clientId] = useState(() => crypto.randomUUID());
   const [phase, setPhase] = useState(getStoredPhase);
   const [ageConfirmed, setAgeConfirmed] = useState(
@@ -175,8 +192,11 @@ export default function App() {
   const [roomInfo, setRoomInfo] = useState(getStoredRoomInfo);
   const [messages, setMessages] = useState([]);
   const [joinRequests, setJoinRequests] = useState([]);
+  const [roomManagementNotice, setRoomManagementNotice] = useState("");
   const [pendingJoin, setPendingJoin] = useState(null);
   const [decidingJoinRequest, setDecidingJoinRequest] = useState("");
+  const [managingRoom, setManagingRoom] = useState("");
+  const [roomCodeHidden, setRoomCodeHidden] = useState(false);
   const [endedRoomType, setEndedRoomType] = useState("random");
   const [draft, setDraft] = useState("");
   const [statusNote, setStatusNote] = useState("");
@@ -214,27 +234,25 @@ export default function App() {
   }, [phase]);
 
   useEffect(() => {
-    const syncDeviceIdentity = (deviceId) => {
-      if (
-        !deviceId ||
-        deviceId === sessionId ||
-        phase === "searching" ||
-        phase === "chatting"
-      ) {
-        return;
-      }
+    let cancelled = false;
 
-      sessionStorage.setItem(SESSION_ID_STORAGE_KEY, deviceId);
-      setSessionId(deviceId);
-    };
-    const handleStorage = (event) => {
-      if (event.key === SESSION_ID_STORAGE_KEY) syncDeviceIdentity(event.newValue);
-    };
+    loadSession()
+      .then((serverSessionId) => {
+        if (cancelled) return;
+        sessionStorage.setItem(SESSION_ID_STORAGE_KEY, serverSessionId);
+        setSessionId(serverSessionId);
+      })
+      .catch((error) => {
+        console.error("Session bootstrap failed.", error);
+        if (!cancelled) {
+          setStatusNote("Could not establish a secure session. Please reload the page.");
+        }
+      });
 
-    syncDeviceIdentity(localStorage.getItem(SESSION_ID_STORAGE_KEY));
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, [phase, sessionId]);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     storeChatState(phase, roomId, roomInfo);
@@ -249,8 +267,8 @@ export default function App() {
       if (polling) return;
       polling = true;
       try {
-        const res = await fetch(
-          `/api/room-requests?roomId=${encodeURIComponent(pendingJoin.roomId)}&sessionId=${encodeURIComponent(sessionId)}`
+        const res = await apiFetch(
+          `/api/room-requests?roomId=${encodeURIComponent(pendingJoin.roomId)}`
         );
         if (res.status === 404) {
           if (!cancelled) {
@@ -268,7 +286,11 @@ export default function App() {
           enterGroupRoom(data);
         } else if (data.status === "rejected") {
           setPendingJoin(null);
-          setStatusNote("The host declined your request.");
+          setStatusNote(
+            data.locked
+              ? "This room was locked and is no longer accepting participants."
+              : "The host declined your request."
+          );
         } else if (data.status === "closed") {
           setPendingJoin(null);
           setStatusNote("This room is no longer available.");
@@ -284,12 +306,12 @@ export default function App() {
     };
 
     pollJoinRequest();
-    const timer = setInterval(pollJoinRequest, 1000);
+    const timer = setInterval(pollJoinRequest, 2000);
     return () => {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [pendingJoin, sessionId]);
+  }, [pendingJoin]);
 
   function joinRandomRoom() {
     storeChatState("searching");
@@ -312,10 +334,10 @@ export default function App() {
     setPhase(nextPhase);
     setStatusNote(note);
 
-    await fetch("/api/leave", {
+    await apiFetch("/api/leave", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sessionId, roomId: currentRoom }),
+      body: JSON.stringify({ roomId: currentRoom }),
     }).catch((error) => {
       console.error("Leaving room failed.", error);
       setStatusNote("You left, but the server could not confirm the room update.");
@@ -331,10 +353,10 @@ export default function App() {
       if (polling) return;
       polling = true;
       try {
-        const res = await fetch("/api/match", {
+        const res = await apiFetch("/api/match", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sessionId }),
+          body: JSON.stringify({}),
         });
         const data = await res.json();
         if (!cancelled && data.status === "matched") {
@@ -368,12 +390,12 @@ export default function App() {
       if (polling) return;
       polling = true;
       try {
-        const checkPresence = Date.now() - lastPresenceCheckRef.current >= 5000;
-        const checkJoinRequests = Date.now() - lastJoinRequestCheckRef.current >= 1000;
+        const checkPresence = Date.now() - lastPresenceCheckRef.current >= 10000;
+        const checkJoinRequests = Date.now() - lastJoinRequestCheckRef.current >= 2000;
         if (checkPresence) lastPresenceCheckRef.current = Date.now();
         if (checkJoinRequests) lastJoinRequestCheckRef.current = Date.now();
-        const res = await fetch(
-          `/api/messages?roomId=${encodeURIComponent(roomId)}&sessionId=${encodeURIComponent(sessionId)}&clientId=${encodeURIComponent(clientId)}&afterId=${lastIdRef.current}${checkPresence ? "&presenceCheck=1" : ""}${checkJoinRequests ? "&includeRequests=1" : ""}`
+        const res = await apiFetch(
+          `/api/messages?roomId=${encodeURIComponent(roomId)}&clientId=${encodeURIComponent(clientId)}&afterId=${lastIdRef.current}${checkPresence ? "&presenceCheck=1" : ""}${checkJoinRequests ? "&includeRequests=1" : ""}`
         );
         if (res.status === 403 || res.status === 404) {
           if (!cancelled) {
@@ -396,7 +418,9 @@ export default function App() {
             type: "group",
             name: data.roomName || current.name,
             participantCount: data.participantCount,
-            hostSessionId: data.hostSessionId,
+            isHost: Boolean(data.isHost),
+            locked: Boolean(data.locked),
+            participants: Array.isArray(data.participants) ? data.participants : [],
           }));
           if (checkJoinRequests) {
             setJoinRequests(Array.isArray(data.joinRequests) ? data.joinRequests : []);
@@ -432,7 +456,7 @@ export default function App() {
           setMessages([]);
           setPhase("left");
           setStatusNote(
-            data.closedBy === sessionId ? "You left the chat." : "Stranger disconnected."
+            data.closedBy === "you" ? "You left the chat." : "Stranger disconnected."
           );
         }
       } catch (error) {
@@ -444,7 +468,7 @@ export default function App() {
 
     const handlePageHide = () => {
       const payload = new Blob(
-        [JSON.stringify({ roomId, sessionId, clientId })],
+        [JSON.stringify({ roomId, clientId })],
         { type: "application/json" }
       );
       if (!navigator.sendBeacon("/api/disconnect", payload)) {
@@ -459,7 +483,7 @@ export default function App() {
     const handlePageShow = () => pollMessages();
 
     pollMessages();
-    const timer = setInterval(pollMessages, 250);
+    const timer = setInterval(pollMessages, 1500);
     window.addEventListener("pagehide", handlePageHide);
     window.addEventListener("pageshow", handlePageShow);
     return () => {
@@ -493,10 +517,10 @@ export default function App() {
     setDraft("");
     setMessages((prev) => mergeMessages(prev, [optimisticMessage]));
     try {
-      const res = await fetch("/api/messages", {
+      const res = await apiFetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomId, senderId: sessionId, body: text }),
+        body: JSON.stringify({ roomId, body: text }),
       });
 
       if (res.status === 409) {
@@ -538,10 +562,10 @@ export default function App() {
     setJoiningRoom(true);
     setStatusNote("");
     try {
-      const res = await fetch("/api/room-join", {
+      const res = await apiFetch("/api/room-join", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, code }),
+        body: JSON.stringify({ code }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -560,7 +584,7 @@ export default function App() {
         name: data.name,
         code: data.code,
         participantCount: data.participantCount,
-        hostSessionId: data.hostSessionId,
+        isHost: Boolean(data.isHost),
       });
       setRoomCodeInput("");
       setStatusNote("");
@@ -578,12 +602,16 @@ export default function App() {
       name: room.name,
       code: room.code,
       participantCount: room.participantCount,
-      hostSessionId: room.hostSessionId || null,
+      isHost: Boolean(room.isHost),
+      locked: typeof room.locked === "boolean" ? room.locked : null,
+      participants: [],
     };
     lastIdRef.current = 0;
     setMessages([]);
     setJoinRequests([]);
     setPendingJoin(null);
+    setRoomManagementNotice("");
+    setRoomCodeHidden(false);
     setRoomInfo(nextRoomInfo);
     setRoomId(room.id);
     storeChatState("chatting", room.id, nextRoomInfo);
@@ -593,12 +621,11 @@ export default function App() {
   async function cancelJoinRequest() {
     if (!pendingJoin) return;
     try {
-      const res = await fetch("/api/room-requests", {
+      const res = await apiFetch("/api/room-requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           roomId: pendingJoin.roomId,
-          requesterSessionId: sessionId,
           decision: "cancel",
         }),
       });
@@ -623,16 +650,15 @@ export default function App() {
   }
 
   async function decideJoinRequest(requesterSessionId, decision) {
-    if (!roomId || !roomInfo.hostSessionId || decidingJoinRequest) return;
+    if (!roomId || !roomInfo.isHost || decidingJoinRequest) return;
     setDecidingJoinRequest(requesterSessionId);
     setStatusNote("");
     try {
-      const res = await fetch("/api/room-requests", {
+      const res = await apiFetch("/api/room-requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           roomId,
-          hostSessionId: sessionId,
           requesterSessionId,
           decision,
         }),
@@ -650,6 +676,65 @@ export default function App() {
     }
   }
 
+  async function manageGroupRoom(action, participantSessionId = "") {
+    if (!roomId || !roomInfo.isHost || managingRoom) return;
+    if (
+      action === "lock" &&
+      !window.confirm(
+        "Lock this room? New participants will be blocked and pending requests declined."
+      )
+    ) {
+      return;
+    }
+    if (
+      action === "kick" &&
+      !window.confirm(
+        `Kick participant ${participantSessionId.slice(0, 8)} from this room?`
+      )
+    ) {
+      return;
+    }
+
+    setManagingRoom(action);
+    setStatusNote("");
+    setRoomManagementNotice("");
+    try {
+      const res = await apiFetch("/api/room-manage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          roomId,
+          ...(participantSessionId ? { participantSessionId } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not update room settings.");
+      setRoomManagementNotice(
+        action === "lock"
+          ? "Room locked. Current participants can keep chatting."
+          : action === "unlock"
+            ? "Room unlocked."
+            : `Participant ${participantSessionId.slice(0, 8)} was removed.`
+      );
+      if (action === "lock") setJoinRequests([]);
+    } catch (error) {
+      setStatusNote(error.message || "Could not update room settings.");
+    } finally {
+      setManagingRoom("");
+    }
+  }
+
+  async function copyRoomCode() {
+    try {
+      await navigator.clipboard.writeText(roomInfo.code);
+      setStatusNote("");
+      setRoomManagementNotice("Room code copied.");
+    } catch (error) {
+      setStatusNote(`Could not copy the room code: ${error.message}`);
+    }
+  }
+
   async function createGroupRoom(event) {
     event.preventDefault();
     const name = roomNameInput.trim();
@@ -658,10 +743,10 @@ export default function App() {
     setCreatingRoom(true);
     setStatusNote("");
     try {
-      const res = await fetch("/api/room-create", {
+      const res = await apiFetch("/api/room-create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId, name }),
+        body: JSON.stringify({ name }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -710,7 +795,7 @@ export default function App() {
                     {roomInfo.type === "group"
                       ? `Room ${roomInfo.code} · ${roomInfo.participantCount || 1} members`
                       : "Connected to a random stranger."}
-                    {roomInfo.type === "group" && roomInfo.hostSessionId === sessionId &&
+                    {roomInfo.type === "group" && roomInfo.isHost &&
                       " · You’re host"}
                   </p>
                 </div>
@@ -922,8 +1007,93 @@ export default function App() {
 
           {phase === "chatting" && (
             <>
+              {roomInfo.type === "group" && (
+                <section className="room-tools" aria-label="Group room details">
+                  <div className="room-code-card">
+                    <div className="room-code-stamp">
+                      <span>ROOM CODE</span>
+                      <strong>
+                        {roomCodeHidden
+                          ? "•••• ••••"
+                          : `${roomInfo.code.slice(0, 4)} ${roomInfo.code.slice(4)}`}
+                      </strong>
+                    </div>
+                    <div className="room-code-actions">
+                      <Button onPress={copyRoomCode}>Copy code</Button>
+                      <Button onPress={() => setRoomCodeHidden((hidden) => !hidden)}>
+                        {roomCodeHidden ? "Show code" : "Hide code"}
+                      </Button>
+                    </div>
+                  </div>
+                  {roomInfo.isHost && (
+                    <>
+                      <div className="room-host-controls">
+                        <div>
+                          <h3>Host controls</h3>
+                          <p>
+                            {roomInfo.locked === null
+                              ? "Checking room access…"
+                              : roomInfo.locked
+                              ? "Locked · New participants cannot join."
+                              : "Open · New participants can request to join."}
+                          </p>
+                        </div>
+                        <Button
+                          className="room-lock-button"
+                          isDisabled={Boolean(managingRoom) || roomInfo.locked === null}
+                          onPress={() => manageGroupRoom(roomInfo.locked ? "unlock" : "lock")}
+                        >
+                          {roomInfo.locked === null
+                            ? "Checking…"
+                            : managingRoom
+                            ? "Updating…"
+                            : roomInfo.locked
+                              ? "Unlock room"
+                              : "Lock room"}
+                        </Button>
+                      </div>
+                      <div className="room-roster">
+                        <h3>
+                          Participants <span>{roomInfo.participantCount || 0}</span>
+                        </h3>
+                        {roomInfo.participants?.length ? (
+                          <ul>
+                            {roomInfo.participants.map((participant) => (
+                              <li key={participant.sessionId}>
+                                <span className={participant.online ? "participant-dot participant-dot--online" : "participant-dot"} />
+                                <span>
+                                  {participant.sessionId === sessionId
+                                    ? "You (host)"
+                                    : `Member ${participant.id}`}
+                                </span>
+                                <span>{participant.online ? "Online" : "Inactive"}</span>
+                                {participant.sessionId !== sessionId && (
+                                  <Button
+                                    className="room-kick-button"
+                                    isDisabled={Boolean(managingRoom)}
+                                    onPress={() => manageGroupRoom("kick", participant.sessionId)}
+                                  >
+                                    Kick
+                                  </Button>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p>Loading participants…</p>
+                        )}
+                      </div>
+                    </>
+                  )}
+                  {roomManagementNotice && (
+                    <p className="room-management-notice" role="status">
+                      {roomManagementNotice}
+                    </p>
+                  )}
+                </section>
+              )}
               {roomInfo.type === "group" &&
-                roomInfo.hostSessionId === sessionId &&
+                roomInfo.isHost &&
                 joinRequests.length > 0 && (
                   <section className="join-requests" aria-label="Room join requests">
                     <h3>Requests to join</h3>
@@ -962,7 +1132,7 @@ export default function App() {
                   </div>
                 )}
                 {messages.map((message) => {
-                  const mine = message.sender_id === sessionId;
+                  const mine = message.pending || message.sender_id === sessionId;
                   return (
                     <div
                       className={`message-row${mine ? " message-row--mine" : ""}`}

@@ -1,34 +1,70 @@
 import { getDb } from "../_shared/_db.js";
 import { createRoomCode } from "../_shared/_rooms.js";
+import { readSession } from "../_shared/_session.js";
+import {
+  json,
+  methodNotAllowed,
+  rateLimit,
+  rejectCrossOrigin,
+  requireBodySize,
+  requireJson,
+  tooManyRequests,
+} from "../_shared/_security.js";
+
+const MAX_ACTIVE_ROOMS_PER_SESSION = 5;
 
 export async function onRequest({ request: req, env }) {
-  if (req.method !== "POST") {
-    return new Response("Method Not Allowed", { status: 405 });
+  if (req.method !== "POST") return methodNotAllowed("POST");
+
+  const originError = rejectCrossOrigin(req);
+  if (originError) return originError;
+  const contentTypeError = requireJson(req);
+  if (contentTypeError) return contentTypeError;
+  const bodySizeError = requireBodySize(req);
+  if (bodySizeError) return bodySizeError;
+
+  const session = readSession(req, env);
+  if (!session) {
+    return json({ error: "A secure session is required. Reload the page." }, { status: 401 });
   }
+  const sessionId = session.sessionId;
+
+  const limitedBySession = rateLimit(req, "room-create", 5, 60_000, sessionId);
+  if (!limitedBySession.ok) return tooManyRequests(limitedBySession.retryAfter);
+  const limitedByIp = rateLimit(req, "room-create-ip", 10, 60_000);
+  if (!limitedByIp.ok) return tooManyRequests(limitedByIp.retryAfter);
 
   let body;
   try {
     body = await req.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+    return json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+    return json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   const name = typeof body.name === "string" ? body.name.trim() : "";
-  if (!sessionId || sessionId.length > 80) {
-    return Response.json({ error: "A valid session is required." }, { status: 400 });
-  }
   if (name.length < 2 || name.length > 60) {
-    return Response.json({ error: "Room name must be between 2 and 60 characters." }, {
+    return json({ error: "Room name must be between 2 and 60 characters." }, {
       status: 400,
     });
   }
 
   const db = getDb(env);
+  const activeRooms = await db.execute({
+    sql: `SELECT COUNT(*) AS count FROM rooms
+          WHERE room_type = 'group' AND status = 'active' AND user_a = ?`,
+    args: [sessionId],
+  });
+  if (Number(activeRooms.rows[0]?.count || 0) >= MAX_ACTIVE_ROOMS_PER_SESSION) {
+    return json(
+      { error: `You already have ${MAX_ACTIVE_ROOMS_PER_SESSION} active rooms. Close one first.` },
+      { status: 409 }
+    );
+  }
+
   const roomId = crypto.randomUUID();
   const now = Date.now();
 
@@ -46,7 +82,7 @@ export async function onRequest({ request: req, env }) {
           },
           {
             sql: `INSERT INTO room_members
-                    (room_id, session_id, joined_at, last_seen, left_at)
+                  (room_id, session_id, joined_at, last_seen, left_at)
                   VALUES (?, ?, ?, ?, NULL)`,
             args: [roomId, sessionId, now, now],
           },
@@ -54,7 +90,7 @@ export async function onRequest({ request: req, env }) {
         "write"
       );
 
-      return Response.json(
+      return json(
         {
           status: "created",
           room: {
@@ -63,7 +99,7 @@ export async function onRequest({ request: req, env }) {
             code,
             type: "group",
             participantCount: 1,
-            hostSessionId: sessionId,
+            isHost: true,
           },
         },
         { status: 201 }
@@ -74,5 +110,5 @@ export async function onRequest({ request: req, env }) {
     }
   }
 
-  return Response.json({ error: "Could not generate a unique room code." }, { status: 503 });
-};
+  return json({ error: "Could not generate a unique room code." }, { status: 503 });
+}

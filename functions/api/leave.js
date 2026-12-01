@@ -1,26 +1,49 @@
 import { getDb } from "../_shared/_db.js";
+import { readSession } from "../_shared/_session.js";
+import {
+  json,
+  methodNotAllowed,
+  rateLimit,
+  rejectCrossOrigin,
+  requireBodySize,
+  requireJson,
+  tooManyRequests,
+} from "../_shared/_security.js";
 
 export async function onRequest({ request: req, env }) {
-  if (req.method !== "POST") {
-    return new Response("Method Not Allowed", { status: 405 });
+  if (req.method !== "POST") return methodNotAllowed("POST");
+
+  const originError = rejectCrossOrigin(req);
+  if (originError) return originError;
+  const contentTypeError = requireJson(req);
+  if (contentTypeError) return contentTypeError;
+  const bodySizeError = requireBodySize(req);
+  if (bodySizeError) return bodySizeError;
+
+  const session = readSession(req, env);
+  if (!session) {
+    return json({ error: "A secure session is required. Reload the page." }, { status: 401 });
   }
+  const sessionId = session.sessionId;
+
+  const limited = rateLimit(req, "leave", 10, 60_000, sessionId);
+  if (!limited.ok) return tooManyRequests(limited.retryAfter);
+  const limitedByIp = rateLimit(req, "leave-ip", 30, 60_000);
+  if (!limitedByIp.ok) return tooManyRequests(limitedByIp.retryAfter);
 
   let payload;
   try {
     payload = await req.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+    return json({ error: "Invalid JSON body." }, { status: 400 });
   }
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+    return json({ error: "Invalid JSON body." }, { status: 400 });
   }
-  const { sessionId, roomId = null } = payload;
-  if (
-    typeof sessionId !== "string" ||
-    !sessionId ||
-    (roomId !== null && typeof roomId !== "string")
-  ) {
-    return Response.json({ error: "sessionId required" }, { status: 400 });
+
+  const roomId = typeof payload.roomId === "string" ? payload.roomId : null;
+  if (roomId !== null && (!roomId || roomId.length > 100)) {
+    return json({ error: "Invalid roomId." }, { status: 400 });
   }
 
   const db = getDb(env);
@@ -113,5 +136,5 @@ export async function onRequest({ request: req, env }) {
   }
 
   await db.batch(statements, "write");
-  return Response.json({ status: "left" });
-};
+  return json({ status: "left" });
+}

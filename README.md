@@ -6,7 +6,7 @@
 
 - Anonymous random one-to-one matching
 - Create and join named group rooms with 8-digit numeric codes and a 10-member limit; room creators join automatically, approve new members, and pass host controls to the earliest remaining member when leaving
-- Admin dashboard for creating, monitoring, and closing rooms
+- Admin dashboard for creating and monitoring rooms, viewing and kicking group-room participants, locking rooms, and closing rooms
 - Messages stored in Turso; random-chat messages are deleted when the chat ends, and group messages are deleted when the last member leaves or an admin closes the room
 - Responsive, minimal interface; no user accounts required
 
@@ -17,8 +17,8 @@ React · Vite · Cloudflare Pages Functions · Turso (libSQL)
 ## Local setup
 
 1. Install dependencies with `npm install`.
-2. Copy `.dev.vars.example` to `.dev.vars` and set your Turso database URL, auth token, and a private admin password of at least 16 characters.
-3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, then `003_room_host_and_admission.sql`. Run each migration once.
+2. Copy `.dev.vars.example` to `.dev.vars` and set your Turso database URL, auth token, a private admin password of at least 16 characters, and a separate `SESSION_SECRET` of at least 32 random characters.
+3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, then `004_room_lock.sql`. Run each migration once.
 4. Run `npm run dev` to build the app and start Cloudflare Pages Functions locally with Wrangler.
 
 Back up the database before applying migrations.
@@ -31,15 +31,30 @@ Back up the database before applying migrations.
    - `TURSO_DATABASE_URL`
    - `TURSO_AUTH_TOKEN`
    - `ADMIN_PASSWORD` (at least 16 characters; keep it private)
+   - `SESSION_SECRET` (at least 32 random characters; keep it private and separate from the admin password)
 4. Enable the `nodejs_compat` compatibility flag for the Pages project, or deploy with the included Wrangler configuration.
-5. Apply any unapplied Turso migrations in order, then deploy. Open `/admin` to sign in and monitor or close rooms.
+5. Apply any unapplied Turso migrations in order, then deploy. Open `/admin` to sign in and monitor rooms, manage participants, lock rooms, or close rooms.
 
 The Pages Functions are in `functions/api/`; their file paths map directly to `/api/*`. Turso remains the database. Cloudflare supplies the visitor country code used by the age-gate country suggestion.
 
 Open `/api/health` on the deployed site to check that the runtime database secrets, Turso connection, and required schema are available. The response never includes secret values.
 
-Admin sessions use a signed, HttpOnly, SameSite=Strict cookie. The dashboard shows room codes, anonymous participant identifiers, connection state, and join times; it does not display message contents. Group rooms allow up to 10 active members. Hosts approve new join requests, and host controls transfer to the earliest remaining member when a host leaves. When an individual leaves, the remaining members and messages stay in the room. When the last member leaves, the room closes and its messages are permanently deleted. Admins can also close a room, which disconnects its members and deletes its messages.
+Admin sessions use a signed, HttpOnly, SameSite=Strict cookie. Anonymous chat sessions use a separate server-issued, signed, HttpOnly, SameSite=Lax cookie; the public session ID is only an identifier and is never accepted as proof of identity. The dashboard shows room codes, anonymous participant identifiers, connection state, and join times; it does not display message contents. Codes can be copied or concealed in the dashboard and in group rooms. Admins and the current group-room host can view participants, kick members, and lock or unlock a room. If the host is kicked or leaves, host controls transfer to the earliest remaining member. Locking a group room rejects pending join requests and prevents new participants from joining, while current participants can continue chatting. Group rooms allow up to 10 active members. Hosts approve new join requests. When an individual leaves, the remaining members and messages stay in the room. When the last member leaves, the room closes and its messages are permanently deleted. Admins can also close a room, which disconnects its members and deletes its messages.
 
 Random one-to-one rooms continue to match automatically. Their messages are deleted when either participant ends the chat.
 
 Closing a chat tab sends a best-effort disconnect signal. Other participants process it after a short reconnect grace period, so a refresh can resume the same chat. If the browser cannot deliver the signal, inactive members are removed on the next poll after 45 seconds.
+
+## Security
+
+- **Server-issued sessions.** `GET /api/session` issues a random UUID signed with `SESSION_SECRET` in an `HttpOnly; SameSite=Lax; Secure` cookie. Every mutating or private endpoint reads the caller from this cookie. A `sessionId` sent in a query string or JSON body is ignored.
+- **No credential leaks.** `/api/match` no longer returns the partner's session ID, and group endpoints no longer return `hostSessionId`. Host permissions are checked against the authenticated session in SQL.
+- **Input ownership.** Message senders, leave/disconnect actors, join-request hosts, and room-management actors are derived from the session cookie, never from request fields.
+- **Rate limits.** In-memory fixed-window limits apply per session and per IP across session bootstrap, matching, messaging, room creation/join/management, leave/disconnect, health, and admin login. Cloudflare may run multiple isolates, so for a custom domain attached to your own Cloudflare zone, also add edge rate-limiting rules under **Security → WAF → Rate limiting rules** for `/api/admin-login`, `/api/room-join`, `/api/room-create`, `/api/messages`, and `/api/health`. The shared `*.pages.dev` hostname cannot carry user-defined WAF rules; Cloudflare's built-in DDoS protection still applies there.
+- **Input limits.** POST routes require a same-origin `Origin`/`Sec-Fetch-Site`, `application/json`, and at most 16 KB of body data. Message text is capped at 1,000 characters, room names at 60, and room codes must be exactly 8 digits.
+- **CSRF and headers.** `public/_headers` sets HSTS, CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP, CORP, and no-sniff headers. API responses repeat the important headers.
+- **Secrets.** Keep `.env` and `.dev.vars` out of version control. Use a `SESSION_SECRET` that is separate from `ADMIN_PASSWORD`, rotate both if exposed, and run `npm audit` after dependency changes.
+
+## SEO
+
+`index.html` includes a canonical URL, descriptive title and meta description, Open Graph and Twitter Card tags, a WebApplication/WebSite/FAQPage JSON-LD graph, a Google site-verification tag, and a web manifest. `public/robots.txt`, `public/sitemap.xml`, `public/og-image.png`, and `public/404.html` are copied into `dist` at build time. Update the canonical, Open Graph URL, sitemap, and JSON-LD URLs if the production domain changes. The CSP in `public/_headers` contains a SHA-256 hash for the inline JSON-LD block; regenerate that hash if the block changes.

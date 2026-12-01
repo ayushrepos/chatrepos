@@ -1,41 +1,72 @@
 import { getDb } from "../_shared/_db.js";
+import { readSession } from "../_shared/_session.js";
+import {
+  json,
+  methodNotAllowed,
+  rateLimit,
+  rejectCrossOrigin,
+  requireBodySize,
+  requireJson,
+  tooManyRequests,
+} from "../_shared/_security.js";
 
 const GROUP_CAPACITY = 10;
 
 export async function onRequest({ request: req, env }) {
-  if (req.method !== "POST") {
-    return new Response("Method Not Allowed", { status: 405 });
+  if (req.method !== "POST") return methodNotAllowed("POST");
+
+  const originError = rejectCrossOrigin(req);
+  if (originError) return originError;
+  const contentTypeError = requireJson(req);
+  if (contentTypeError) return contentTypeError;
+  const bodySizeError = requireBodySize(req);
+  if (bodySizeError) return bodySizeError;
+
+  const session = readSession(req, env);
+  if (!session) {
+    return json({ error: "A secure session is required. Reload the page." }, { status: 401 });
   }
+  const sessionId = session.sessionId;
+
+  const limitedBySession = rateLimit(req, "room-join", 15, 60_000, sessionId);
+  if (!limitedBySession.ok) return tooManyRequests(limitedBySession.retryAfter);
+  const limitedByIp = rateLimit(req, "room-join-ip", 30, 60_000);
+  if (!limitedByIp.ok) return tooManyRequests(limitedByIp.retryAfter);
 
   let body;
   try {
     body = await req.json();
   } catch {
-    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+    return json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return Response.json({ error: "Invalid JSON body." }, { status: 400 });
+    return json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
   const code = typeof body.code === "string" ? body.code.trim() : "";
-  if (!sessionId || sessionId.length > 80 || !/^\d{8}$/.test(code)) {
-    return Response.json({ error: "Enter a valid 8-digit room code." }, { status: 400 });
+  if (!/^\d{8}$/.test(code)) {
+    return json({ error: "Enter a valid 8-digit room code." }, { status: 400 });
   }
 
   const db = getDb(env);
   const roomResult = await db.execute({
-    sql: `SELECT id, name, code, status, host_session_id FROM rooms
+    sql: `SELECT id, name, code, status, host_session_id, locked FROM rooms
           WHERE room_type = 'group' AND code = ? LIMIT 1`,
     args: [code],
   });
   if (roomResult.rows.length === 0 || roomResult.rows[0].status !== "active") {
-    return Response.json({ error: "Room not found or no longer active." }, { status: 404 });
+    return json({ error: "Room not found or no longer active." }, { status: 404 });
   }
 
   const room = roomResult.rows[0];
+
   if (room.host_session_id === null) {
+    if (Number(room.locked) === 1) {
+      return json({ error: "This room is locked and not accepting members." }, {
+        status: 409,
+      });
+    }
     const now = Date.now();
     try {
       const results = await db.batch(
@@ -43,7 +74,7 @@ export async function onRequest({ request: req, env }) {
           {
             sql: `UPDATE rooms SET host_session_id = ?
                   WHERE id = ? AND room_type = 'group'
-                    AND status = 'active' AND host_session_id IS NULL`,
+                    AND status = 'active' AND host_session_id IS NULL AND locked = 0`,
             args: [sessionId, room.id],
           },
           {
@@ -52,6 +83,7 @@ export async function onRequest({ request: req, env }) {
                   WHERE EXISTS (
                     SELECT 1 FROM rooms
                     WHERE id = ? AND status = 'active' AND host_session_id = ?
+                      AND locked = 0
                   )
                   ON CONFLICT(room_id, session_id)
                   DO UPDATE SET joined_at = excluded.joined_at,
@@ -70,18 +102,18 @@ export async function onRequest({ request: req, env }) {
                 WHERE room_id = ? AND left_at IS NULL`,
           args: [room.id],
         });
-        return Response.json({
+        return json({
           status: "joined",
           roomId: room.id,
           name: room.name,
           code: room.code,
           participantCount: Number(countResult.rows[0].count),
-          hostSessionId: sessionId,
+          isHost: true,
         });
       }
     } catch (error) {
       if (String(error.message).includes("group room is full")) {
-        return Response.json(
+        return json(
           { error: `This room is full (maximum ${GROUP_CAPACITY} people).` },
           { status: 409 }
         );
@@ -107,7 +139,7 @@ export async function onRequest({ request: req, env }) {
       args: [Date.now(), room.id, sessionId, room.id],
     });
     if (updated.rows.length === 0) {
-      return Response.json({ error: "Room not found or no longer active." }, { status: 404 });
+      return json({ error: "Room not found or no longer active." }, { status: 404 });
     }
   } else if (room.host_session_id === sessionId) {
     const now = Date.now();
@@ -128,7 +160,7 @@ export async function onRequest({ request: req, env }) {
       });
     } catch (error) {
       if (String(error.message).includes("group room is full")) {
-        return Response.json(
+        return json(
           { error: `This room is full (maximum ${GROUP_CAPACITY} people).` },
           { status: 409 }
         );
@@ -136,24 +168,34 @@ export async function onRequest({ request: req, env }) {
       throw error;
     }
   } else {
+    if (Number(room.locked) === 1) {
+      return json({ error: "This room is locked and not accepting members." }, {
+        status: 409,
+      });
+    }
     const now = Date.now();
-    await db.execute({
+    const requestResult = await db.execute({
       sql: `INSERT INTO room_join_requests (room_id, session_id, status, created_at)
             SELECT ?, ?, 'pending', ?
             WHERE EXISTS (
-              SELECT 1 FROM rooms WHERE id = ? AND status = 'active'
+              SELECT 1 FROM rooms
+              WHERE id = ? AND status = 'active' AND locked = 0
             )
             ON CONFLICT(room_id, session_id)
             DO UPDATE SET status = 'pending', created_at = excluded.created_at,
-                          decided_at = NULL`,
+                          decided_at = NULL
+            RETURNING session_id`,
       args: [room.id, sessionId, now, room.id],
     });
-    return Response.json({
+    if (requestResult.rows.length === 0) {
+      return json({ error: "This room is locked or no longer active." }, { status: 409 });
+    }
+    return json({
       status: "pending",
       roomId: room.id,
       name: room.name,
       code: room.code,
-      hostSessionId: room.host_session_id,
+      isHost: false,
     });
   }
 
@@ -163,12 +205,12 @@ export async function onRequest({ request: req, env }) {
     args: [room.id],
   });
 
-  return Response.json({
+  return json({
     status: "joined",
     roomId: room.id,
     name: room.name,
     code: room.code,
     participantCount: Number(countResult.rows[0].count),
-    hostSessionId: room.host_session_id,
+    isHost: room.host_session_id === sessionId,
   });
-};
+}

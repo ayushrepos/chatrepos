@@ -1,14 +1,35 @@
 import { getDb } from "../_shared/_db.js";
+import { readSession } from "../_shared/_session.js";
+import {
+  json,
+  methodNotAllowed,
+  rateLimit,
+  rejectCrossOrigin,
+  requireBodySize,
+  requireJson,
+  tooManyRequests,
+} from "../_shared/_security.js";
 
 export async function onRequest({ request: req, env }) {
-  if (req.method !== "POST") {
-    return new Response("Method Not Allowed", { status: 405 });
-  }
+  if (req.method !== "POST") return methodNotAllowed("POST");
 
-  const { sessionId } = await req.json();
-  if (!sessionId || typeof sessionId !== "string") {
-    return Response.json({ error: "sessionId required" }, { status: 400 });
+  const originError = rejectCrossOrigin(req);
+  if (originError) return originError;
+  const contentTypeError = requireJson(req);
+  if (contentTypeError) return contentTypeError;
+  const bodySizeError = requireBodySize(req);
+  if (bodySizeError) return bodySizeError;
+
+  const session = readSession(req, env);
+  if (!session) {
+    return json({ error: "A secure session is required. Reload the page." }, { status: 401 });
   }
+  const sessionId = session.sessionId;
+
+  const limited = rateLimit(req, "match", 40, 60_000, sessionId);
+  if (!limited.ok) return tooManyRequests(limited.retryAfter);
+  const limitedByIp = rateLimit(req, "match-ip", 60, 60_000);
+  if (!limitedByIp.ok) return tooManyRequests(limitedByIp.retryAfter);
 
   const db = getDb(env);
   const now = Date.now();
@@ -27,12 +48,7 @@ export async function onRequest({ request: req, env }) {
   });
 
   if (existing.rows.length > 0) {
-    const r = existing.rows[0];
-    return Response.json({
-      status: "matched",
-      roomId: r.id,
-      partnerId: r.user_a === sessionId ? r.user_b : r.user_a,
-    });
+    return json({ status: "matched", roomId: existing.rows[0].id });
   }
 
   const candidate = await db.execute({
@@ -44,24 +60,33 @@ export async function onRequest({ request: req, env }) {
 
   if (candidate.rows.length > 0) {
     const partnerId = candidate.rows[0].session_id;
-    const roomId = crypto.randomUUID();
 
-    await db.batch(
-      [
-        {
-          sql: "DELETE FROM waiting_users WHERE session_id = ? OR session_id = ?",
-          args: [partnerId, sessionId],
-        },
-        {
-          sql: `INSERT INTO rooms (id, user_a, user_b, status, created_at, room_type)
-                VALUES (?, ?, ?, 'active', ?, 'random')`,
-          args: [roomId, partnerId, sessionId, now],
-        },
-      ],
-      "write"
-    );
+    // Claim the partner atomically so two callers cannot match the same waiting user.
+    const claimed = await db.execute({
+      sql: "DELETE FROM waiting_users WHERE session_id = ? RETURNING session_id",
+      args: [partnerId],
+    });
 
-    return Response.json({ status: "matched", roomId, partnerId });
+    if (claimed.rows.length > 0) {
+      const roomId = crypto.randomUUID();
+      await db.batch(
+        [
+          {
+            sql: "DELETE FROM waiting_users WHERE session_id = ?",
+            args: [sessionId],
+          },
+          {
+            sql: `INSERT INTO rooms (id, user_a, user_b, status, created_at, room_type)
+                  VALUES (?, ?, ?, 'active', ?, 'random')`,
+            args: [roomId, partnerId, sessionId, now],
+          },
+        ],
+        "write"
+      );
+
+      // Never return partnerId: a session ID must not act as a credential.
+      return json({ status: "matched", roomId });
+    }
   }
 
   await db.execute({
@@ -71,5 +96,5 @@ export async function onRequest({ request: req, env }) {
     args: [sessionId, now],
   });
 
-  return Response.json({ status: "waiting" });
-};
+  return json({ status: "waiting" });
+}

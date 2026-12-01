@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /404.html
+
+Sitemap: https://chatrepos.pages.dev/sitemap.xml

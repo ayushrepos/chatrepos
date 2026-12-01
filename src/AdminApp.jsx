@@ -13,6 +13,7 @@ export default function AdminApp() {
   const [roomName, setRoomName] = useState("");
   const [rooms, setRooms] = useState([]);
   const [waitingUsers, setWaitingUsers] = useState([]);
+  const [hiddenRoomCodes, setHiddenRoomCodes] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -148,6 +149,92 @@ export default function AdminApp() {
     }
   }
 
+  async function handleToggleRoomLock(room) {
+    const action = room.locked ? "unlock" : "lock";
+    if (
+      busy ||
+      (action === "lock" &&
+        !window.confirm(
+          `Lock "${room.name}"? New participants will be blocked and pending requests declined.`
+        ))
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin-room", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, roomId: room.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not update room lock.");
+      setNotice(room.locked ? `${room.name} was unlocked.` : `${room.name} was locked.`);
+      await refreshRooms();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleKickParticipant(room, participant) {
+    if (
+      busy ||
+      !window.confirm(
+        room.type === "random"
+          ? `End this random chat? It will disconnect both participants.`
+          : `Kick participant ${participant.id} from "${room.name}"?`
+      )
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin-room", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "kick",
+          roomId: room.id,
+          participantSessionId: participant.sessionId,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not remove participant.");
+      setNotice(
+        room.type === "random"
+          ? "The random chat was ended."
+          : `Participant ${participant.id} was removed from ${room.name}.`
+      );
+      await refreshRooms();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCopyRoomCode(room) {
+    try {
+      await navigator.clipboard.writeText(room.code);
+      setError("");
+      setNotice(`Room code for ${room.name} copied.`);
+    } catch (requestError) {
+      setError(`Could not copy the room code: ${requestError.message}`);
+    }
+  }
+
+  function toggleRoomCodeVisibility(roomId) {
+    setHiddenRoomCodes((current) => ({ ...current, [roomId]: !current[roomId] }));
+  }
+
   return (
     <main className="admin-shell">
       <header className="topbar">
@@ -237,13 +324,55 @@ export default function AdminApp() {
                       {room.type === "group" ? "GROUP" : "RANDOM"}
                     </span>
                     <h3>{room.name}</h3>
-                    {room.code && <p className="admin-room-code">Code <strong>{room.code}</strong></p>}
+                    {room.code && (
+                      <div className="admin-room-code-block">
+                        <div className="admin-room-code-stamp">
+                          <span>ROOM CODE</span>
+                          <strong aria-label={hiddenRoomCodes[room.id] ? "Room code hidden" : "Room code"}>
+                            {hiddenRoomCodes[room.id]
+                              ? "•••• ••••"
+                              : `${room.code.slice(0, 4)} ${room.code.slice(4)}`}
+                          </strong>
+                        </div>
+                        <div className="admin-room-code-actions">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyRoomCode(room)}
+                            aria-label={`Copy room code for ${room.name}`}
+                          >
+                            Copy
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleRoomCodeVisibility(room.id)}
+                            aria-label={`${hiddenRoomCodes[room.id] ? "Show" : "Hide"} room code`}
+                          >
+                            {hiddenRoomCodes[room.id] ? "Show" : "Hide"}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                   <div className="admin-room-stats">
                     <strong>{room.onlineCount} online</strong>
                     <span>{room.participantCount} participants</span>
                     <span>Created {formatTime(room.createdAt)}</span>
+                    {room.type === "group" && (
+                      <span className={room.locked ? "admin-room-lock admin-room-lock--locked" : "admin-room-lock"}>
+                        {room.locked ? "Locked" : "Open to join"}
+                      </span>
+                    )}
                   </div>
+                  {room.type === "group" && (
+                    <button
+                      className="admin-lock-button"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => handleToggleRoomLock(room)}
+                    >
+                      {room.locked ? "Unlock room" : "Lock room"}
+                    </button>
+                  )}
                   <button
                     className="admin-close-button"
                     type="button"
@@ -253,16 +382,28 @@ export default function AdminApp() {
                     Close room
                   </button>
                 </div>
-                <ul className="admin-participants">
-                  {room.participants.map((participant, index) => (
+                {room.participants.length > 0 ? (
+                  <ul className="admin-participants">
+                    {room.participants.map((participant, index) => (
                     <li key={`${participant.id}-${index}`}>
                       <span className={participant.online ? "participant-dot participant-dot--online" : "participant-dot"} />
                       <span>Participant {participant.id}</span>
                       <span>{participant.online ? "Online" : "Inactive"}</span>
                       <time>Joined {formatTime(participant.joinedAt)}</time>
+                      <button
+                        className="admin-kick-button"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => handleKickParticipant(room, participant)}
+                      >
+                        {room.type === "random" ? "End chat" : "Kick"}
+                      </button>
                     </li>
-                  ))}
-                </ul>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="admin-no-participants">No active participants.</p>
+                )}
               </article>
             ))}
           </section>

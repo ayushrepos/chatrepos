@@ -19,7 +19,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['functions/_shared/_admin.js'],
+    files: ['functions/**/*.js'],
     languageOptions: {
       globals: globals.node,
     },

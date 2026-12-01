@@ -917,6 +917,137 @@ a:focus:not(:focus-visible) {
   margin-top: 12px;
 }
 
+.room-tools {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 12px;
+  margin: 12px clamp(14px, 4vw, 42px) 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+}
+
+.room-code-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.room-code-stamp {
+  display: grid;
+  min-width: 220px;
+  gap: 4px;
+  padding: 9px 16px 10px;
+  border: 2px dashed #91aaa5;
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.room-code-stamp span {
+  color: var(--tertiary);
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.13em;
+}
+
+.room-code-stamp strong {
+  color: var(--accent-ink);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.1;
+}
+
+.room-code-actions,
+.room-host-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.room-code-actions button,
+.room-lock-button,
+.room-kick-button {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--secondary);
+  font-size: 10px;
+}
+
+.room-code-actions button:hover,
+.room-lock-button:hover {
+  background: var(--divider);
+}
+
+.room-host-controls {
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--divider);
+}
+
+.room-host-controls h3,
+.room-roster h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 620;
+}
+
+.room-host-controls p,
+.room-roster > p {
+  margin: 3px 0 0;
+  color: var(--tertiary);
+  font-size: 10px;
+}
+
+.room-roster h3 span {
+  color: var(--tertiary);
+  font-size: 10px;
+}
+
+.room-roster ul {
+  display: grid;
+  max-height: 170px;
+  gap: 7px;
+  margin: 8px 0 0;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.room-roster li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--secondary);
+  font-size: 10px;
+}
+
+.room-roster li > span:nth-child(3) {
+  color: var(--tertiary);
+}
+
+.room-kick-button {
+  min-height: 25px;
+  margin-left: auto;
+  padding: 0 9px;
+  background: #513e3b;
+  color: var(--error-ink);
+}
+
+.room-management-notice {
+  margin: 0;
+  color: var(--accent-ink);
+  font-size: 10px;
+}
+
 .join-requests {
   flex: 0 0 auto;
   margin: 12px clamp(14px, 4vw, 42px) 0;
@@ -1347,11 +1478,80 @@ a:focus:not(:focus-visible) {
   font-size: 10px;
 }
 
-.admin-room-code strong {
-  margin-left: 4px;
+.admin-room-code-block {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.admin-room-code-stamp {
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding: 6px 10px;
+  border: 2px dashed #91aaa5;
+  border-radius: 10px;
+  background: #253638;
+  text-align: center;
+}
+
+.admin-room-code-stamp span {
+  color: var(--tertiary);
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+}
+
+.admin-room-code-stamp strong {
   color: var(--accent-ink);
-  font-size: 11px;
-  letter-spacing: 0.1em;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  line-height: 1.1;
+}
+
+.admin-room-code-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.admin-room-code-actions button,
+.admin-lock-button,
+.admin-kick-button {
+  min-height: 29px;
+  padding: 0 9px;
+  border: 1px solid var(--divider);
+  border-radius: 9px;
+  background: var(--surface-soft);
+  color: var(--secondary);
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.admin-room-code-actions button:hover,
+.admin-lock-button:hover {
+  background: #34494b;
+}
+
+.admin-room-lock {
+  color: var(--online) !important;
+}
+
+.admin-room-lock--locked {
+  color: var(--error-ink) !important;
+}
+
+.admin-lock-button:disabled,
+.admin-kick-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-kick-button {
+  border-color: #76534d;
+  background: #513e3b;
+  color: var(--error-ink);
 }
 
 .admin-room-stats {
@@ -1414,6 +1614,14 @@ a:focus:not(:focus-visible) {
 .admin-participants time {
   margin-left: auto;
   color: var(--tertiary);
+}
+
+.admin-no-participants {
+  margin: 15px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+  color: var(--tertiary);
+  font-size: 10px;
 }
 
 .admin-empty,
@@ -1603,7 +1811,32 @@ a:focus:not(:focus-visible) {
     margin-left: auto;
   }
 
+  .admin-room-code-block {
+    flex-wrap: wrap;
+  }
+
   .admin-participants li {
+    flex-wrap: wrap;
+  }
+
+  .room-code-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .room-code-stamp {
+    width: 100%;
+  }
+
+  .room-code-actions {
+    width: 100%;
+  }
+
+  .room-code-actions button {
+    flex: 1;
+  }
+
+  .room-roster li {
     flex-wrap: wrap;
   }
 }
