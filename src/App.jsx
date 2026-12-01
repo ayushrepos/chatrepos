@@ -1374,7 +1374,6 @@ export default function App() {
                     className="send-button"
                     type="submit"
                     isDisabled={!draft.trim() || sending}
-                    onPointerDown={(event) => event.preventDefault()}
                   >
                     <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                       <path d="m3 9 14-6-5 14-2-6-7-2Z" />
