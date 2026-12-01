@@ -130,10 +130,6 @@ export function LegalDocumentDialog({ document, onClose }) {
         <div className="legal-document-content">
           {isPrivacy ? (
             <>
-              <p>
-                This draft describes information handled by the current ChatRepos app. It is
-                not a complete, jurisdiction-specific privacy notice.
-              </p>
               <h3>Information used to run chats</h3>
               <p>
                 ChatRepos does not require an account. It uses a browser-stored session

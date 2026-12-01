@@ -126,10 +126,22 @@ a {
 
 button:focus-visible,
 a:focus-visible,
-summary:focus-visible,
-input:focus-visible {
+summary:focus-visible {
   outline: 2px solid #9ac6a2;
   outline-offset: 3px;
+}
+
+input:not([type="checkbox"]):hover,
+input:not([type="checkbox"]):focus,
+input:not([type="checkbox"]):focus-visible,
+textarea:hover,
+textarea:focus,
+textarea:focus-visible,
+select:hover,
+select:focus,
+select:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 button:focus:not(:focus-visible),
@@ -223,33 +235,9 @@ a:focus:not(:focus-visible) {
   color: #f0f3f0;
 }
 
-.age-country-input:focus,
-.room-code-input:focus,
-.room-name-input:focus,
-.admin-create-card input:focus,
-.admin-login input:focus {
-  border-color: #9ac6a2;
-}
-
-.age-country-input:focus:not(:focus-visible),
-.room-code-input:focus:not(:focus-visible),
-.room-name-input:focus:not(:focus-visible),
-.admin-create-card input:focus:not(:focus-visible),
-.admin-login input:focus:not(:focus-visible) {
-  outline: none;
-}
-
 .age-country-input:focus-visible {
   outline: none;
   background: #2b3c3e;
-}
-
-.room-code-input:focus-visible,
-.room-name-input:focus-visible,
-.admin-create-card input:focus-visible,
-.admin-login input:focus-visible {
-  outline: 2px solid #9ac6a2;
-  outline-offset: 3px;
 }
 
 .age-confirmation {
@@ -1022,9 +1010,12 @@ a:focus:not(:focus-visible) {
   font-size: 13px;
 }
 
+.message-input:hover,
 .message-input:focus,
 .message-input:focus-visible {
   outline: none;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .message-input::placeholder {
