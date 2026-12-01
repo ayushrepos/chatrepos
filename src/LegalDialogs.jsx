@@ -135,14 +135,14 @@ export function LegalDocumentDialog({ document, onClose }) {
                 ChatRepos does not require an account. It uses a browser-stored session
                 identifier and age-confirmation flag, as well as room names and codes,
                 participant identifiers, connection times, and the messages people send. The
-                age flag remains in this browser until its site data is cleared. Netlify may
+                age flag remains in this browser until its site data is cleared. Cloudflare may
                 provide country-level location for the age confirmation; the app does not
                 request precise location for that check.
               </p>
               <h3>Storage and service providers</h3>
               <p>
                 Chat and room records are stored in Turso. The site and its server functions
-                are hosted by Netlify. Site operators with database access can access stored
+                are hosted by Cloudflare. Site operators with database access can access stored
                 records. This notice covers those providers; deployment-level analytics,
                 cookies, or additional services are not specified here.
               </p>

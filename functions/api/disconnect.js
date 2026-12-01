@@ -1,7 +1,7 @@
-import { getDb } from "./_db.js";
-import { DISCONNECT_GRACE_MS, finalizeInactiveMembers } from "./_presence.js";
+import { getDb } from "../_shared/_db.js";
+import { DISCONNECT_GRACE_MS, finalizeInactiveMembers } from "../_shared/_presence.js";
 
-export default async (req) => {
+export async function onRequest({ request: req, env }) {
   if (req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
   }
@@ -33,7 +33,7 @@ export default async (req) => {
     });
   }
 
-  const db = getDb();
+  const db = getDb(env);
   const now = Date.now();
   await db.execute({
     sql: `UPDATE room_members SET disconnect_requested_at = ?

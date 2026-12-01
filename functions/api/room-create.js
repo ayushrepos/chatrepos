@@ -1,8 +1,7 @@
-import { randomUUID } from "node:crypto";
-import { getDb } from "./_db.js";
-import { createRoomCode } from "./_rooms.js";
+import { getDb } from "../_shared/_db.js";
+import { createRoomCode } from "../_shared/_rooms.js";
 
-export default async (req) => {
+export async function onRequest({ request: req, env }) {
   if (req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
   }
@@ -29,8 +28,8 @@ export default async (req) => {
     });
   }
 
-  const db = getDb();
-  const roomId = randomUUID();
+  const db = getDb(env);
+  const roomId = crypto.randomUUID();
   const now = Date.now();
 
   for (let attempt = 0; attempt < 5; attempt += 1) {

@@ -1,6 +1,6 @@
 # ChatRepos
 
-**Anonymous chat, without the account setup.** ChatRepos pairs people for one-to-one conversations and lets anyone create or join code-based group rooms. It runs on React, Netlify Functions, and Turso.
+**Anonymous chat, without the account setup.** ChatRepos pairs people for one-to-one conversations and lets anyone create or join code-based group rooms. It runs on React, Cloudflare Pages Functions, and Turso.
 
 ## Features
 
@@ -12,27 +12,29 @@
 
 ## Tech stack
 
-React · Vite · Netlify Functions · Turso (libSQL)
+React · Vite · Cloudflare Pages Functions · Turso (libSQL)
 
 ## Local setup
 
 1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env` and set your Turso database URL, auth token, and a private admin password of at least 16 characters.
-3. Apply any unapplied database migrations to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, then `003_room_host_and_admission.sql`. Run each migration once.
-4. Run `npm run dev`. Netlify Functions need the Netlify CLI for local execution; run `netlify dev` to use the `/api/*` endpoints locally.
+2. Copy `.dev.vars.example` to `.dev.vars` and set your Turso database URL, auth token, and a private admin password of at least 16 characters.
+3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, then `003_room_host_and_admission.sql`. Run each migration once.
+4. Run `npm run dev` to build the app and start Cloudflare Pages Functions locally with Wrangler.
 
 Back up the database before applying migrations.
 
-## Deploy to Netlify
+## Deploy to Cloudflare Pages
 
-1. Push the repository to your Git provider and import it into Netlify.
-2. Keep the build command as `npm run build` and the publish directory as `dist`.
-3. In **Site configuration → Environment variables**, set:
+1. Create a Cloudflare Pages project named `chatrepos` from this repository, or authenticate Wrangler with `npx wrangler login`, create a `chatrepos` project with `npx wrangler pages project create chatrepos --production-branch main`, then run `npm run deploy`.
+2. Set the build command to `npm run build` and the output directory to `dist`.
+3. In **Workers & Pages → your Pages project → Settings → Variables and Secrets**, add these as encrypted secrets for both production and preview:
    - `TURSO_DATABASE_URL`
    - `TURSO_AUTH_TOKEN`
    - `ADMIN_PASSWORD` (at least 16 characters; keep it private)
-4. Apply any unapplied Turso migrations in order (including migration 003 for 8-digit room codes and host-approved joins), then deploy the site.
-5. Open `/admin` on your deployed site to sign in and monitor or close rooms. Regular users can create and join rooms from the homepage.
+4. Enable the `nodejs_compat` compatibility flag for the Pages project, or deploy with the included Wrangler configuration.
+5. Apply any unapplied Turso migrations in order, then deploy. Open `/admin` to sign in and monitor or close rooms.
+
+The Pages Functions are in `functions/api/`; their file paths map directly to `/api/*`. Turso remains the database. Cloudflare supplies the visitor country code used by the age-gate country suggestion.
 
 Admin sessions use a signed, HttpOnly, SameSite=Strict cookie. The dashboard shows room codes, anonymous participant identifiers, connection state, and join times; it does not display message contents. Group rooms allow up to 10 active members. Hosts approve new join requests, and host controls transfer to the earliest remaining member when a host leaves. When an individual leaves, the remaining members and messages stay in the room. When the last member leaves, the room closes and its messages are permanently deleted. Admins can also close a room, which disconnects its members and deletes its messages.
 

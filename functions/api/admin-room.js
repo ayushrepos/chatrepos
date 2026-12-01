@@ -1,11 +1,11 @@
-import { getDb } from "./_db.js";
-import { hasAdminSession } from "./_admin.js";
+import { getDb } from "../_shared/_db.js";
+import { hasAdminSession } from "../_shared/_admin.js";
 
-export default async (req) => {
+export async function onRequest({ request: req, env }) {
   if (req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
   }
-  if (!hasAdminSession(req)) {
+  if (!hasAdminSession(req, env)) {
     return Response.json({ error: "Admin authentication required." }, { status: 401 });
   }
 
@@ -25,7 +25,7 @@ export default async (req) => {
   }
 
   const now = Date.now();
-  await getDb().batch(
+  await getDb(env).batch(
     [
       {
         sql: `UPDATE rooms

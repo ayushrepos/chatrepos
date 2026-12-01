@@ -1,10 +1,10 @@
-import { createAdminCookie, isAdminConfigured, verifyAdminPassword } from "./_admin.js";
+import { createAdminCookie, isAdminConfigured, verifyAdminPassword } from "../_shared/_admin.js";
 
-export default async (req) => {
+export async function onRequest({ request: req, env }) {
   if (req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
   }
-  if (!isAdminConfigured()) {
+  if (!isAdminConfigured(env)) {
     return Response.json({ error: "Admin login is not configured." }, { status: 503 });
   }
 
@@ -19,7 +19,7 @@ export default async (req) => {
     return Response.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  if (!verifyAdminPassword(body.password)) {
+  if (!verifyAdminPassword(body.password, env)) {
     return Response.json({ error: "Incorrect password." }, { status: 401 });
   }
 
@@ -27,7 +27,7 @@ export default async (req) => {
     { status: "authenticated" },
     {
       headers: {
-        "Set-Cookie": createAdminCookie(req),
+        "Set-Cookie": createAdminCookie(req, env),
         "Cache-Control": "no-store",
       },
     }

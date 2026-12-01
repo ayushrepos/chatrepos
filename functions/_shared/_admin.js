@@ -3,17 +3,17 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 const COOKIE_NAME = "chatrepos_admin";
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 
-function getAdminPassword() {
-  const password = process.env.ADMIN_PASSWORD;
+function getAdminPassword(env) {
+  const password = env?.ADMIN_PASSWORD;
   return typeof password === "string" && password.length >= 16 ? password : null;
 }
 
-export function isAdminConfigured() {
-  return getAdminPassword() !== null;
+export function isAdminConfigured(env) {
+  return getAdminPassword(env) !== null;
 }
 
-export function verifyAdminPassword(candidate) {
-  const password = getAdminPassword();
+export function verifyAdminPassword(candidate, env) {
+  const password = getAdminPassword(env);
   if (!password || typeof candidate !== "string") return false;
 
   const expected = createHmac("sha256", password).update("chatrepos-admin-password").digest();
@@ -30,8 +30,8 @@ function getCookieValue(req) {
   return entry ? entry.slice(COOKIE_NAME.length + 1) : null;
 }
 
-export function hasAdminSession(req) {
-  const password = getAdminPassword();
+export function hasAdminSession(req, env) {
+  const password = getAdminPassword(env);
   const token = getCookieValue(req);
   if (!password || !token) return false;
 
@@ -50,8 +50,8 @@ export function hasAdminSession(req) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-export function createAdminCookie(req) {
-  const password = getAdminPassword();
+export function createAdminCookie(req, env) {
+  const password = getAdminPassword(env);
   if (!password) throw new Error("ADMIN_PASSWORD must be at least 16 characters.");
 
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;

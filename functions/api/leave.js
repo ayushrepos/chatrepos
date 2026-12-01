@@ -1,6 +1,6 @@
-import { getDb } from "./_db.js";
+import { getDb } from "../_shared/_db.js";
 
-export default async (req) => {
+export async function onRequest({ request: req, env }) {
   if (req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
   }
@@ -23,7 +23,7 @@ export default async (req) => {
     return Response.json({ error: "sessionId required" }, { status: 400 });
   }
 
-  const db = getDb();
+  const db = getDb(env);
   const statements = [
     {
       sql: "DELETE FROM waiting_users WHERE session_id = ?",

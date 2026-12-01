@@ -1,6 +1,6 @@
-import { clearAdminCookie } from "./_admin.js";
+import { clearAdminCookie } from "../_shared/_admin.js";
 
-export default async (req) => {
+export async function onRequest({ request: req }) {
   if (req.method !== "POST") {
     return new Response("Method Not Allowed", { status: 405 });
   }

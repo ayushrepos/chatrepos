@@ -1,7 +1,7 @@
-import { getDb } from "./_db.js";
+import { getDb } from "../_shared/_db.js";
 
-export default async (req) => {
-  const db = getDb();
+export async function onRequest({ request: req, env }) {
+  const db = getDb(env);
 
   if (req.method === "GET") {
     const url = new URL(req.url);

@@ -1,8 +1,8 @@
-import { getDb } from "./_db.js";
-import { finalizeInactiveMembers } from "./_presence.js";
+import { getDb } from "../_shared/_db.js";
+import { finalizeInactiveMembers } from "../_shared/_presence.js";
 
-export default async (req) => {
-  const db = getDb();
+export async function onRequest({ request: req, env }) {
+  const db = getDb(env);
 
   if (req.method === "GET") {
     const url = new URL(req.url);

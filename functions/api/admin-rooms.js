@@ -1,14 +1,13 @@
-import { randomUUID } from "node:crypto";
-import { getDb } from "./_db.js";
-import { hasAdminSession } from "./_admin.js";
-import { createRoomCode } from "./_rooms.js";
+import { getDb } from "../_shared/_db.js";
+import { hasAdminSession } from "../_shared/_admin.js";
+import { createRoomCode } from "../_shared/_rooms.js";
 
-export default async (req) => {
-  if (!hasAdminSession(req)) {
+export async function onRequest({ request: req, env }) {
+  if (!hasAdminSession(req, env)) {
     return Response.json({ error: "Admin authentication required." }, { status: 401 });
   }
 
-  const db = getDb();
+  const db = getDb(env);
 
   if (req.method === "GET") {
     const now = Date.now();
@@ -100,7 +99,7 @@ export default async (req) => {
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const code = createRoomCode();
-      const id = randomUUID();
+      const id = crypto.randomUUID();
       try {
         await db.execute({
           sql: `INSERT INTO rooms (id, user_a, user_b, status, created_at, room_type, name, code)
