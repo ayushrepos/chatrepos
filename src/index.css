@@ -16,6 +16,11 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html,
 body,
 #root {
@@ -29,7 +34,14 @@ body,
 body {
   min-height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--page);
+}
+
+button,
+a,
+summary {
+  touch-action: manipulation;
 }
 
 button,

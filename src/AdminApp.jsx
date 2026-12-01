@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import PopcornMark from "./PopcornMark.jsx";
+import { useViewportHeight } from "./useViewportHeight.js";
 
 function formatTime(value) {
   const timestamp = Number(value);
@@ -8,6 +9,7 @@ function formatTime(value) {
 }
 
 export default function AdminApp() {
+  useViewportHeight();
   const [authenticated, setAuthenticated] = useState(null);
   const [password, setPassword] = useState("");
   const [roomName, setRoomName] = useState("");

@@ -37,10 +37,12 @@
 .app-shell {
   display: flex;
   width: 100%;
-  height: 100dvh;
+  height: var(--app-height, 100dvh);
   min-height: 480px;
   flex-direction: column;
   overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: transparent;
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -156,16 +158,25 @@ a:focus:not(:focus-visible) {
 .age-gate-backdrop,
 .legal-dialog-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
   z-index: 1000;
   display: grid;
+  height: var(--app-height, 100dvh);
   place-items: center;
-  padding: 22px;
+  overflow-y: auto;
+  padding: max(22px, env(safe-area-inset-top, 0px))
+    max(22px, env(safe-area-inset-right, 0px))
+    max(22px, env(safe-area-inset-bottom, 0px))
+    max(22px, env(safe-area-inset-left, 0px));
   background: #151f20;
 }
 
 .age-gate-panel {
   width: min(100%, 470px);
+  max-height: calc(var(--app-height, 100dvh) - 44px);
+  overflow-y: auto;
   padding: clamp(24px, 6vw, 42px);
   border: 1px solid #536464;
   border-radius: 27px;
@@ -353,7 +364,7 @@ a:focus:not(:focus-visible) {
 .legal-dialog {
   display: flex;
   width: min(100%, 720px);
-  max-height: min(82dvh, 760px);
+  max-height: min(82dvh, calc(var(--app-height, 100dvh) - 44px));
   flex-direction: column;
   overflow: hidden;
   border: 1px solid #536464;
@@ -441,6 +452,11 @@ a:focus:not(:focus-visible) {
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--online);
+}
+
+.room-locked-label {
+  color: var(--warning-ink);
+  font-weight: 600;
 }
 
 .conversation-panel {
@@ -960,6 +976,24 @@ a:focus:not(:focus-visible) {
   line-height: 1.1;
 }
 
+.room-controls {
+  display: contents;
+}
+
+.room-controls-toggle {
+  display: none;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--secondary);
+  font-size: 11px;
+  font-weight: 550;
+}
+
 .room-code-actions,
 .room-host-controls {
   display: flex;
@@ -1268,10 +1302,12 @@ a:focus:not(:focus-visible) {
 .admin-shell {
   display: flex;
   width: 100%;
-  height: 100dvh;
+  height: var(--app-height, 100dvh);
   min-height: 480px;
   flex-direction: column;
   overflow: auto;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: var(--page);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -1701,6 +1737,10 @@ a:focus:not(:focus-visible) {
     min-height: 0;
   }
 
+  .admin-shell {
+    min-height: 0;
+  }
+
   .topbar {
     height: 52px;
     padding: 0 15px;
@@ -1819,25 +1859,133 @@ a:focus:not(:focus-visible) {
     flex-wrap: wrap;
   }
 
+  .room-tools {
+    gap: 8px;
+    margin: 8px 10px 0;
+    padding: 10px;
+  }
+
   .room-code-card {
-    align-items: flex-start;
-    flex-direction: column;
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
   }
 
   .room-code-stamp {
-    width: 100%;
+    width: auto;
+    min-width: 0;
+    flex: 1;
+    padding: 7px 10px;
+  }
+
+  .room-code-stamp strong {
+    font-size: 20px;
   }
 
   .room-code-actions {
-    width: 100%;
+    width: auto;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .room-code-actions button {
-    flex: 1;
+    flex: 0 0 auto;
+    min-width: 62px;
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .room-controls-toggle {
+    display: flex;
+  }
+
+  .room-controls {
+    display: none;
+  }
+
+  .room-controls--open {
+    display: grid;
+    gap: 10px;
   }
 
   .room-roster li {
     flex-wrap: wrap;
+  }
+
+  .join-requests {
+    max-height: 34dvh;
+    margin: 8px 10px 0;
+    overflow-y: auto;
+  }
+
+  .app-shell--composing .topbar,
+  .app-shell--composing .room-tools,
+  .app-shell--composing .join-requests {
+    display: none;
+  }
+
+  .app-shell--composing .app-layout {
+    padding: 4px 6px 6px;
+  }
+
+  .app-shell--composing .conversation-panel {
+    border-radius: 14px;
+  }
+
+  .app-shell--composing .conversation-header {
+    min-height: 46px;
+    padding: 0 12px;
+  }
+
+  .app-shell--composing .conversation-header .participant-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+
+  .app-shell--composing .conversation-header .header-action {
+    min-height: 30px;
+    padding: 0 9px;
+  }
+
+  .app-shell--composing .message-list {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .app-shell--composing .message-form {
+    padding: 6px;
+  }
+
+  .app-shell--composing .message-composer {
+    min-height: 48px;
+    padding: 4px 12px 4px 5px;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  .message-input {
+    min-height: 38px;
+    font-size: 16px;
+  }
+
+  .room-code-input,
+  .room-name-input {
+    min-height: 42px;
+    font-size: 16px;
+  }
+
+  .age-country-input,
+  .admin-create-card input,
+  .admin-login input {
+    font-size: 16px;
   }
 }
 
