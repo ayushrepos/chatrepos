@@ -156,17 +156,18 @@ export function LegalDocumentDialog({ document, onClose }) {
               </p>
               <h3>Retention and deletion</h3>
               <p>
-                Random-chat messages are deleted when the chat ends. Group messages are
-                deleted when the last member leaves or an admin closes the room. Closed room
-                records, operational logs, and backups may remain. ChatRepos does not publish
-                a retention period for those records.
+                When a random chat ends, or the last member leaves a group or an admin closes it,
+                room-linked records—including messages, room details, membership, join requests,
+                and activity events—are deleted from the live database. Provider-managed
+                backups, operational logs, and browser data may have separate retention; this
+                deletion does not guarantee their immediate removal.
               </p>
               <h3>Your choices and privacy requests</h3>
               <p>
-                You can end a chat, which triggers the message deletion described above.
-                ChatRepos does not currently publish a dedicated privacy contact channel or
-                explain jurisdiction-specific request and complaint procedures. Avoid sending
-                sensitive personal information in chat.
+                You can end a chat, which triggers deletion of its room-linked records from the
+                live database as described above. ChatRepos does not currently publish a
+                dedicated privacy contact channel or explain jurisdiction-specific request and
+                complaint procedures. Avoid sending sensitive personal information in chat.
               </p>
             </>
           ) : (
@@ -190,10 +191,11 @@ export function LegalDocumentDialog({ document, onClose }) {
               </p>
               <h3>Chats and availability</h3>
               <p>
-                You can leave a conversation at any time. Random-chat messages are deleted
-                when the chat ends; group messages are deleted when the final member leaves or
-                an admin closes the room. Group-room admins can close a room. The service may
-                be unavailable or changed without notice.
+                You can leave a conversation at any time. Room-linked records are deleted from
+                the live database when a random chat ends, the final group member leaves, or an
+                admin closes the room. Provider-managed backups and logs may have separate
+                retention. Group-room admins can close a room. The service may be unavailable
+                or changed without notice.
               </p>
               <h3>Legal information</h3>
               <p>

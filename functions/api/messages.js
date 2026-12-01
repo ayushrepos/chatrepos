@@ -46,7 +46,10 @@ export async function onRequest({ request: req, env }) {
     });
 
     if (roomRes.rows.length === 0) {
-      return json({ error: "Room not found" }, { status: 404 });
+      return json(
+        { error: "This conversation has ended and its room data was deleted." },
+        { status: 404 }
+      );
     }
 
     const room = roomRes.rows[0];
@@ -330,7 +333,10 @@ export async function onRequest({ request: req, env }) {
       args: [roomId],
     });
     if (roomRes.rows.length === 0) {
-      return json({ error: "Room not found" }, { status: 404 });
+      return json(
+        { error: "This conversation has ended and its room data was deleted." },
+        { status: 404 }
+      );
     }
     if (roomRes.rows[0].status !== "active") {
       return json({ error: "Room closed" }, { status: 409 });
