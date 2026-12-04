@@ -8,6 +8,9 @@
   --surface: #ffffff;
   --surface-soft: #fafafa;
   --surface-muted: #f4f4f5;
+  --surface-card-random: #f3f6fb;
+  --surface-card-group: #f2f7f3;
+  --surface-card-join: #faf6ef;
   --surface-inverse: #18181b;
   --text: #09090b;
   --text-secondary: #52525b;
@@ -289,12 +292,28 @@ button {
 .app-shell .landing-option:hover {
   min-height: 0;
   gap: 18px;
-  padding: 0;
+  padding: 20px;
   border: 0;
-  border-radius: 0;
-  background: transparent;
+  border-radius: 10px;
+  background: var(--option-surface, var(--surface-muted));
   box-shadow: none;
   transform: none;
+}
+
+.app-shell .landing-option--random {
+  --option-surface: var(--surface-card-random);
+}
+
+.app-shell .landing-option--group {
+  --option-surface: var(--surface-card-group);
+}
+
+.app-shell .landing-option--join {
+  --option-surface: var(--surface-card-join);
+}
+
+.app-shell .landing-option:hover {
+  background: color-mix(in srgb, var(--option-surface) 95%, var(--text) 5%);
 }
 
 .app-shell .landing-option-top {
