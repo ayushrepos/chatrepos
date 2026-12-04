@@ -30,6 +30,7 @@ import {
 } from "./MessageMedia.jsx";
 import { formatClock, formatCount, formatDuration, prepareImage, recorderMimeType } from "./media.js";
 import { useViewportHeight } from "./useViewportHeight.js";
+import { getGroupRoomId } from "./group-room.js";
 
 const PHASE_STORAGE_KEY = "chatrepos_phase";
 const SESSION_ID_STORAGE_KEY = "chatrepos_session_id";
@@ -436,7 +437,7 @@ export default function App() {
         if (res.status === 404) {
           if (!cancelled) {
             setPendingJoin(null);
-            setStatusNote("This conversation has ended. Its room data was deleted.");
+            setStatusNote("This join request is no longer available. Check the room code and try again.");
           }
           return;
         }
@@ -1073,6 +1074,14 @@ export default function App() {
   }
 
   function enterGroupRoom(room) {
+    const activeRoomId = getGroupRoomId(room);
+    if (!activeRoomId) {
+      console.error("Could not enter group room: response is missing a room ID.");
+      setPendingJoin(null);
+      setStatusNote("Could not open the room. Please enter the room code and try again.");
+      return;
+    }
+
     const nextRoomInfo = {
       type: "group",
       name: room.name,
@@ -1096,8 +1105,8 @@ export default function App() {
     setStickerOpen(false);
     setLightbox(null);
     setRoomInfo(nextRoomInfo);
-    setRoomId(room.id);
-    storeChatState("chatting", room.id, nextRoomInfo);
+    setRoomId(activeRoomId);
+    storeChatState("chatting", activeRoomId, nextRoomInfo);
     setPhase("chatting");
   }
 
