@@ -219,11 +219,9 @@ button {
   align-items: start;
   gap: clamp(38px, 6vw, 92px);
   padding-top: clamp(20px, 3vh, 36px);
-  grid-template-areas:
-    "copy story"
-    "copy stats";
+  grid-template-areas: "copy story";
   grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -334,10 +332,9 @@ button {
 }
 
 .app-shell .hero-stats {
-  grid-area: stats;
   max-width: none;
   gap: 8px;
-  margin-top: 0;
+  margin-top: 18px;
   align-self: start;
 }
 
@@ -983,8 +980,7 @@ button {
     padding-top: 0;
     grid-template-areas:
       "copy"
-      "story"
-      "stats";
+      "story";
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
   }
