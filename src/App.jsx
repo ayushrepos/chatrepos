@@ -1374,7 +1374,7 @@ export default function App() {
     <main className={`app-shell${composing ? " app-shell--composing" : ""}`}>
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
-          <img className="brand-mark" src="/favicon.svg?v=rainbow" alt="" />
+          <img className="brand-mark" src="/favicon.svg?v=asterisk" alt="" />
           <span className="brand-name">ChatRepos</span>
         </a>
         <div className="topbar-actions">
@@ -1471,10 +1471,6 @@ export default function App() {
                 <section className="landing-intro">
                   <HeroParticles />
                   <div className="landing-intro-copy">
-                    <p className="landing-eyebrow">
-                      <img className="hero-brand-mark" src="/favicon.svg?v=rainbow" alt="" />
-                      ChatRepos
-                    </p>
                     <h1>
                       Say hello to
                       <br />

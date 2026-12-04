@@ -314,7 +314,7 @@ export default function AdminApp() {
     <main className="admin-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
-          <img className="brand-mark" src="/favicon.svg?v=rainbow" alt="" />
+          <img className="brand-mark" src="/favicon.svg?v=asterisk" alt="" />
           <span className="brand-name">ChatRepos</span>
         </a>
         {authenticated && (

@@ -1,35 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ChatRepos">
-  <defs>
-    <clipPath id="disc">
-      <circle cx="32" cy="32" r="30" />
-    </clipPath>
-    <filter id="soften" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="7" />
-    </filter>
-    <radialGradient id="gloss" cx="0" cy="0" r="1" gradientTransform="translate(23 17) scale(44)" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.4" />
-      <stop offset="0.6" stop-color="#ffffff" stop-opacity="0.04" />
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
-    </radialGradient>
-  </defs>
-
-  <g clip-path="url(#disc)">
-    <rect width="64" height="64" fill="#f7f5ff" />
-    <g filter="url(#soften)">
-      <circle cx="17" cy="15" r="20" fill="#ffb6d3" opacity="0.9" />
-      <circle cx="47" cy="14" r="18" fill="#c9b8ff" opacity="0.9" />
-      <circle cx="55" cy="40" r="20" fill="#a6d3ff" opacity="0.85" />
-      <circle cx="34" cy="57" r="20" fill="#a9edd5" opacity="0.85" />
-      <circle cx="9" cy="45" r="18" fill="#ffe7ab" opacity="0.9" />
-      <circle cx="32" cy="31" r="16" fill="#f7c9ff" opacity="0.55" />
-    </g>
+  <g fill="none" stroke="#0a0a0a" stroke-width="9" stroke-linecap="round">
+    <path d="M32 11v42" />
+    <path d="M13.8 21.5 50.2 42.5" />
+    <path d="M50.2 21.5 13.8 42.5" />
   </g>
-
-  <circle cx="32" cy="32" r="30" fill="url(#gloss)" />
-  <circle cx="32" cy="32" r="29.2" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.2" />
-  <rect x="18.5" y="16" width="27" height="22" rx="8.5" fill="#ffffff" />
-  <path d="M26.5 36.4 24.5 45.8 34.2 37.6Z" fill="#ffffff" />
-  <circle cx="25.8" cy="27" r="2" fill="#4d515a" opacity="0.85" />
-  <circle cx="32" cy="27" r="2" fill="#4d515a" opacity="0.85" />
-  <circle cx="38.2" cy="27" r="2" fill="#4d515a" opacity="0.85" />
 </svg>
