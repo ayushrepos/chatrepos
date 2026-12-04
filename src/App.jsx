@@ -1389,9 +1389,8 @@ export default function App() {
                       Talk to <span className="hero-gradient-text">someone new.</span>
                     </h1>
                     <p className="landing-description">
-                      Meet someone new in a one-to-one chat, bring your friends into a private
-                      room, or join with a code. Keep the conversation going with photos, voice
-                      notes, and stickers — all without signing up.
+                      Start a one-to-one chat or create a private room. Share photos, voice notes,
+                      and stickers — no account needed.
                     </p>
                     <div className="hero-actions" aria-label="Start or join a conversation">
                       <Button
@@ -1404,9 +1403,6 @@ export default function App() {
                       </Button>
                       <a className="hero-action hero-action--join" href="#join-room">
                         Join a room
-                      </a>
-                      <a className="hero-action hero-action--create" href="#create-room">
-                        Create a room
                       </a>
                     </div>
                     <div className="hero-stats" aria-label="Live site activity">
@@ -1427,32 +1423,20 @@ export default function App() {
                         <span>rooms</span>
                       </div>
                     </div>
-                    <div className="hero-highlights" aria-label="Ways to connect">
-                      <span><i className="hero-highlight-dot hero-highlight-dot--blue" />Quick one-to-one chats</span>
-                      <span><i className="hero-highlight-dot hero-highlight-dot--green" />Private group rooms</span>
-                      <span><i className="hero-highlight-dot hero-highlight-dot--warm" />Photos, voice notes &amp; stickers</span>
-                    </div>
                   </div>
                   <aside className="hero-side-story" aria-label="Make room for conversation">
                     <p className="hero-side-kicker">
                       <span className="hero-highlight-dot hero-highlight-dot--green" />
-                      MAKE ROOM FOR A REAL CONVERSATION
+                      CONVERSATIONS, YOUR WAY
                     </p>
                     <h2 className="hero-side-heading">
                       Say hello.
                       <br />
-                      Share a story.
-                      <br />
-                      <span>Stay awhile.</span>
+                      <span>See where it goes.</span>
                     </h2>
                     <p className="hero-side-description">
-                      From a quick first message to a group chat that keeps going, start
-                      wherever feels right.
+                      Meet one-to-one. Bring friends along.
                     </p>
-                    <div className="hero-side-footer">
-                      <span>No account needed</span>
-                      <span>Open conversation</span>
-                    </div>
                   </aside>
                   <div className="landing-hero-art" aria-hidden="true">
                     <span className="hero-orb hero-orb--one" />
