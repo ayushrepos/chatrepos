@@ -59,3 +59,12 @@ Closing a chat tab sends a best-effort disconnect signal. Other participants pro
 ## SEO
 
 `index.html` includes a canonical URL, descriptive title and meta description, Open Graph and Twitter Card tags, a WebApplication/WebSite/FAQPage JSON-LD graph, a Google site-verification tag, and a web manifest. `public/robots.txt`, `public/sitemap.xml`, `public/og-image.png`, and `public/404.html` are copied into `dist` at build time. Update the canonical, Open Graph URL, sitemap, and JSON-LD URLs if the production domain changes. The CSP in `public/_headers` contains a SHA-256 hash for the inline JSON-LD block; regenerate that hash if the block changes.
+
+## Author
+
+Built by **Ayush Patil** ([ayushrepos](https://github.com/ayushrepos)) — Full Stack Java Developer and Computer Engineer in Mumbai, India.
+
+- Portfolio: https://ayushrepos.pages.dev/
+- ChatRepos case study: https://ayushrepos.pages.dev/chatrepos/
+- LinkedIn: https://www.linkedin.com/in/ayushrepos
+- Email: ayushrepos@outlook.com
