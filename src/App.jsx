@@ -1364,9 +1364,31 @@ export default function App() {
                       Talk to <span className="hero-gradient-text">someone new.</span>
                     </h1>
                     <p className="landing-description">
-                      Start a one-to-one chat, spin up a private room, and share photos,
-                      voice notes, and stickers — all without an account.
+                      Meet someone new in a one-to-one chat, bring your friends into a private
+                      room, or join with a code. Keep the conversation going with photos, voice
+                      notes, and stickers — all without signing up.
                     </p>
+                    <div className="hero-highlights" aria-label="Ways to connect">
+                      <span><i className="hero-highlight-dot hero-highlight-dot--blue" />Quick one-to-one chats</span>
+                      <span><i className="hero-highlight-dot hero-highlight-dot--green" />Private group rooms</span>
+                      <span><i className="hero-highlight-dot hero-highlight-dot--warm" />Photos, voice notes &amp; stickers</span>
+                    </div>
+                    <div className="hero-actions" aria-label="Start or join a conversation">
+                      <Button
+                        variant="primary"
+                        className="hero-action hero-action--primary"
+                        onPress={joinRandomRoom}
+                      >
+                        Start chatting
+                        <ArrowRightIcon size={16} />
+                      </Button>
+                      <a className="hero-action hero-action--join" href="#join-room">
+                        Join a room
+                      </a>
+                      <a className="hero-action hero-action--create" href="#create-room">
+                        Create a room
+                      </a>
+                    </div>
                     <div className="hero-stats" aria-label="Live site activity">
                       <div>
                         <strong>{activity ? formatCount(activity.onlineVisitors) : "—"}</strong>
@@ -1445,7 +1467,10 @@ export default function App() {
                       <ArrowRightIcon size={18} />
                     </Button>
                   </article>
-                  <article className="landing-option landing-option--group">
+                  <article
+                    className="landing-option landing-option--group"
+                    id="create-room"
+                  >
                     <div className="landing-option-top">
                       <span className="landing-option-icon">
                         <UsersIcon size={20} />
@@ -1463,7 +1488,10 @@ export default function App() {
                       creating={creatingRoom}
                     />
                   </article>
-                  <article className="landing-option landing-option--join">
+                  <article
+                    className="landing-option landing-option--join"
+                    id="join-room"
+                  >
                     <div className="landing-option-top">
                       <span className="landing-option-icon">
                         <GlobeIcon size={20} />

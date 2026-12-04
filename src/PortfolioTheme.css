@@ -11,6 +11,7 @@
   --surface-card-random: #f3f6fb;
   --surface-card-group: #f2f7f3;
   --surface-card-join: #faf6ef;
+  --surface-card-roster: #f7f5fa;
   --surface-inverse: #18181b;
   --text: #09090b;
   --text-secondary: #52525b;
@@ -22,17 +23,23 @@
   --accent: #18181b;
   --accent-hover: #27272a;
   --accent-press: #3f3f46;
+  --action-blue: #365f82;
+  --action-blue-hover: #2c4f6c;
+  --action-green: #426a50;
+  --action-green-hover: #355740;
+  --action-warm: #765b35;
+  --action-warm-hover: #604829;
   --accent-soft: #f4f4f5;
   --accent-ink: #18181b;
   --on-accent: #ffffff;
-  --online: #52525b;
-  --online-soft: #f4f4f5;
-  --success: #3f3f46;
-  --danger: #3f3f46;
-  --danger-hover: #27272a;
-  --danger-soft: #f4f4f5;
-  --warning: #52525b;
-  --warning-soft: #f4f4f5;
+  --online: #21834f;
+  --online-soft: #e8f5ec;
+  --success: #21834f;
+  --danger: #c4312b;
+  --danger-hover: #a32622;
+  --danger-soft: #fdebea;
+  --warning: #95620e;
+  --warning-soft: #fff3d9;
   --bubble-incoming: #f4f4f5;
   --bubble-incoming-text: #18181b;
   --bubble-outgoing: #18181b;
@@ -239,15 +246,18 @@ button {
 }
 
 .app-shell .hero-gradient-text {
-  background: none;
-  color: var(--text);
+  background: linear-gradient(105deg, var(--action-blue), var(--action-green) 56%, var(--action-warm));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
 
 .app-shell .landing-description {
-  max-width: 56ch;
+  max-width: 62ch;
   margin-top: 20px;
   color: var(--text-secondary);
   font-size: clamp(16px, 1.5vw, 18px);
+  line-height: 1.65;
 }
 
 .app-shell .landing-hero-art {
@@ -279,6 +289,134 @@ button {
   color: var(--text-tertiary);
   font-size: 10px;
   letter-spacing: 0.08em;
+}
+
+.app-shell .hero-stats > div:nth-child(1) strong {
+  color: var(--online);
+}
+
+.app-shell .hero-stats > div:nth-child(2) strong {
+  color: var(--action-blue);
+}
+
+.app-shell .hero-stats > div:nth-child(3) strong {
+  color: var(--warning);
+}
+
+.app-shell .hero-stats > div:nth-child(4) strong {
+  color: var(--action-green);
+}
+
+.app-shell .hero-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+.app-shell .hero-highlights > span {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.app-shell .hero-highlight-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.app-shell .hero-highlight-dot--blue {
+  background: var(--action-blue);
+}
+
+.app-shell .hero-highlight-dot--green {
+  background: var(--online);
+}
+
+.app-shell .hero-highlight-dot--warm {
+  background: var(--warning);
+}
+
+.app-shell .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.app-shell .hero-action {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.app-shell .hero-action--primary {
+  background: var(--action-blue);
+  color: #fff;
+}
+
+.app-shell .hero-action--primary:hover:not(:disabled) {
+  background: var(--action-blue-hover);
+}
+
+.app-shell .hero-action--join {
+  background: var(--surface-card-random);
+  color: var(--action-blue);
+}
+
+.app-shell .hero-action--join:hover {
+  background: #e8eef6;
+}
+
+.app-shell .hero-action--create {
+  background: var(--surface-card-group);
+  color: var(--action-green);
+}
+
+.app-shell .hero-action--create:hover {
+  background: #e8f0e9;
+}
+
+.app-shell .header-action--danger,
+.app-shell .ui-button--danger {
+  border-color: transparent;
+  background: var(--danger);
+  color: #fff;
+}
+
+.app-shell .header-action--danger:hover:not(:disabled),
+.app-shell .ui-button--danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+  color: #fff;
+}
+
+.app-shell .hero-marquee {
+  border: 0;
+  border-radius: 0;
+}
+
+.app-shell .hero-marquee-set b {
+  color: var(--action-warm);
 }
 
 .app-shell .landing-options {
@@ -371,6 +509,38 @@ button {
   background: var(--accent-hover);
   box-shadow: none;
   transform: none;
+}
+
+.app-shell .landing-option--random .home-start-button,
+.app-shell .hero-action--primary,
+.app-shell .send-button {
+  background: var(--action-blue);
+}
+
+.app-shell .landing-option--random .home-start-button:hover:not(:disabled),
+.app-shell .hero-action--primary:hover:not(:disabled),
+.app-shell .send-button:hover:not(:disabled) {
+  background: var(--action-blue-hover);
+}
+
+.app-shell .landing-option--group .room-create-button,
+.app-shell .join-request-approve {
+  background: var(--action-green);
+  color: #fff;
+}
+
+.app-shell .landing-option--group .room-create-button:hover:not(:disabled),
+.app-shell .join-request-approve:hover:not(:disabled) {
+  background: var(--action-green-hover);
+}
+
+.app-shell .landing-option--join .room-join-button {
+  background: var(--action-warm);
+  color: #fff;
+}
+
+.app-shell .landing-option--join .room-join-button:hover:not(:disabled) {
+  background: var(--action-warm-hover);
 }
 
 .app-shell .room-name-input,
@@ -519,6 +689,32 @@ button {
   box-shadow: none;
 }
 
+.app-shell .room-code-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface-card-random);
+}
+
+.app-shell .room-host-controls,
+.app-shell .room-roster {
+  padding: 14px;
+  border-radius: 10px;
+}
+
+.app-shell .room-host-controls {
+  background: var(--surface-card-group);
+}
+
+.app-shell .room-roster {
+  background: var(--surface-card-roster);
+}
+
+.app-shell .join-requests {
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--surface-card-join);
+}
+
 .app-shell .room-event,
 .app-shell .home-notice,
 .app-shell .room-management-notice {
@@ -535,14 +731,14 @@ button {
 .app-shell .message-bubble {
   border: 0;
   border-radius: 10px;
-  background: #f4f4f5;
+  background: var(--surface-card-random);
   color: #18181b;
 }
 
 .app-shell .message-row--mine .message-bubble {
   border: 0;
   border-radius: 10px;
-  background: #18181b;
+  background: var(--action-blue);
   color: #fff;
 }
 
@@ -581,8 +777,12 @@ button {
 .app-shell .send-button {
   width: 38px;
   height: 38px;
-  background: var(--accent);
+  background: var(--action-blue);
   color: var(--on-accent);
+}
+
+.app-shell .send-button:hover:not(:disabled) {
+  background: var(--action-blue-hover);
 }
 
 .app-shell .age-gate-panel,
