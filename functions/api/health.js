@@ -40,6 +40,7 @@ export async function onRequest({ request, env }) {
         "SELECT room_id, session_id, status, created_at, decided_at, last_seen FROM room_join_requests LIMIT 0",
         "SELECT session_id, created_at FROM waiting_users LIMIT 0",
         "SELECT id, room_id, sender_id, body, created_at, kind, media_id FROM messages LIMIT 0",
+        "SELECT message_id, room_id, session_id, emoji, created_at FROM message_reactions LIMIT 0",
         "SELECT id, room_id, kind, mime_type, byte_size, duration_ms, created_at FROM message_media LIMIT 0",
         "SELECT session_id, created_at, last_seen FROM site_presence LIMIT 0",
         "SELECT id, room_id, event_type, actor_type, actor_session_id, subject_session_id, created_at FROM room_events LIMIT 0",

@@ -12,6 +12,7 @@ import {
   ImageIcon,
   LockIcon,
   MessageIcon,
+  MoreIcon,
   MicIcon,
   MoonIcon,
   SendIcon,
@@ -34,7 +35,7 @@ import { formatClock, formatCount, formatDuration, prepareImage, recorderMimeTyp
 import { useViewportHeight } from "./useViewportHeight.js";
 import { getGroupRoomId } from "./group-room.js";
 import HeroParticles from "./HeroParticles.jsx";
-import { applyTheme, getStoredTheme, storeTheme } from "./theme.jsx";
+import { useThemeMode } from "./theme.jsx";
 
 const PHASE_STORAGE_KEY = "chatrepos_phase";
 const SESSION_ID_STORAGE_KEY = "chatrepos_session_id";
@@ -143,6 +144,30 @@ function loadSession() {
 async function apiFetch(input, init = {}) {
   await loadSession();
   return fetch(input, { ...init, credentials: "same-origin" });
+}
+
+const MESSAGE_REACTION_OPTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
+const HIDDEN_MESSAGES_EMPTY = new Set();
+const HIDDEN_MESSAGES_KEY = (room) => `chatrepos_hidden_messages_${room}`;
+
+function loadHiddenMessages(room) {
+  try {
+    const raw = localStorage.getItem(HIDDEN_MESSAGES_KEY(room));
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function reactionsEqual(first, second) {
+  if (first.length !== second.length) return false;
+  return first.every(
+    (reaction, index) =>
+      String(reaction.messageId) === String(second[index].messageId) &&
+      reaction.sessionId === second[index].sessionId &&
+      reaction.emoji === second[index].emoji
+  );
 }
 
 function getStoredPhase() {
@@ -301,9 +326,13 @@ export default function App() {
   const [statusNote, setStatusNote] = useState("");
   const [sending, setSending] = useState(false);
   const [activity, setActivity] = useState(null);
-  const [theme, setTheme] = useState(getStoredTheme);
+  const { mode: themeMode, resolved: theme, cycleTheme } = useThemeMode();
   const [pendingImage, setPendingImage] = useState(null);
   const [stickerOpen, setStickerOpen] = useState(false);
+  const [messageMenuId, setMessageMenuId] = useState(null);
+  const [messageReactions, setMessageReactions] = useState([]);
+  const [, setHiddenVersion] = useState(0);
+  const hiddenMessagesRef = useRef(new Map());
   const [lightbox, setLightbox] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -327,18 +356,26 @@ export default function App() {
   const recordTimerRef = useRef(null);
   const recordStartedRef = useRef(0);
   const roomCueTimerRef = useRef(null);
+  const requeueChatRef = useRef(null);
+  const matchCooldownUntilRef = useRef(0);
 
   useEffect(() => () => window.clearTimeout(roomCueTimerRef.current), []);
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
-
-  function toggleTheme() {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    storeTheme(nextTheme);
-    setTheme(nextTheme);
-  }
+    if (!messageMenuId) return undefined;
+    const closeOnOutside = (event) => {
+      if (!event.target.closest?.(".message-tools")) setMessageMenuId(null);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setMessageMenuId(null);
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [messageMenuId]);
 
   function scrollToRoom(event, roomTarget) {
     if (
@@ -560,6 +597,7 @@ export default function App() {
     stopRecording(false);
     setPendingImage(null);
     setStickerOpen(false);
+    setMessageMenuId(null);
     storeChatState("searching");
     setStatusNote("");
     lastIdRef.current = 0;
@@ -569,6 +607,101 @@ export default function App() {
     setRoomId(null);
     setRoomInfo({ type: "random", name: "", code: "" });
     setPhase("searching");
+  }
+
+  // Queue straight back into matching after the other person ends or skips a
+  // random chat, so a skip never leaves either side stranded.
+  function requeueForNewChat() {
+    stopRecording(false);
+    setPendingImage(null);
+    setStickerOpen(false);
+    setLightbox(null);
+    setJoinRequests([]);
+    setRoomControlsOpen(false);
+    setComposerFocused(false);
+    setMessageMenuId(null);
+    setStatusNote("");
+    lastIdRef.current = 0;
+    lastRoomEventIdRef.current = 0;
+    setMessages([]);
+    setRoomEvents([]);
+    setRoomId(null);
+    setRoomInfo({ type: "random", name: "", code: "" });
+    storeChatState("searching");
+    setPhase("searching");
+  }
+
+  // Polling effects call this through a ref so they keep a stable dependency list.
+  requeueChatRef.current = requeueForNewChat;
+
+  function getHiddenMessages(room) {
+    if (!room) return HIDDEN_MESSAGES_EMPTY;
+    if (!hiddenMessagesRef.current.has(room)) {
+      hiddenMessagesRef.current.set(room, loadHiddenMessages(room));
+    }
+    return hiddenMessagesRef.current.get(room);
+  }
+
+  async function reactToMessage(messageId, emoji) {
+    if (!roomId) return;
+    setMessageMenuId(null);
+    setMessageReactions((current) => {
+      const mine = current.find(
+        (reaction) =>
+          String(reaction.messageId) === String(messageId) && reaction.sessionId === sessionId
+      );
+      const rest = current.filter(
+        (reaction) =>
+          !(String(reaction.messageId) === String(messageId) && reaction.sessionId === sessionId)
+      );
+      return mine?.emoji === emoji ? rest : [...rest, { messageId, sessionId, emoji }];
+    });
+
+    try {
+      await apiFetch("/api/message-action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roomId, messageId, action: "react", emoji }),
+      });
+    } catch (error) {
+      console.error("Reaction failed.", error);
+      setStatusNote("Could not send that reaction.");
+    }
+  }
+
+  async function unsendMessage(messageId) {
+    if (!roomId) return;
+    setMessageMenuId(null);
+    try {
+      const res = await apiFetch("/api/message-action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roomId, messageId, action: "unsend" }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Unsend failed.");
+      setMessages((current) =>
+        current.filter((message) => String(message.id) !== String(messageId))
+      );
+      setMessageReactions((current) =>
+        current.filter((reaction) => String(reaction.messageId) !== String(messageId))
+      );
+    } catch (error) {
+      console.error("Unsend failed.", error);
+      setStatusNote("Could not unsend that message.");
+    }
+  }
+
+  function deleteMessageForMe(messageId) {
+    if (!roomId) return;
+    setMessageMenuId(null);
+    const hidden = getHiddenMessages(roomId);
+    hidden.add(messageId);
+    try {
+      localStorage.setItem(HIDDEN_MESSAGES_KEY(roomId), JSON.stringify([...hidden]));
+    } catch {
+      // Hidden messages stay hidden for this page view only.
+    }
+    setHiddenVersion((version) => version + 1);
   }
 
   async function skipConversation() {
@@ -592,6 +725,9 @@ export default function App() {
       }).catch((error) => console.error("Leaving room failed.", error));
     }
 
+    // Give the other person a moment to pick up someone else before we rejoin
+    // the queue, instead of instantly pairing with them again.
+    matchCooldownUntilRef.current = Date.now() + 2500;
     joinRandomRoom();
   }
 
@@ -609,6 +745,7 @@ export default function App() {
     setJoinRequests([]);
     setRoomControlsOpen(false);
     setComposerFocused(false);
+    setMessageMenuId(null);
     setPhase(nextPhase);
     setStatusNote(note);
 
@@ -640,7 +777,7 @@ export default function App() {
     let polling = false;
 
     const pollMatch = async () => {
-      if (polling) return;
+      if (polling || Date.now() < matchCooldownUntilRef.current) return;
       polling = true;
       try {
         const res = await apiFetch("/api/match", {
@@ -699,6 +836,10 @@ export default function App() {
           );
           if (!cancelled) {
             setEndedRoomType(roomInfo.type);
+            if (roomInfo.type === "random") {
+              requeueChatRef.current?.();
+              return;
+            }
             stopRecording(false);
             setPendingImage(null);
             setStickerOpen(false);
@@ -777,6 +918,13 @@ export default function App() {
           }
         }
 
+        if (Array.isArray(data.reactions)) {
+          const nextReactions = data.reactions;
+          setMessageReactions((current) =>
+            reactionsEqual(current, nextReactions) ? current : nextReactions
+          );
+        }
+
         if (Array.isArray(data.messages) && data.messages.length > 0) {
           const newMessages = data.messages.filter((message) => message.id > lastIdRef.current);
           if (newMessages.length > 0) {
@@ -816,6 +964,14 @@ export default function App() {
           setPendingImage(null);
           setStickerOpen(false);
           setLightbox(null);
+
+          // A random chat that the other person ended or skipped should put us
+          // straight back in the queue instead of ending our session.
+          if (roomInfo.type === "random" && data.closedBy === "other") {
+            requeueChatRef.current?.();
+            return;
+          }
+
           storeChatState("left");
           setRoomId(null);
           setRoomInfo({ type: "random", name: "", code: "" });
@@ -1379,13 +1535,16 @@ export default function App() {
   }
 
   const composing = composerFocused && phase === "chatting";
+  const hiddenMessages = getHiddenMessages(roomId);
   const chatEntries = [
-    ...messages.map((message) => ({
-      type: "message",
-      key: `message-${message.id}`,
-      createdAt: Number(message.created_at) || 0,
-      message,
-    })),
+    ...messages
+      .filter((message) => !hiddenMessages.has(message.id))
+      .map((message) => ({
+        type: "message",
+        key: `message-${message.id}`,
+        createdAt: Number(message.created_at) || 0,
+        message,
+      })),
     ...roomEvents.map((event) => ({
       type: "event",
       key: `event-${event.id}`,
@@ -1405,9 +1564,13 @@ export default function App() {
           <button
             type="button"
             className="theme-toggle"
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            title={theme === "dark" ? "Light mode" : "Dark mode"}
-            onClick={toggleTheme}
+            aria-label={`Theme: ${themeMode}. Use ${
+              themeMode === "light" ? "dark" : themeMode === "dark" ? "system" : "light"
+            } mode`}
+            title={`Theme: ${
+              themeMode === "light" ? "Light" : themeMode === "dark" ? "Dark" : "System"
+            }`}
+            onClick={cycleTheme}
           >
             {theme === "dark" ? <SunIcon size={17} /> : <MoonIcon size={17} />}
           </button>
@@ -1983,6 +2146,14 @@ export default function App() {
                   const isImage = kind === "image" && message.media;
                   const isVoice = kind === "voice" && message.media;
                   const isSticker = kind === "sticker";
+                  const groupedReactions = MESSAGE_REACTION_OPTIONS.map((emoji) => ({
+                    emoji,
+                    users: messageReactions.filter(
+                      (reaction) =>
+                        String(reaction.messageId) === String(message.id) &&
+                        reaction.emoji === emoji
+                    ),
+                  })).filter((entry) => entry.users.length > 0);
                   return (
                     <div
                       className={`message-row${mine ? " message-row--mine" : ""}${isSticker ? " message-row--sticker" : ""}`}
@@ -1998,26 +2169,100 @@ export default function App() {
                         </span>
                         <time>{message.pending ? "Sending…" : formatClock(message.created_at)}</time>
                       </span>
-                      {isSticker ? (
-                        <StickerMessage emoji={message.body} />
-                      ) : (
-                        <div
-                          className={`message-bubble${isImage ? " message-bubble--image" : ""}${isVoice ? " message-bubble--voice" : ""}`}
-                        >
-                          {isImage && (
-                            <ImageMessage
-                              media={message.media}
-                              caption={message.body}
-                              onOpen={setLightbox}
-                            />
-                          )}
-                          {isVoice && <VoiceMessage media={message.media} />}
-                          {!isImage && !isVoice && (
-                            <span className="message-text">{message.body}</span>
-                          )}
-                          {isImage && message.body && (
-                            <span className="message-caption">{message.body}</span>
-                          )}
+                      <div className="message-body">
+                        {isSticker ? (
+                          <StickerMessage emoji={message.body} />
+                        ) : (
+                          <div
+                            className={`message-bubble${isImage ? " message-bubble--image" : ""}${isVoice ? " message-bubble--voice" : ""}`}
+                          >
+                            {isImage && (
+                              <ImageMessage
+                                media={message.media}
+                                caption={message.body}
+                                onOpen={setLightbox}
+                              />
+                            )}
+                            {isVoice && <VoiceMessage media={message.media} />}
+                            {!isImage && !isVoice && (
+                              <span className="message-text">{message.body}</span>
+                            )}
+                            {isImage && message.body && (
+                              <span className="message-caption">{message.body}</span>
+                            )}
+                          </div>
+                        )}
+                        {!message.pending && (
+                          <div className="message-tools">
+                            <button
+                              type="button"
+                              className="message-menu-button"
+                              aria-label="Message options"
+                              aria-haspopup="menu"
+                              aria-expanded={messageMenuId === message.id}
+                              onClick={() =>
+                                setMessageMenuId((current) =>
+                                  current === message.id ? null : message.id
+                                )
+                              }
+                            >
+                              <MoreIcon size={16} />
+                            </button>
+                            {messageMenuId === message.id && (
+                              <div className="message-menu" role="menu">
+                                <div className="message-menu-reactions">
+                                  {MESSAGE_REACTION_OPTIONS.map((emoji) => (
+                                    <button
+                                      key={emoji}
+                                      type="button"
+                                      className="message-menu-emoji"
+                                      aria-label={`React with ${emoji}`}
+                                      onClick={() => reactToMessage(message.id, emoji)}
+                                    >
+                                      {emoji}
+                                    </button>
+                                  ))}
+                                </div>
+                                {mine && (
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="message-menu-item"
+                                    onClick={() => unsendMessage(message.id)}
+                                  >
+                                    Unsend
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="message-menu-item"
+                                  onClick={() => deleteMessageForMe(message.id)}
+                                >
+                                  Delete for me
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      {groupedReactions.length > 0 && (
+                        <div className="message-reactions">
+                          {groupedReactions.map(({ emoji, users }) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              className={`message-reaction${
+                                users.some((user) => user.sessionId === sessionId)
+                                  ? " is-mine"
+                                  : ""
+                              }`}
+                              aria-label={`${emoji} reaction, ${users.length}`}
+                              onClick={() => reactToMessage(message.id, emoji)}
+                            >
+                              {emoji} {users.length}
+                            </button>
+                          ))}
                         </div>
                       )}
                     </div>

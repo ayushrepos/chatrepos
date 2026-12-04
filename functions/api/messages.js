@@ -179,6 +179,17 @@ export async function onRequest({ request: req, env }) {
     const isHost =
       snapshot.room_type === "group" && snapshot.host_session_id === sessionId;
 
+    const reactionsRes = await db.execute({
+      sql: `SELECT message_id, session_id, emoji FROM message_reactions
+            WHERE room_id = ?`,
+      args: [roomId],
+    });
+    const reactions = reactionsRes.rows.map((reaction) => ({
+      messageId: reaction.message_id,
+      sessionId: reaction.session_id,
+      emoji: reaction.emoji,
+    }));
+
     let joinRequests = [];
     let participants = [];
     let roomEvents = [];
@@ -269,6 +280,7 @@ export async function onRequest({ request: req, env }) {
       roomEvents,
       joinRequests,
       participants,
+      reactions,
       messages: msgsRes.rows
         .filter((message) => message.id !== null)
         .map((message) => ({

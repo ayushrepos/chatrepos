@@ -172,6 +172,16 @@ export async function onRequest({ request: req, env }) {
         args: [roomId, roomId, sessionId],
       });
       statements.push({
+        sql: `DELETE FROM message_reactions
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND room_type = 'group'
+                    AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      });
+      statements.push({
         sql: `DELETE FROM rooms
               WHERE id = ? AND status = 'closed' AND closed_by = ?`,
         args: [roomId, sessionId],
@@ -235,6 +245,16 @@ export async function onRequest({ request: req, env }) {
                 AND EXISTS (
                   SELECT 1 FROM rooms
                   WHERE id = ? AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      });
+      statements.push({
+        sql: `DELETE FROM message_reactions
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? 
+                    AND status = 'closed' AND closed_by = ?
                 )`,
         args: [roomId, roomId, sessionId],
       });
