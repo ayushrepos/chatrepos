@@ -214,14 +214,15 @@ button {
 }
 
 .app-shell .landing-intro {
+  position: relative;
   display: grid;
-  min-height: clamp(400px, calc(100vh - 200px), 540px);
-  align-items: start;
-  gap: clamp(28px, 4vw, 60px);
-  padding-top: clamp(12px, 2vh, 24px);
-  grid-template-areas: "copy story";
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-  grid-template-rows: minmax(0, 1fr);
+  min-height: clamp(480px, calc(100svh - 180px), 620px);
+  align-items: center;
+  justify-items: center;
+  padding: 24px 12px;
+  overflow: hidden;
+  isolation: isolate;
+  grid-template-columns: minmax(0, 1fr);
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -229,146 +230,129 @@ button {
 }
 
 .app-shell .landing-intro-copy {
-  grid-area: copy;
-  max-width: none;
+  position: relative;
+  z-index: 1;
+  max-width: 900px;
   width: 100%;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  text-align: center;
 }
 
 .app-shell .landing-eyebrow {
-  color: var(--text-tertiary);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-bottom: 30px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 550;
+  letter-spacing: -0.025em;
+  text-transform: none;
+}
+
+.app-shell .hero-brand-mark {
+  width: 14px;
+  height: 18px;
+  clip-path: polygon(52% 0, 100% 100%, 70% 80%, 50% 40%, 30% 80%, 0 100%);
+  background: linear-gradient(145deg, #4285f4 8%, #34a853 45%, #fbbc04 68%, #ea4335 92%);
 }
 
 .app-shell .landing-intro h1 {
-  max-width: 14ch;
+  max-width: 18ch;
+  margin-inline: auto;
   color: var(--text);
-  font-size: clamp(48px, 6.6vw, 88px);
-  font-weight: 650;
-  letter-spacing: -0.065em;
-  line-height: 0.98;
+  font-size: clamp(52px, 7.2vw, 96px);
+  font-weight: 420;
+  letter-spacing: -0.075em;
+  line-height: 1.02;
+  text-wrap: balance;
 }
 
 .app-shell .hero-gradient-text {
-  background: linear-gradient(105deg, var(--action-blue), var(--action-green) 56%, var(--action-warm));
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  color: var(--text);
 }
 
 .app-shell .landing-description {
-  max-width: 68ch;
-  margin-top: 14px;
+  max-width: 46ch;
+  margin: 22px auto 0;
   color: var(--text-secondary);
-  font-size: clamp(15px, 1.3vw, 17px);
-  line-height: 1.5;
+  font-size: clamp(15px, 1.35vw, 18px);
+  line-height: 1.6;
 }
 
 .app-shell .landing-hero-art {
-  display: none;
+  position: absolute;
+  top: 50%;
+  left: -300px;
+  z-index: 0;
+  display: block;
+  width: min(72vw, 760px);
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+  background: repeating-conic-gradient(
+    from 2deg at 48% 50%,
+    transparent 0deg 4.2deg,
+    rgba(89, 108, 236, 0.72) 4.3deg 4.55deg,
+    transparent 4.65deg 8.4deg,
+    rgba(219, 84, 139, 0.72) 8.5deg 8.75deg,
+    transparent 8.85deg 12.6deg,
+    rgba(241, 150, 73, 0.68) 12.7deg 12.95deg,
+    transparent 13.05deg 16deg
+  );
+  -webkit-mask-image:
+    radial-gradient(circle at 48% 50%, transparent 0 24%, #000 32% 64%, transparent 80%),
+    repeating-radial-gradient(circle at 48% 50%, #000 0 3px, transparent 5px 31px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle at 48% 50%, transparent 0 24%, #000 32% 64%, transparent 80%),
+    repeating-radial-gradient(circle at 48% 50%, #000 0 3px, transparent 5px 31px);
+  mask-composite: intersect;
+  pointer-events: none;
 }
 
-.app-shell .hero-side-story {
-  grid-area: story;
-  display: flex;
-  min-height: clamp(300px, 38vh, 380px);
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-  padding: clamp(22px, 2.4vw, 30px);
-  border: 0;
-  border-radius: 12px;
-  background: var(--surface-card-neutral);
-}
-
-.app-shell .hero-side-kicker {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--text-tertiary);
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: 0.12em;
-}
-
-.app-shell .hero-side-heading {
-  color: var(--text);
-  font-size: clamp(30px, 3.8vw, 48px);
-  font-weight: 650;
-  letter-spacing: -0.055em;
-  line-height: 1.05;
-}
-
-.app-shell .hero-side-heading span {
-  color: var(--action-blue);
-}
-
-.app-shell .hero-side-description {
-  max-width: 34ch;
-  color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.5;
+.app-shell .landing-hero-art::before {
+  content: none;
 }
 
 .app-shell .hero-stats {
-  max-width: none;
-  gap: 6px;
-  margin-top: 14px;
-  align-self: start;
+  max-width: 560px;
+  gap: 0;
+  margin: 34px auto 0;
+  align-self: auto;
 }
 
 .app-shell .hero-stats > div,
 .app-shell .hero-stats > div:not(:first-child) {
   min-height: 0;
-  padding: 8px 10px;
+  align-items: center;
+  padding: 0 10px;
   border: 0;
-  border-radius: 8px;
-  background: var(--surface-card-neutral);
+  border-right: 1px solid #e8e8ec;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+}
+
+.app-shell .hero-stats > div:last-child {
+  border-right: 0;
 }
 
 .app-shell .hero-stats strong {
   color: var(--text);
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 550;
 }
 
 .app-shell .hero-stats span {
   color: var(--text-tertiary);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-}
-
-.app-shell .hero-stats > div:nth-child(1) strong {
-  color: var(--online);
-}
-
-.app-shell .hero-stats > div:nth-child(2) strong {
-  color: var(--action-blue);
-}
-
-.app-shell .hero-stats > div:nth-child(3) strong {
-  color: var(--warning);
-}
-
-.app-shell .hero-stats > div:nth-child(4) strong {
-  color: var(--action-green);
-}
-
-.app-shell .hero-highlight-dot {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-}
-
-.app-shell .hero-highlight-dot--green {
-  background: var(--online);
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }
 
 .app-shell .hero-actions {
@@ -376,41 +360,48 @@ button {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 18px;
+  justify-content: center;
+  margin-top: 28px;
 }
 
 .app-shell .hero-action {
   display: inline-flex;
-  min-height: 42px;
+  min-height: 48px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 0 15px;
+  padding: 0 22px;
   border: 0;
-  border-radius: 7px;
-  font-size: 13px;
+  border-radius: 999px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .app-shell .hero-action--primary {
-  background: var(--action-blue);
+  background: #17171a;
   color: #fff;
 }
 
 .app-shell .hero-action--primary:hover:not(:disabled) {
-  background: var(--action-blue-hover);
+  background: #35353a;
+  transform: translateY(-1px);
 }
 
 .app-shell .hero-action--join {
-  background: var(--surface-card-random);
-  color: var(--action-blue);
+  background: #f3f3f5;
+  color: #202024;
 }
 
 .app-shell .hero-action--join:hover {
-  background: #e8eef6;
+  background: #e9e9ed;
+}
+
+.app-shell .hero-action:focus-visible {
+  outline: 2px solid #5b5b63;
+  outline-offset: 3px;
 }
 
 .app-shell .header-action--danger,
@@ -537,6 +528,15 @@ button {
 .app-shell .hero-action--primary:hover:not(:disabled),
 .app-shell .send-button:hover:not(:disabled) {
   background: var(--action-blue-hover);
+}
+
+.app-shell .hero-actions .hero-action--primary {
+  background: #17171a;
+  color: #fff;
+}
+
+.app-shell .hero-actions .hero-action--primary:hover:not(:disabled) {
+  background: #35353a;
 }
 
 .app-shell .landing-option--group .room-create-button,
@@ -924,17 +924,7 @@ button {
 
 @media (max-width: 1000px) {
   .app-shell .landing-intro {
-    min-height: 0;
-    padding-top: 0;
-    grid-template-areas:
-      "copy"
-      "story";
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-  }
-
-  .app-shell .hero-side-story {
-    min-height: 360px;
+    min-height: clamp(460px, calc(100svh - 180px), 580px);
   }
 }
 
@@ -966,14 +956,24 @@ button {
     font-size: clamp(44px, 12vw, 64px);
   }
 
-  .app-shell .hero-side-story {
-    min-height: 0;
-    gap: 24px;
-    padding: 24px;
+  .app-shell .landing-hero-art {
+    left: -380px;
+    width: 680px;
+    opacity: 0.6;
   }
 
-  .app-shell .hero-side-heading {
-    font-size: clamp(34px, 10vw, 48px);
+  .app-shell .hero-stats {
+    max-width: 440px;
+    margin-top: 28px;
+  }
+
+  .app-shell .hero-stats > div,
+  .app-shell .hero-stats > div:not(:first-child) {
+    padding-inline: 5px;
+  }
+
+  .app-shell .hero-stats strong {
+    font-size: 18px;
   }
 
   .app-shell .landing-options,

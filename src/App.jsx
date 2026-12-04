@@ -1384,13 +1384,17 @@ export default function App() {
               <div className="landing-page">
                 <section className="landing-intro">
                   <div className="landing-intro-copy">
-                    <p className="landing-eyebrow">ANONYMOUS CHAT · NO SIGN-UP</p>
+                    <p className="landing-eyebrow">
+                      <span className="hero-brand-mark" aria-hidden="true" />
+                      ChatRepos
+                    </p>
                     <h1>
-                      Talk to <span className="hero-gradient-text">someone new.</span>
+                      Say hello to
+                      <br />
+                      <span>someone new.</span>
                     </h1>
                     <p className="landing-description">
-                      Start a one-to-one chat or create a private room. Share photos, voice notes,
-                      and stickers — no account needed.
+                      Meet someone new or bring your friends together in a private room.
                     </p>
                     <div className="hero-actions" aria-label="Start or join a conversation">
                       <Button
@@ -1424,41 +1428,7 @@ export default function App() {
                       </div>
                     </div>
                   </div>
-                  <aside className="hero-side-story" aria-label="Make room for conversation">
-                    <p className="hero-side-kicker">
-                      <span className="hero-highlight-dot hero-highlight-dot--green" />
-                      CONVERSATIONS, YOUR WAY
-                    </p>
-                    <h2 className="hero-side-heading">
-                      Say hello.
-                      <br />
-                      <span>See where it goes.</span>
-                    </h2>
-                    <p className="hero-side-description">
-                      Meet one-to-one. Bring friends along.
-                    </p>
-                  </aside>
-                  <div className="landing-hero-art" aria-hidden="true">
-                    <span className="hero-orb hero-orb--one" />
-                    <span className="hero-orb hero-orb--two" />
-                    <span className="hero-spark hero-spark--one">✦</span>
-                    <span className="hero-spark hero-spark--two">✦</span>
-                    <div className="hero-bubble hero-bubble--one">Hey! How’s your day going?</div>
-                    <div className="hero-bubble hero-bubble--two">I just joined the conversation.</div>
-                    <div className="hero-bubble hero-bubble--three">Talk to you soon.</div>
-                    <div className="hero-typing">
-                      <span />
-                      <span />
-                      <span />
-                      someone is typing
-                    </div>
-                    <div className="hero-media-card">
-                      <span className="hero-wave" />
-                      <span>Voice note · 0:08</span>
-                    </div>
-                    <div className="hero-sticker">🎉</div>
-                    <div className="hero-sticker hero-sticker--two">💙</div>
-                  </div>
+                  <div className="landing-hero-art" aria-hidden="true" />
                 </section>
                 <div className="hero-marquee" aria-hidden="true">
                   <div className="hero-marquee-track">
