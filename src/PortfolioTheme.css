@@ -390,11 +390,13 @@ button {
   transform: translateY(-1px);
 }
 
+.app-shell .hero-action--create,
 .app-shell .hero-action--join {
   background: #f3f3f5;
   color: #202024;
 }
 
+.app-shell .hero-action--create:hover,
 .app-shell .hero-action--join:hover {
   background: #e9e9ed;
 }

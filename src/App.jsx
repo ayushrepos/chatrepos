@@ -1396,7 +1396,7 @@ export default function App() {
                     <p className="landing-description">
                       Meet someone new or bring your friends together in a private room.
                     </p>
-                    <div className="hero-actions" aria-label="Start or join a conversation">
+                    <div className="hero-actions" aria-label="Start, create, or join a conversation">
                       <Button
                         variant="primary"
                         className="hero-action hero-action--primary"
@@ -1405,6 +1405,9 @@ export default function App() {
                         Start chatting
                         <ArrowRightIcon size={16} />
                       </Button>
+                      <a className="hero-action hero-action--create" href="#create-room">
+                        Create a room
+                      </a>
                       <a className="hero-action hero-action--join" href="#join-room">
                         Join a room
                       </a>
