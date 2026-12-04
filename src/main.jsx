@@ -9,9 +9,9 @@ import './PortfolioTheme.css'
 
 const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin'
 
-// The admin dashboard keeps its original light styling; the chat app follows
-// the visitor's saved theme preference.
-applyTheme(isAdminRoute ? 'light' : getStoredTheme())
+// Both the chat app and the admin dashboard follow the saved preference,
+// which defaults to the operating system theme.
+applyTheme(getStoredTheme())
 
 const app = isAdminRoute ? <AdminApp /> : <App />
 

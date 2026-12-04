@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import "./AdminApp.css";
 import AdminStats from "./AdminStats.jsx";
+import { MoonIcon, SunIcon } from "./icons.jsx";
+import { useThemeMode } from "./theme.jsx";
 import { useViewportHeight } from "./useViewportHeight.js";
 
 function formatTime(value) {
@@ -11,6 +13,7 @@ function formatTime(value) {
 
 export default function AdminApp() {
   useViewportHeight();
+  const { mode: themeMode, resolved: theme, cycleTheme } = useThemeMode();
   const [authenticated, setAuthenticated] = useState(null);
   const [password, setPassword] = useState("");
   const [roomName, setRoomName] = useState("");
@@ -317,11 +320,26 @@ export default function AdminApp() {
           <img className="brand-mark" src="/favicon.svg?v=asterisk" alt="" />
           <span className="brand-name">ChatRepos</span>
         </a>
-        {authenticated && (
-          <button className="admin-logout" type="button" onClick={handleLogout} disabled={busy}>
-            Sign out
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            aria-label={`Theme: ${themeMode}. Use ${
+              themeMode === "light" ? "dark" : themeMode === "dark" ? "system" : "light"
+            } mode`}
+            title={`Theme: ${
+              themeMode === "light" ? "Light" : themeMode === "dark" ? "Dark" : "System"
+            }`}
+            onClick={cycleTheme}
+          >
+            {theme === "dark" ? <SunIcon size={17} /> : <MoonIcon size={17} />}
           </button>
-        )}
+          {authenticated && (
+            <button className="admin-logout" type="button" onClick={handleLogout} disabled={busy}>
+              Sign out
+            </button>
+          )}
+        </div>
       </header>
 
       {authenticated === null ? (
