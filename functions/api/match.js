@@ -1,4 +1,5 @@
 import { getDb } from "../_shared/_db.js";
+import { HEARTBEAT_TIMEOUT_MS } from "../_shared/_presence.js";
 import { readSession } from "../_shared/_session.js";
 import {
   json,
@@ -36,7 +37,7 @@ export async function onRequest({ request: req, env }) {
 
   await db.execute({
     sql: "DELETE FROM waiting_users WHERE created_at < ?",
-    args: [now - 120_000],
+    args: [now - HEARTBEAT_TIMEOUT_MS],
   });
 
   const existing = await db.execute({

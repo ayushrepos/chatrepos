@@ -65,7 +65,7 @@ export async function onRequest({ request: req, env }) {
     if (Number(room.locked) === 1) {
       return json(
         {
-          error: "This room is locked.",
+          error: "This room is locked. Ask the host to unlock it.",
           code: "room_locked",
         },
         { status: 409 }
@@ -175,7 +175,7 @@ export async function onRequest({ request: req, env }) {
     if (Number(room.locked) === 1) {
       return json(
         {
-          error: "This room is locked.",
+          error: "This room is locked. Ask the host to unlock it.",
           code: "room_locked",
         },
         { status: 409 }
@@ -183,17 +183,18 @@ export async function onRequest({ request: req, env }) {
     }
     const now = Date.now();
     const requestResult = await db.execute({
-      sql: `INSERT INTO room_join_requests (room_id, session_id, status, created_at)
-            SELECT ?, ?, 'pending', ?
+      sql: `INSERT INTO room_join_requests
+              (room_id, session_id, status, created_at, last_seen)
+            SELECT ?, ?, 'pending', ?, ?
             WHERE EXISTS (
               SELECT 1 FROM rooms
               WHERE id = ? AND status = 'active' AND locked = 0
             )
             ON CONFLICT(room_id, session_id)
             DO UPDATE SET status = 'pending', created_at = excluded.created_at,
-                          decided_at = NULL
+                          last_seen = excluded.last_seen, decided_at = NULL
             RETURNING session_id`,
-      args: [room.id, sessionId, now, room.id],
+      args: [room.id, sessionId, now, now, room.id],
     });
     if (requestResult.rows.length === 0) {
       const currentRoom = await db.execute({
@@ -206,7 +207,7 @@ export async function onRequest({ request: req, env }) {
       ) {
         return json(
           {
-            error: "This room is locked.",
+            error: "This room is locked. Ask the host to unlock it.",
             code: "room_locked",
           },
           { status: 409 }

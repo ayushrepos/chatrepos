@@ -1,5 +1,6 @@
 import { getDb } from "../_shared/_db.js";
 import { hasAdminSession } from "../_shared/_admin.js";
+import { HEARTBEAT_TIMEOUT_MS, cleanupInactiveData } from "../_shared/_presence.js";
 import { createRoomCode } from "../_shared/_rooms.js";
 import {
   json,
@@ -23,6 +24,7 @@ export async function onRequest({ request: req, env }) {
 
   if (req.method === "GET") {
     const now = Date.now();
+    await cleanupInactiveData(db, now);
     const result = await db.execute({
       sql: `SELECT r.id, r.room_type, r.name, r.code, r.created_at, r.locked,
                    r.user_a, r.user_b, m.session_id, m.joined_at, m.last_seen
@@ -53,7 +55,7 @@ export async function onRequest({ request: req, env }) {
           id: String(row.session_id).slice(0, 8),
           joinedAt: row.joined_at,
           lastSeen: row.last_seen,
-          online: Number(row.last_seen) >= now - 45_000,
+          online: Number(row.last_seen) >= now - HEARTBEAT_TIMEOUT_MS,
         });
       }
     }
@@ -84,7 +86,7 @@ export async function onRequest({ request: req, env }) {
     const waitingUsers = waitingResult.rows.map((row) => ({
       id: String(row.session_id).slice(0, 8),
       createdAt: row.created_at,
-      online: Number(row.created_at) >= now - 45_000,
+      online: Number(row.created_at) >= now - HEARTBEAT_TIMEOUT_MS,
     }));
 
     return json({ rooms: Array.from(roomsById.values()), waitingUsers });

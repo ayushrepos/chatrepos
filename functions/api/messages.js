@@ -1,5 +1,8 @@
 import { getDb } from "../_shared/_db.js";
-import { finalizeInactiveMembers } from "../_shared/_presence.js";
+import {
+  HEARTBEAT_TIMEOUT_MS,
+  finalizeInactiveMembers,
+} from "../_shared/_presence.js";
 import { readSession } from "../_shared/_session.js";
 import {
   json,
@@ -11,7 +14,7 @@ import {
   tooManyRequests,
 } from "../_shared/_security.js";
 
-const LAST_SEEN_WRITE_INTERVAL_MS = 15_000;
+const LAST_SEEN_WRITE_INTERVAL_MS = 4_000;
 const MESSAGE_PAGE_SIZE = 500;
 
 export async function onRequest({ request: req, env }) {
@@ -161,9 +164,12 @@ export async function onRequest({ request: req, env }) {
                    r.host_session_id, r.locked,
                    (SELECT COUNT(*) FROM room_members
                     WHERE room_id = r.id AND left_at IS NULL) AS participant_count,
-                   m.id, m.sender_id, m.body, m.created_at
+                   m.id, m.sender_id, m.body, m.created_at, m.kind AS message_kind,
+                   m.media_id, mm.mime_type AS media_mime, mm.byte_size AS media_bytes,
+                   mm.duration_ms AS media_duration
             FROM rooms r
             LEFT JOIN messages m ON m.room_id = r.id AND m.id > ?
+            LEFT JOIN message_media mm ON mm.id = m.media_id
             WHERE r.id = ?
             ORDER BY m.id ASC
             LIMIT ?`,
@@ -195,22 +201,40 @@ export async function onRequest({ request: req, env }) {
         createdAt: event.created_at,
       }));
     }
-    if (
-      isHost &&
-      snapshot.room_status === "active" &&
-      url.searchParams.get("includeRequests") === "1"
-    ) {
-      const requestResult = await db.execute({
-        sql: `SELECT session_id, created_at FROM room_join_requests
-              WHERE room_id = ? AND status = 'pending'
-              ORDER BY created_at ASC
-              LIMIT 50`,
-        args: [roomId],
-      });
-      joinRequests = requestResult.rows.map((request) => ({
-        sessionId: request.session_id,
-        createdAt: request.created_at,
-      }));
+    if (isHost && snapshot.room_status === "active") {
+      if (url.searchParams.get("includeRequests") === "1") {
+        const requestResult = await db.execute({
+          sql: `SELECT session_id, created_at, last_seen FROM room_join_requests
+                WHERE room_id = ? AND status = 'pending'
+                ORDER BY created_at ASC
+                LIMIT 50`,
+          args: [roomId],
+        });
+        const requestNow = Date.now();
+        const staleRequestIds = requestResult.rows
+          .filter(
+            (request) =>
+              Number(request.last_seen || request.created_at) <=
+              requestNow - HEARTBEAT_TIMEOUT_MS
+          )
+          .map((request) => request.session_id);
+        if (staleRequestIds.length > 0) {
+          await db.execute({
+            sql: `UPDATE room_join_requests
+                  SET status = 'cancelled', decided_at = ?
+                  WHERE room_id = ? AND status = 'pending'
+                    AND session_id IN (${staleRequestIds.map(() => "?").join(", ")})`,
+            args: [requestNow, roomId, ...staleRequestIds],
+          });
+        }
+        const staleSet = new Set(staleRequestIds);
+        joinRequests = requestResult.rows
+          .filter((request) => !staleSet.has(request.session_id))
+          .map((request) => ({
+            sessionId: request.session_id,
+            createdAt: request.created_at,
+          }));
+      }
 
       const participantResult = await db.execute({
         sql: `SELECT session_id, joined_at, last_seen FROM room_members
@@ -223,7 +247,7 @@ export async function onRequest({ request: req, env }) {
         sessionId: participant.session_id,
         id: String(participant.session_id).slice(0, 8),
         joinedAt: participant.joined_at,
-        online: Number(participant.last_seen) >= now - 45_000,
+        online: Number(participant.last_seen) >= now - HEARTBEAT_TIMEOUT_MS,
       }));
     }
 
@@ -247,7 +271,23 @@ export async function onRequest({ request: req, env }) {
       participants,
       messages: msgsRes.rows
         .filter((message) => message.id !== null)
-        .map(({ id, sender_id, body, created_at }) => ({ id, sender_id, body, created_at })),
+        .map((message) => ({
+          id: message.id,
+          sender_id: message.sender_id,
+          body: message.body,
+          created_at: message.created_at,
+          kind: message.message_kind || "text",
+          media: message.media_id
+            ? {
+                id: message.media_id,
+                mimeType: message.media_mime,
+                byteSize: Number(message.media_bytes) || 0,
+                durationMs: message.media_duration === null
+                  ? null
+                  : Number(message.media_duration) || 0,
+              }
+            : null,
+        })),
     });
   }
 
@@ -276,18 +316,41 @@ export async function onRequest({ request: req, env }) {
 
     const roomId = typeof payload.roomId === "string" ? payload.roomId : "";
     const cleanText = typeof payload.body === "string" ? payload.body.trim() : "";
+    const kind =
+      payload.kind === "sticker" || payload.kind === "image" || payload.kind === "voice"
+        ? payload.kind
+        : "text";
+    const mediaId = typeof payload.mediaId === "string" ? payload.mediaId : "";
+    const needsMedia = kind === "image" || kind === "voice";
+    const mediaIdPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-    if (
+    const invalidBody =
       !roomId ||
       roomId.length > 100 ||
-      !cleanText ||
-      cleanText.length > 1000
-    ) {
+      cleanText.length > 1000 ||
+      (kind === "text" && !cleanText) ||
+      (kind === "sticker" && (!cleanText || cleanText.length > 32)) ||
+      (needsMedia && !mediaIdPattern.test(mediaId));
+
+    if (invalidBody) {
       return json({ error: "Invalid message" }, { status: 400 });
     }
 
     // The sender is always the authenticated session, never client-supplied input.
     const now = Date.now();
+    const mediaGuard = needsMedia
+      ? `AND EXISTS (
+           SELECT 1 FROM message_media mm
+           WHERE mm.id = ? AND mm.room_id = r.id AND mm.sender_session_id = ?
+             AND mm.kind = ?
+             AND NOT EXISTS (
+               SELECT 1 FROM messages linked WHERE linked.media_id = mm.id
+             )
+         )`
+      : "";
+    const mediaArgs = needsMedia ? [mediaId, sessionId, kind] : [];
+
     const results = await db.batch(
       [
         {
@@ -300,8 +363,8 @@ export async function onRequest({ request: req, env }) {
           args: [now, roomId, sessionId, roomId],
         },
         {
-          sql: `INSERT INTO messages (room_id, sender_id, body, created_at)
-                SELECT ?, ?, ?, ?
+          sql: `INSERT INTO messages (room_id, sender_id, body, created_at, kind, media_id)
+                SELECT ?, ?, ?, ?, ?, ?
                 WHERE EXISTS (
                   SELECT 1 FROM rooms r
                   WHERE r.id = ? AND r.status = 'active'
@@ -315,9 +378,22 @@ export async function onRequest({ request: req, env }) {
                         )
                       )
                     )
+                    ${mediaGuard}
                 )
-                RETURNING id, sender_id, body, created_at`,
-          args: [roomId, sessionId, cleanText, now, roomId, sessionId, sessionId, sessionId],
+                RETURNING id, sender_id, body, created_at, kind, media_id`,
+          args: [
+            roomId,
+            sessionId,
+            cleanText,
+            now,
+            kind,
+            needsMedia ? mediaId : null,
+            roomId,
+            sessionId,
+            sessionId,
+            sessionId,
+            ...mediaArgs,
+          ],
         },
       ],
       "write"
@@ -325,7 +401,25 @@ export async function onRequest({ request: req, env }) {
 
     const inserted = results[1].rows[0];
     if (inserted) {
-      return json({ message: inserted }, { status: 201 });
+      let media = null;
+      if (inserted.media_id) {
+        const mediaResult = await db.execute({
+          sql: `SELECT mime_type, byte_size, duration_ms
+                FROM message_media WHERE id = ? LIMIT 1`,
+          args: [inserted.media_id],
+        });
+        const stored = mediaResult.rows[0];
+        if (stored) {
+          media = {
+            id: inserted.media_id,
+            mimeType: stored.mime_type,
+            byteSize: Number(stored.byte_size) || 0,
+            durationMs:
+              stored.duration_ms === null ? null : Number(stored.duration_ms) || 0,
+          };
+        }
+      }
+      return json({ message: { ...inserted, media } }, { status: 201 });
     }
 
     const roomRes = await db.execute({

@@ -79,6 +79,10 @@ export async function onRequest({ request: req, env }) {
           args: [roomId],
         },
         {
+          sql: "DELETE FROM message_media WHERE room_id = ?",
+          args: [roomId],
+        },
+        {
           sql: `DELETE FROM rooms
                 WHERE id = ? AND status = 'closed' AND closed_by = 'admin'`,
           args: [roomId],
@@ -126,6 +130,7 @@ export async function onRequest({ request: req, env }) {
             args: [now, roomId],
           },
           { sql: "DELETE FROM messages WHERE room_id = ?", args: [roomId] },
+          { sql: "DELETE FROM message_media WHERE room_id = ?", args: [roomId] },
           {
             sql: `DELETE FROM rooms
                   WHERE id = ? AND status = 'closed' AND closed_by = 'admin'`,

@@ -1,8 +1,36 @@
 import "./App.css";
 import { useEffect, useRef, useState } from "react";
-import { Button, Input } from "@heroui/react";
+import { Button, Input } from "./ui.jsx";
 import { AgeGate, LegalDocumentDialog } from "./LegalDialogs.jsx";
 import PopcornMark from "./PopcornMark.jsx";
+import ThemeToggle from "./theme.jsx";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  CopyIcon,
+  EyeIcon,
+  EyeOffIcon,
+  GlobeIcon,
+  ImageIcon,
+  LockIcon,
+  MessageIcon,
+  MicIcon,
+  SendIcon,
+  SparklesIcon,
+  StickerIcon,
+  StopIcon,
+  UnlockIcon,
+  UsersIcon,
+  XIcon,
+} from "./icons.jsx";
+import {
+  ImageMessage,
+  MediaLightbox,
+  StickerMessage,
+  StickerPicker,
+  VoiceMessage,
+} from "./MessageMedia.jsx";
+import { formatClock, formatCount, formatDuration, prepareImage, recorderMimeType } from "./media.js";
 import { useViewportHeight } from "./useViewportHeight.js";
 
 const PHASE_STORAGE_KEY = "chatrepos_phase";
@@ -12,6 +40,7 @@ const ROOM_STORAGE_KEY = "chatrepos_room_id";
 const ROOM_TYPE_STORAGE_KEY = "chatrepos_room_type";
 const ROOM_NAME_STORAGE_KEY = "chatrepos_room_name";
 const ROOM_CODE_STORAGE_KEY = "chatrepos_room_code";
+const PRESENCE_CHECK_INTERVAL_MS = 4_000;
 
 function normalizeRoomCode(value) {
   return value.replace(/\D/g, "").slice(0, 8);
@@ -256,6 +285,13 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [statusNote, setStatusNote] = useState("");
   const [sending, setSending] = useState(false);
+  const [activity, setActivity] = useState(null);
+  const [pendingImage, setPendingImage] = useState(null);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  const [lightbox, setLightbox] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [recordSeconds, setRecordSeconds] = useState(0);
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [joiningRoom, setJoiningRoom] = useState(false);
   const [roomNameInput, setRoomNameInput] = useState("");
@@ -266,6 +302,13 @@ export default function App() {
   const lastJoinRequestCheckRef = useRef(0);
   const sendingRef = useRef(false);
   const bottomRef = useRef(null);
+  const imageInputRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const mediaStreamRef = useRef(null);
+  const mediaChunksRef = useRef([]);
+  const recordingCancelledRef = useRef(false);
+  const recordTimerRef = useRef(null);
+  const recordStartedRef = useRef(0);
 
   useEffect(() => {
     if (phase !== "chatting" || !composerFocused) return undefined;
@@ -335,6 +378,52 @@ export default function App() {
   }, [phase, roomId, roomInfo]);
 
   useEffect(() => {
+    let cancelled = false;
+    let timer = null;
+
+    const sendBeat = async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const res = await apiFetch("/api/activity", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled) setActivity(data);
+      } catch {
+        // Presence is decorative; chat keeps working when the heartbeat fails.
+      }
+    };
+
+    sendBeat();
+    timer = window.setInterval(sendBeat, 15_000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") sendBeat();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pendingImage?.previewUrl) return undefined;
+    const previewUrl = pendingImage.previewUrl;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [pendingImage]);
+
+  useEffect(() => {
+    return () => {
+      if (recordTimerRef.current) window.clearInterval(recordTimerRef.current);
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
+
+  useEffect(() => {
     if (!pendingJoin) return undefined;
     let cancelled = false;
     let polling = false;
@@ -364,7 +453,7 @@ export default function App() {
           setPendingJoin(null);
           setStatusNote(
             data.locked
-              ? "This room is locked."
+              ? "This room is locked. Ask the host to unlock it."
               : "The host declined your request."
           );
         } else if (data.status === "closed") {
@@ -390,6 +479,9 @@ export default function App() {
   }, [pendingJoin]);
 
   function joinRandomRoom() {
+    stopRecording(false);
+    setPendingImage(null);
+    setStickerOpen(false);
     storeChatState("searching");
     setStatusNote("");
     lastIdRef.current = 0;
@@ -404,6 +496,10 @@ export default function App() {
   async function leaveRoom(nextPhase = "left", note = "You left the chat.") {
     const currentRoom = roomId;
     setEndedRoomType(roomInfo.type);
+    stopRecording(false);
+    setPendingImage(null);
+    setStickerOpen(false);
+    setLightbox(null);
     storeChatState(nextPhase);
     setRoomId(null);
     setRoomInfo({ type: "random", name: "", code: "" });
@@ -470,7 +566,8 @@ export default function App() {
       if (polling) return;
       polling = true;
       try {
-        const checkPresence = Date.now() - lastPresenceCheckRef.current >= 10000;
+        const checkPresence =
+          Date.now() - lastPresenceCheckRef.current >= PRESENCE_CHECK_INTERVAL_MS;
         const checkJoinRequests = Date.now() - lastJoinRequestCheckRef.current >= 2000;
         if (checkPresence) lastPresenceCheckRef.current = Date.now();
         if (checkJoinRequests) lastJoinRequestCheckRef.current = Date.now();
@@ -484,6 +581,10 @@ export default function App() {
           );
           if (!cancelled) {
             setEndedRoomType(roomInfo.type);
+            stopRecording(false);
+            setPendingImage(null);
+            setStickerOpen(false);
+            setLightbox(null);
             storeChatState("left");
             setRoomId(null);
             setRoomInfo({ type: "random", name: "", code: "" });
@@ -503,10 +604,9 @@ export default function App() {
         if (cancelled) return;
         if (data.roomType === "group") {
           setRoomInfo((current) => {
-            const nextParticipants =
-              checkJoinRequests && Array.isArray(data.participants)
-                ? data.participants
-                : current.participants || [];
+            const nextParticipants = Array.isArray(data.participants)
+              ? data.participants
+              : current.participants || [];
             const currentParticipants = current.participants || [];
             const participantsChanged =
               nextParticipants.length !== currentParticipants.length ||
@@ -569,7 +669,9 @@ export default function App() {
                   message.pending &&
                   newMessages.some(
                     (saved) =>
-                      saved.sender_id === message.sender_id && saved.body === message.body
+                      saved.sender_id === message.sender_id &&
+                      saved.body === message.body &&
+                      (saved.kind || "text") === (message.kind || "text")
                   )
               );
               const withoutPending = pending
@@ -592,6 +694,10 @@ export default function App() {
 
         if (data.roomStatus === "closed") {
           setEndedRoomType(roomInfo.type);
+          stopRecording(false);
+          setPendingImage(null);
+          setStickerOpen(false);
+          setLightbox(null);
           storeChatState("left");
           setRoomId(null);
           setRoomInfo({ type: "random", name: "", code: "" });
@@ -651,29 +757,59 @@ export default function App() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  async function handleSend(event) {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text || !roomId || phase !== "chatting" || sendingRef.current) return;
+  async function uploadAttachment(blob, kind, durationMs = null) {
+    if (!roomId) throw new Error("Reconnect to a room before sending media.");
+    const params = new URLSearchParams({ roomId, kind });
+    if (durationMs) params.set("durationMs", String(Math.round(durationMs)));
+    const fallbackType = kind === "image" ? "image/jpeg" : "audio/webm";
+    const res = await apiFetch(`/api/media?${params.toString()}`, {
+      method: "POST",
+      headers: { "Content-Type": blob.type || fallbackType },
+      body: blob,
+    });
+    if (!res.ok) {
+      const message = await getApiError(
+        res,
+        res.status === 413
+          ? "That file is too large. Choose a smaller one."
+          : `Upload failed (HTTP ${res.status}).`
+      );
+      throw new Error(message);
+    }
+    const data = await res.json();
+    if (!data.media) throw new Error("The upload did not return a media file.");
+    return data.media;
+  }
+
+  async function sendMessagePayload({ kind = "text", body = "", mediaId = "", optimisticMedia = null }) {
+    if (!roomId || phase !== "chatting" || sendingRef.current) return false;
 
     const optimisticId = `pending-${crypto.randomUUID()}`;
     const optimisticMessage = {
       id: optimisticId,
       sender_id: sessionId,
-      body: text,
+      body,
+      kind,
+      media: optimisticMedia,
       created_at: Date.now(),
       pending: true,
     };
+
     sendingRef.current = true;
     setSending(true);
     setStatusNote("");
-    setDraft("");
     setMessages((prev) => mergeMessages(prev, [optimisticMessage]));
+
     try {
       const res = await apiFetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomId, body: text }),
+        body: JSON.stringify({
+          roomId,
+          body,
+          kind,
+          ...(mediaId ? { mediaId } : {}),
+        }),
       });
 
       const data = res.ok
@@ -681,6 +817,10 @@ export default function App() {
         : await getApiError(res, `Sending message failed (HTTP ${res.status}).`);
       if (res.status === 404 || res.status === 409) {
         setEndedRoomType(roomInfo.type);
+        stopRecording(false);
+        setPendingImage(null);
+        setStickerOpen(false);
+        setLightbox(null);
         storeChatState("left");
         setRoomId(null);
         setRoomInfo({ type: "random", name: "", code: "" });
@@ -697,26 +837,195 @@ export default function App() {
               : "This group room is no longer available."
             : "Stranger disconnected."
         );
-      } else if (!res.ok) {
-        throw new Error(data);
-      } else {
-        if (!data.message) throw new Error("Message response did not include the saved message.");
-        setMessages((prev) =>
-          mergeMessages(
-            prev.filter((message) => message.id !== optimisticId),
-            [data.message]
-          )
-        );
+        return false;
       }
+      if (!res.ok) throw new Error(data);
+      if (!data.message) throw new Error("Message response did not include the saved message.");
+
+      setMessages((prev) =>
+        mergeMessages(
+          prev.filter((message) => message.id !== optimisticId),
+          [data.message]
+        )
+      );
+      return true;
     } catch (error) {
       console.error("Message send failed.", error);
       setMessages((prev) => prev.filter((message) => message.id !== optimisticId));
-      setDraft((current) => current || text);
+      if (kind === "text") setDraft((current) => current || body);
       setStatusNote(error.message || "Message could not be sent. Please try again.");
+      return false;
     } finally {
       sendingRef.current = false;
       setSending(false);
     }
+  }
+
+  async function handleSend(event) {
+    event.preventDefault();
+    if (sendingRef.current || uploading) return;
+
+    if (pendingImage) {
+      const image = pendingImage;
+      const caption = draft.trim();
+      setUploading(true);
+      setStatusNote("");
+      try {
+        const media = await uploadAttachment(image.file, "image");
+        const sent = await sendMessagePayload({
+          kind: "image",
+          body: caption,
+          mediaId: media.id,
+          optimisticMedia: { ...media, url: image.previewUrl },
+        });
+        if (sent) {
+          setDraft("");
+          setPendingImage(null);
+        }
+      } catch (error) {
+        setStatusNote(error.message || "The photo could not be sent.");
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
+
+    const text = draft.trim();
+    if (!text) return;
+    const sent = await sendMessagePayload({ kind: "text", body: text });
+    if (sent) setDraft("");
+  }
+
+  async function handleImageSelected(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || uploading || sending) return;
+    setStatusNote("");
+    setStickerOpen(false);
+    try {
+      const prepared = await prepareImage(file);
+      setPendingImage({
+        file: prepared,
+        previewUrl: URL.createObjectURL(prepared),
+        name: prepared.name,
+        size: prepared.size,
+      });
+      setComposerFocused(true);
+    } catch (error) {
+      setStatusNote(error.message || "That image could not be prepared.");
+    }
+  }
+
+  async function sendSticker(sticker) {
+    setStickerOpen(false);
+    if (!roomId || sendingRef.current) return;
+    await sendMessagePayload({ kind: "sticker", body: sticker.emoji });
+  }
+
+  async function startRecording() {
+    if (recording || uploading || sending) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setStatusNote("Voice notes are not supported in this browser.");
+      return;
+    }
+
+    setStatusNote("");
+    setStickerOpen(false);
+    setComposerFocused(true);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      const mimeType = recorderMimeType();
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      mediaStreamRef.current = stream;
+      mediaChunksRef.current = [];
+      recordingCancelledRef.current = false;
+
+      recorder.ondataavailable = (chunkEvent) => {
+        if (chunkEvent.data?.size) mediaChunksRef.current.push(chunkEvent.data);
+      };
+
+      recorder.onstop = async () => {
+        const cancelled = recordingCancelledRef.current;
+        const chunks = mediaChunksRef.current;
+        const durationMs = Date.now() - recordStartedRef.current;
+        const blobType = recorder.mimeType || mimeType || "audio/webm";
+
+        mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        mediaChunksRef.current = [];
+        if (recordTimerRef.current) {
+          window.clearInterval(recordTimerRef.current);
+          recordTimerRef.current = null;
+        }
+        setRecording(false);
+        setRecordSeconds(0);
+
+        if (cancelled || chunks.length === 0) return;
+        const blob = new Blob(chunks, { type: blobType });
+        if (blob.size > 4 * 1024 * 1024) {
+          setStatusNote("That voice note is too long. Keep it under 3 minutes.");
+          return;
+        }
+
+        let previewUrl = "";
+        setUploading(true);
+        try {
+          previewUrl = URL.createObjectURL(blob);
+          const media = await uploadAttachment(blob, "voice", durationMs);
+          await sendMessagePayload({
+            kind: "voice",
+            body: "",
+            mediaId: media.id,
+            optimisticMedia: { ...media, url: previewUrl },
+          });
+        } catch (error) {
+          setStatusNote(error.message || "The voice note could not be sent.");
+        } finally {
+          if (previewUrl) URL.revokeObjectURL(previewUrl);
+          setUploading(false);
+        }
+      };
+
+      recordStartedRef.current = Date.now();
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+      setRecordSeconds(0);
+      recordTimerRef.current = window.setInterval(() => {
+        const elapsed = Date.now() - recordStartedRef.current;
+        setRecordSeconds(Math.floor(elapsed / 1000));
+        if (elapsed >= 120_000) stopRecording(true);
+      }, 250);
+    } catch (error) {
+      console.error("Microphone access failed.", error);
+      setStatusNote("Microphone access was blocked. Allow it in your browser and try again.");
+    }
+  }
+
+  function stopRecording(send = true) {
+    recordingCancelledRef.current = !send;
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      try {
+        recorder.stop();
+      } catch {
+        setRecording(false);
+        setRecordSeconds(0);
+      }
+      return;
+    }
+    if (recordTimerRef.current) {
+      window.clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+    setRecording(false);
+    setRecordSeconds(0);
   }
 
   async function joinGroupRoom(event) {
@@ -785,6 +1094,9 @@ export default function App() {
     setRoomCodeHidden(false);
     setRoomControlsOpen(false);
     setComposerFocused(false);
+    setPendingImage(null);
+    setStickerOpen(false);
+    setLightbox(null);
     setRoomInfo(nextRoomInfo);
     setRoomId(room.id);
     storeChatState("chatting", room.id, nextRoomInfo);
@@ -965,11 +1277,14 @@ export default function App() {
           </span>
           <span className="brand-name">ChatRepos</span>
         </a>
-        <nav className="landing-nav" aria-label="Legal and page links">
-          <button type="button" onClick={() => setLegalDocument("privacy")}>Privacy</button>
-          <button type="button" onClick={() => setLegalDocument("terms")}>Terms</button>
-          {phase === "idle" && <a href="#faqs">FAQs</a>}
-        </nav>
+        <div className="topbar-actions">
+          <nav className="landing-nav" aria-label="Legal and page links">
+            <button type="button" onClick={() => setLegalDocument("privacy")}>Privacy</button>
+            <button type="button" onClick={() => setLegalDocument("terms")}>Terms</button>
+            {phase === "idle" && <a href="#faqs">FAQs</a>}
+          </nav>
+          <ThemeToggle />
+        </div>
       </header>
 
       <div className={`app-layout app-layout--${phase}`} inert={!ageConfirmed && phase === "idle"}>
@@ -996,7 +1311,7 @@ export default function App() {
                 </div>
                 <Button
                   className="header-action header-action--danger"
-                  variant="tertiary"
+                  variant="ghost"
                   onPress={() => leaveRoom("left", "You left the chat.")}
                 >
                   End chat
@@ -1023,7 +1338,7 @@ export default function App() {
                 {phase === "searching" && (
                   <Button
                     className="header-action header-action--danger"
-                    variant="tertiary"
+                    variant="ghost"
                     onPress={() => leaveRoom("idle", "Search cancelled.")}
                   >
                     Cancel
@@ -1037,26 +1352,100 @@ export default function App() {
             <div className="home-view">
               <div className="landing-page">
                 <section className="landing-intro">
-                  <p className="landing-eyebrow">ONE-TO-ONE OR GROUP CHAT</p>
-                  <h1>Talk to someone new.</h1>
-                  <p className="landing-description">
-                    Start a one-to-one chat or join a group using its room code.
-                  </p>
+                  <div className="landing-intro-copy">
+                    <p className="landing-eyebrow">ANONYMOUS CHAT · NO SIGN-UP</p>
+                    <h1>
+                      Talk to <span className="hero-gradient-text">someone new.</span>
+                    </h1>
+                    <p className="landing-description">
+                      Start a one-to-one chat, spin up a private room, and share photos,
+                      voice notes, and stickers — all without an account.
+                    </p>
+                    <div className="hero-stats" aria-label="Live site activity">
+                      <div>
+                        <strong>{activity ? formatCount(activity.onlineVisitors) : "—"}</strong>
+                        <span>online</span>
+                      </div>
+                      <div>
+                        <strong>{activity ? formatCount(activity.activeChatters) : "—"}</strong>
+                        <span>in chats</span>
+                      </div>
+                      <div>
+                        <strong>{activity ? formatCount(activity.waitingUsers) : "—"}</strong>
+                        <span>waiting</span>
+                      </div>
+                      <div>
+                        <strong>{activity ? formatCount(activity.activeRooms) : "—"}</strong>
+                        <span>rooms</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="landing-hero-art" aria-hidden="true">
+                    <span className="hero-orb hero-orb--one" />
+                    <span className="hero-orb hero-orb--two" />
+                    <span className="hero-spark hero-spark--one">✦</span>
+                    <span className="hero-spark hero-spark--two">✦</span>
+                    <div className="hero-bubble hero-bubble--one">Hey! How’s your day going?</div>
+                    <div className="hero-bubble hero-bubble--two">Pretty good 😄 just joined</div>
+                    <div className="hero-bubble hero-bubble--three">Same! See you at 7 🍕</div>
+                    <div className="hero-typing">
+                      <span />
+                      <span />
+                      <span />
+                      someone is typing
+                    </div>
+                    <div className="hero-media-card">
+                      <span className="hero-wave" />
+                      <span>Voice note · 0:08</span>
+                    </div>
+                    <div className="hero-sticker">🎉</div>
+                    <div className="hero-sticker hero-sticker--two">💙</div>
+                  </div>
                 </section>
+                <div className="hero-marquee" aria-hidden="true">
+                  <div className="hero-marquee-track">
+                    {[0, 1].map((copy) => (
+                      <span className="hero-marquee-set" key={copy}>
+                        <span>No sign-up</span>
+                        <b>✦</b>
+                        <span>Photos</span>
+                        <b>✦</b>
+                        <span>Voice notes</span>
+                        <b>✦</b>
+                        <span>Stickers</span>
+                        <b>✦</b>
+                        <span>Private rooms</span>
+                        <b>✦</b>
+                        <span>Instant matching</span>
+                        <b>✦</b>
+                      </span>
+                    ))}
+                  </div>
+                </div>
                 <section className="landing-options" aria-label="Choose a conversation">
                   <article className="landing-option landing-option--random">
-                    <span className="landing-option-index">01</span>
+                    <div className="landing-option-top">
+                      <span className="landing-option-icon">
+                        <SparklesIcon size={20} />
+                      </span>
+                      <span className="landing-option-index">01</span>
+                    </div>
                     <div>
                       <h2>Random conversation</h2>
-                      <p>Get paired for a one-to-one conversation.</p>
+                      <p>Get paired one-to-one with someone new, instantly.</p>
                     </div>
-                    <Button className="home-start-button" onPress={joinRandomRoom}>
+                    <Button variant="primary" className="home-start-button" onPress={joinRandomRoom}>
                       Start a conversation
-                      <span aria-hidden="true">→</span>
+                      <ArrowRightIcon size={18} />
                     </Button>
                   </article>
                   <article className="landing-option landing-option--group">
-                    <span className="landing-option-index">02</span>
+                    <div className="landing-option-top">
+                      <span className="landing-option-icon">
+                        <UsersIcon size={20} />
+                      </span>
+                      <span className="landing-option-index">02</span>
+                    </div>
                     <div>
                       <h2>Create a group room</h2>
                       <p>Choose a name. We’ll make a code to share.</p>
@@ -1069,7 +1458,12 @@ export default function App() {
                     />
                   </article>
                   <article className="landing-option landing-option--join">
-                    <span className="landing-option-index">03</span>
+                    <div className="landing-option-top">
+                      <span className="landing-option-icon">
+                        <GlobeIcon size={20} />
+                      </span>
+                      <span className="landing-option-index">03</span>
+                    </div>
                     <div>
                       <h2>Join a group room</h2>
                       <p>Enter the 8-digit code you were given.</p>
@@ -1081,6 +1475,29 @@ export default function App() {
                       joining={joiningRoom}
                     />
                   </article>
+                </section>
+                <section className="feature-strip" aria-label="What you can share">
+                  <div>
+                    <span className="feature-icon"><ImageIcon size={19} /></span>
+                    <div>
+                      <strong>Photos with captions</strong>
+                      <span>Crisp images automatically optimised for fast delivery.</span>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="feature-icon"><MicIcon size={19} /></span>
+                    <div>
+                      <strong>Voice notes</strong>
+                      <span>Tap the mic and speak. Audio is shared only when you send it.</span>
+                    </div>
+                  </div>
+                  <div>
+                    <span className="feature-icon"><StickerIcon size={19} /></span>
+                    <div>
+                      <strong>Stickers</strong>
+                      <span>React quickly with a curated sticker tray.</span>
+                    </div>
+                  </div>
                 </section>
                 <div className="landing-information">
                   <section
@@ -1096,9 +1513,10 @@ export default function App() {
                       No account is required. A random session ID identifies you across tabs in
                       this browser profile. Your age confirmation is saved in this browser until
                       its site data is cleared. While a conversation is active, room details,
-                      participant IDs, connection timestamps, and message content are stored in
-                      Turso. When it ends, all room-linked records are deleted from the live
-                      database. Provider backups or operational logs may have separate retention.
+                      participant IDs, connection timestamps, message content, photos, and voice
+                      notes are stored in Turso. When it ends, all room-linked records—including
+                      media—are deleted from the live database. Provider backups or operational
+                      logs may have separate retention.
                     </p>
                     <div className="privacy-facts">
                       <article>
@@ -1171,6 +1589,23 @@ export default function App() {
                           device or a new tab does not automatically inherit that session.
                         </p>
                       </details>
+                      <details>
+                        <summary>Can I send photos, voice notes, and stickers?</summary>
+                        <p>
+                          Yes. Use the camera, mic, and sticker buttons beside the message field.
+                          Photos are compressed in your browser before upload, voice notes are
+                          capped at three minutes, and media is stored only while the conversation
+                          is active.
+                        </p>
+                      </details>
+                      <details>
+                        <summary>What does “people online” mean?</summary>
+                        <p>
+                          It is a live count of open ChatRepos tabs that have sent a heartbeat in
+                          the last 45 seconds. It is an approximate presence signal, not an
+                          identity or account count.
+                        </p>
+                      </details>
                     </div>
                   </section>
                 </div>
@@ -1187,7 +1622,7 @@ export default function App() {
               {statusNote && <p className="home-notice" role="status">{statusNote}</p>}
               <Button
                 className="header-action header-action--danger"
-                variant="tertiary"
+                variant="ghost"
                 onPress={cancelJoinRequest}
               >
                 Cancel request
@@ -1217,9 +1652,17 @@ export default function App() {
                       </strong>
                     </div>
                     <div className="room-code-actions">
-                      <Button onPress={copyRoomCode}>Copy code</Button>
-                      <Button onPress={() => setRoomCodeHidden((hidden) => !hidden)}>
-                        {roomCodeHidden ? "Show code" : "Hide code"}
+                      <Button variant="secondary" size="sm" onPress={copyRoomCode}>
+                        <CopyIcon size={14} />
+                        Copy
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onPress={() => setRoomCodeHidden((hidden) => !hidden)}
+                      >
+                        {roomCodeHidden ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />}
+                        {roomCodeHidden ? "Show" : "Hide"}
                       </Button>
                     </div>
                   </div>
@@ -1241,7 +1684,10 @@ export default function App() {
                       >
                         <div className="room-host-controls">
                           <div>
-                            <h3>Host controls</h3>
+                            <h3>
+                              {roomInfo.locked ? <LockIcon size={15} /> : <UnlockIcon size={15} />}
+                              Host controls
+                            </h3>
                             <p>
                               {roomInfo.locked === null
                                 ? "Checking room access…"
@@ -1252,6 +1698,8 @@ export default function App() {
                           </div>
                           <Button
                             className="room-lock-button"
+                            variant={roomInfo.locked ? "primary" : "secondary"}
+                            size="sm"
                             isDisabled={Boolean(managingRoom) || roomInfo.locked === null}
                             onPress={() => manageGroupRoom(roomInfo.locked ? "unlock" : "lock")}
                           >
@@ -1260,8 +1708,8 @@ export default function App() {
                               : managingRoom
                               ? "Updating…"
                               : roomInfo.locked
-                                ? "Unlock room"
-                                : "Lock room"}
+                                ? <><UnlockIcon size={14} /> Unlock room</>
+                                : <><LockIcon size={14} /> Lock room</>}
                           </Button>
                         </div>
                         <div className="room-roster">
@@ -1282,6 +1730,8 @@ export default function App() {
                                   {participant.sessionId !== sessionId && (
                                     <Button
                                       className="room-kick-button"
+                                      variant="danger"
+                                      size="sm"
                                       isDisabled={Boolean(managingRoom)}
                                       onPress={() => manageGroupRoom("kick", participant.sessionId)}
                                     >
@@ -1321,16 +1771,22 @@ export default function App() {
                           <div>
                             <Button
                               className="join-request-approve"
+                              variant="primary"
+                              size="sm"
                               isDisabled={Boolean(decidingJoinRequest)}
                               onPress={() => decideJoinRequest(request.sessionId, "approve")}
                             >
+                              <CheckIcon size={14} />
                               Approve
                             </Button>
                             <Button
                               className="join-request-reject"
+                              variant="secondary"
+                              size="sm"
                               isDisabled={Boolean(decidingJoinRequest)}
                               onPress={() => decideJoinRequest(request.sessionId, "reject")}
                             >
+                              <XIcon size={14} />
                               Decline
                             </Button>
                           </div>
@@ -1342,8 +1798,9 @@ export default function App() {
               <div className="message-list" role="log" aria-live="polite" aria-label="Chat messages">
                 {chatEntries.length === 0 && (
                   <div className="empty-chat">
+                    <span className="empty-chat-icon"><MessageIcon size={22} /></span>
                     <p>No messages yet</p>
-                    <span>Send a message to start the conversation.</span>
+                    <span>Say hello, share a photo, or send a voice note.</span>
                   </div>
                 )}
                 {chatEntries.map((entry) => {
@@ -1356,53 +1813,162 @@ export default function App() {
                   }
                   const { message } = entry;
                   const mine = message.pending || message.sender_id === sessionId;
+                  const kind = message.kind || "text";
+                  const isImage = kind === "image" && message.media;
+                  const isVoice = kind === "voice" && message.media;
+                  const isSticker = kind === "sticker";
                   return (
                     <div
-                      className={`message-row${mine ? " message-row--mine" : ""}`}
+                      className={`message-row${mine ? " message-row--mine" : ""}${isSticker ? " message-row--sticker" : ""}`}
                       key={entry.key}
                     >
                       <span className="message-sender">
-                        {mine
-                          ? "You"
-                          : roomInfo.type === "group"
-                            ? `Member ${String(message.sender_id).slice(0, 6)}`
-                            : "Stranger"}
+                        <span>
+                          {mine
+                            ? "You"
+                            : roomInfo.type === "group"
+                              ? `Member ${String(message.sender_id).slice(0, 6)}`
+                              : "Stranger"}
+                        </span>
+                        <time>{message.pending ? "Sending…" : formatClock(message.created_at)}</time>
                       </span>
-                      <p className="message-bubble">{message.body}</p>
+                      {isSticker ? (
+                        <StickerMessage emoji={message.body} />
+                      ) : (
+                        <div
+                          className={`message-bubble${isImage ? " message-bubble--image" : ""}${isVoice ? " message-bubble--voice" : ""}`}
+                        >
+                          {isImage && (
+                            <ImageMessage
+                              media={message.media}
+                              caption={message.body}
+                              onOpen={setLightbox}
+                            />
+                          )}
+                          {isVoice && <VoiceMessage media={message.media} />}
+                          {!isImage && !isVoice && (
+                            <span className="message-text">{message.body}</span>
+                          )}
+                          {isImage && message.body && (
+                            <span className="message-caption">{message.body}</span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })}
                 <div ref={bottomRef} />
               </div>
               <form className="message-form" onSubmit={handleSend}>
-                <div className="message-composer">
-                  <Button
-                    aria-label="Send message"
-                    className="send-button"
-                    type="submit"
-                    isDisabled={!draft.trim() || sending}
-                  >
-                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                      <path d="m3 9 14-6-5 14-2-6-7-2Z" />
-                      <path d="m10 11 7-8" />
-                    </svg>
-                  </Button>
-                  <Input
-                    aria-label="Your message"
-                    className="message-input"
-                    maxLength={1000}
-                    enterKeyHint="send"
-                    autoComplete="off"
-                    placeholder="Write a message..."
-                    value={draft}
-                    variant="secondary"
-                    onFocus={focusComposer}
-                    onBlur={() => setComposerFocused(false)}
-                    onChange={(event) => setDraft(event.target.value)}
+                {pendingImage && (
+                  <div className="attachment-preview">
+                    <img src={pendingImage.previewUrl} alt="Photo ready to send" />
+                    <div className="attachment-meta">
+                      <strong>Photo ready to send</strong>
+                      <span>{Math.max(1, Math.round(pendingImage.size / 1024))} KB</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="attachment-remove"
+                      onClick={() => setPendingImage(null)}
+                      aria-label="Remove photo"
+                    >
+                      <XIcon size={16} />
+                    </button>
+                  </div>
+                )}
+                {recording ? (
+                  <div className="recording-bar" role="status">
+                    <span className="recording-dot" aria-hidden="true" />
+                    <span className="recording-time">{formatDuration(recordSeconds * 1000)}</span>
+                    <span className="recording-label">Recording voice note…</span>
+                    <div className="recording-actions">
+                      <Button variant="ghost" size="sm" onPress={() => stopRecording(false)}>
+                        <XIcon size={15} />
+                        Cancel
+                      </Button>
+                      <Button variant="primary" size="sm" onPress={() => stopRecording(true)}>
+                        <StopIcon size={13} />
+                        Send
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="message-composer">
+                    <input
+                      ref={imageInputRef}
+                      className="visually-hidden"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+                      onChange={handleImageSelected}
+                      tabIndex={-1}
+                    />
+                    <div className="composer-tools">
+                      <button
+                        type="button"
+                        className="composer-icon"
+                        onClick={() => imageInputRef.current?.click()}
+                        aria-label="Attach a photo"
+                        title="Photo"
+                        disabled={uploading || sending}
+                      >
+                        <ImageIcon size={20} />
+                      </button>
+                      <button
+                        type="button"
+                        className={`composer-icon${stickerOpen ? " is-active" : ""}`}
+                        onClick={() => setStickerOpen((open) => !open)}
+                        aria-label="Send a sticker"
+                        aria-expanded={stickerOpen}
+                        title="Sticker"
+                      >
+                        <StickerIcon size={20} />
+                      </button>
+                      <button
+                        type="button"
+                        className="composer-icon"
+                        onClick={startRecording}
+                        aria-label="Record a voice note"
+                        title="Voice note"
+                        disabled={uploading || sending}
+                      >
+                        <MicIcon size={20} />
+                      </button>
+                    </div>
+                    <Input
+                      aria-label="Your message"
+                      className="message-input"
+                      maxLength={1000}
+                      enterKeyHint="send"
+                      autoComplete="off"
+                      placeholder={pendingImage ? "Add a caption…" : "Write a message…"}
+                      value={draft}
+                      onFocus={focusComposer}
+                      onBlur={() => setComposerFocused(false)}
+                      onChange={(event) => setDraft(event.target.value)}
+                    />
+                    <Button
+                      aria-label="Send message"
+                      className="send-button"
+                      type="submit"
+                      isDisabled={sending || uploading || (!draft.trim() && !pendingImage)}
+                    >
+                      {uploading ? (
+                        <span className="send-spinner" aria-hidden="true" />
+                      ) : (
+                        <SendIcon size={18} />
+                      )}
+                    </Button>
+                  </div>
+                )}
+                {stickerOpen && (
+                  <StickerPicker
+                    onPick={sendSticker}
+                    onClose={() => setStickerOpen(false)}
                   />
-                </div>
+                )}
+                {statusNote && <p className="send-error" role="status">{statusNote}</p>}
               </form>
-              {statusNote && <p className="send-error" role="status">{statusNote}</p>}
             </>
           )}
 
@@ -1420,9 +1986,9 @@ export default function App() {
                 onSubmit={joinGroupRoom}
                 joining={joiningRoom}
               />
-              <Button className="home-start-button" onPress={joinRandomRoom}>
+              <Button className="home-start-button" variant="primary" onPress={joinRandomRoom}>
                 Start another conversation
-                <span aria-hidden="true">→</span>
+                <ArrowRightIcon size={18} />
               </Button>
             </div>
           )}
@@ -1438,6 +2004,7 @@ export default function App() {
           onOpenPolicy={setLegalDocument}
         />
       )}
+      <MediaLightbox item={lightbox} onClose={() => setLightbox(null)} />
       <LegalDocumentDialog
         document={legalDocument}
         onClose={() => setLegalDocument(null)}

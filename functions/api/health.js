@@ -37,10 +37,13 @@ export async function onRequest({ request, env }) {
         "SELECT id, user_a, user_b, status, room_type, code, host_session_id, locked FROM rooms LIMIT 0",
         `SELECT room_id, session_id, joined_at, last_seen, left_at, client_id,
                 disconnect_requested_at FROM room_members LIMIT 0`,
-        "SELECT room_id, session_id, status, created_at, decided_at FROM room_join_requests LIMIT 0",
+        "SELECT room_id, session_id, status, created_at, decided_at, last_seen FROM room_join_requests LIMIT 0",
         "SELECT session_id, created_at FROM waiting_users LIMIT 0",
-        "SELECT id, room_id, sender_id, body, created_at FROM messages LIMIT 0",
+        "SELECT id, room_id, sender_id, body, created_at, kind, media_id FROM messages LIMIT 0",
+        "SELECT id, room_id, kind, mime_type, byte_size, duration_ms, created_at FROM message_media LIMIT 0",
+        "SELECT session_id, created_at, last_seen FROM site_presence LIMIT 0",
         "SELECT id, room_id, event_type, actor_type, actor_session_id, subject_session_id, created_at FROM room_events LIMIT 0",
+        "SELECT bucket_kind, bucket_start, metric, value FROM usage_metrics LIMIT 0",
       ].map((sql) => ({ sql, args: [] })),
       "read"
     );
