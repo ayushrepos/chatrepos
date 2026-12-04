@@ -209,13 +209,13 @@ button {
 
 .app-shell .landing-page {
   width: min(100%, 1320px);
-  gap: clamp(52px, 8vw, 88px);
-  padding: clamp(56px, 9vw, 104px) 28px 72px;
+  gap: clamp(36px, 5vw, 64px);
+  padding: clamp(24px, 4vh, 48px) 28px 72px;
 }
 
 .app-shell .landing-intro {
   display: grid;
-  min-height: clamp(620px, 78vh, 850px);
+  min-height: clamp(520px, calc(100vh - 160px), 720px);
   align-items: center;
   gap: clamp(38px, 6vw, 92px);
   grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
