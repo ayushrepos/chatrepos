@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import "./AdminApp.css";
 import AdminStats from "./AdminStats.jsx";
-import { MessageIcon } from "./icons.jsx";
 import { useViewportHeight } from "./useViewportHeight.js";
 
 function formatTime(value) {
@@ -315,9 +314,7 @@ export default function AdminApp() {
     <main className="admin-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
-          <span className="brand-mark">
-            <MessageIcon size={18} />
-          </span>
+          <img className="brand-mark" src="/favicon.svg?v=rainbow" alt="" />
           <span className="brand-name">ChatRepos</span>
         </a>
         {authenticated && (

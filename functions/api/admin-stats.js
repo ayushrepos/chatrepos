@@ -1,6 +1,9 @@
 import { getDb } from "../_shared/_db.js";
 import { hasAdminSession } from "../_shared/_admin.js";
-import { HEARTBEAT_TIMEOUT_MS } from "../_shared/_presence.js";
+import {
+  HEARTBEAT_TIMEOUT_MS,
+  VISITOR_ONLINE_WINDOW_MS,
+} from "../_shared/_presence.js";
 import {
   json,
   methodNotAllowed,
@@ -101,9 +104,9 @@ export async function onRequest({ request: req, env }) {
               (SELECT COUNT(*) FROM messages) AS stored_messages,
               (SELECT COUNT(*) FROM message_media) AS stored_media,
               (SELECT COALESCE(SUM(byte_size), 0) FROM message_media) AS stored_media_bytes,
-              (SELECT COUNT(*) FROM site_presence
+              (SELECT COUNT(DISTINCT session_id) FROM site_presence_tabs
                 WHERE last_seen >= ?) AS online_visitors`,
-      args: [now - HEARTBEAT_TIMEOUT_MS, now - 45_000],
+      args: [now - HEARTBEAT_TIMEOUT_MS, now - VISITOR_ONLINE_WINDOW_MS],
     });
   } catch (error) {
     if (!String(error.message).toLowerCase().includes("no such table")) throw error;

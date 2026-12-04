@@ -161,7 +161,7 @@ export async function onRequest({ request: req, env }) {
 
     const msgsRes = await db.execute({
       sql: `SELECT r.status AS room_status, r.closed_by, r.room_type, r.name,
-                   r.host_session_id, r.locked,
+                   r.host_session_id, r.locked, r.user_a,
                    (SELECT COUNT(*) FROM room_members
                     WHERE room_id = r.id AND left_at IS NULL) AS participant_count,
                    m.id, m.sender_id, m.body, m.created_at, m.kind AS message_kind,

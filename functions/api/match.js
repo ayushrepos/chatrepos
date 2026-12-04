@@ -64,7 +64,9 @@ export async function onRequest({ request: req, env }) {
 
     // Claim the partner atomically so two callers cannot match the same waiting user.
     const claimed = await db.execute({
-      sql: "DELETE FROM waiting_users WHERE session_id = ? RETURNING session_id",
+      sql: `DELETE FROM waiting_users
+            WHERE session_id = ?
+            RETURNING session_id`,
       args: [partnerId],
     });
 
@@ -77,8 +79,9 @@ export async function onRequest({ request: req, env }) {
             args: [sessionId],
           },
           {
-            sql: `INSERT INTO rooms (id, user_a, user_b, status, created_at, room_type)
-                  VALUES (?, ?, ?, 'active', ?, 'random')`,
+            sql: `INSERT INTO rooms (
+                    id, user_a, user_b, status, created_at, room_type
+                  ) VALUES (?, ?, ?, 'active', ?, 'random')`,
             args: [roomId, partnerId, sessionId, now],
           },
         ],
@@ -93,7 +96,8 @@ export async function onRequest({ request: req, env }) {
   await db.execute({
     sql: `INSERT INTO waiting_users (session_id, created_at)
           VALUES (?, ?)
-          ON CONFLICT(session_id) DO UPDATE SET created_at = excluded.created_at`,
+          ON CONFLICT(session_id) DO UPDATE SET
+            created_at = excluded.created_at`,
     args: [sessionId, now],
   });
 

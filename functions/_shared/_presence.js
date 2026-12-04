@@ -1,5 +1,14 @@
 export const DISCONNECT_GRACE_MS = 700;
 export const HEARTBEAT_TIMEOUT_MS = 10_000;
+export const VISITOR_ONLINE_WINDOW_MS = 15_000;
+
+export async function hasDatabaseTable(db, tableName) {
+  const result = await db.execute({
+    sql: "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? LIMIT 1",
+    args: [tableName],
+  });
+  return result.rows.length > 0;
+}
 
 // Removes members that have not sent a heartbeat or message within the
 // inactivity window. The room-level side effects are kept in one batch so a
@@ -217,6 +226,14 @@ export async function cleanupInactiveData(db, now = Date.now()) {
     sql: "DELETE FROM site_presence WHERE last_seen <= ?",
     args: [now - 45_000],
   });
+  let staleVisitorTabsRemoved = 0;
+  if (await hasDatabaseTable(db, "site_presence_tabs")) {
+    const staleVisitorTabs = await db.execute({
+      sql: "DELETE FROM site_presence_tabs WHERE last_seen <= ?",
+      args: [now - VISITOR_ONLINE_WINDOW_MS],
+    });
+    staleVisitorTabsRemoved = staleVisitorTabs.rowsAffected || 0;
+  }
   const orphanMedia = await db.execute({
     sql: `DELETE FROM message_media
           WHERE room_id NOT IN (SELECT id FROM rooms)`,
@@ -230,6 +247,7 @@ export async function cleanupInactiveData(db, now = Date.now()) {
     oldRequestsRemoved: oldRequests.rowsAffected || 0,
     leftRecordsRemoved: leftRecords.rowsAffected || 0,
     stalePresenceRemoved: stalePresence.rowsAffected || 0,
+    staleVisitorTabsRemoved,
     orphanMediaRemoved: orphanMedia.rowsAffected || 0,
   };
 }
