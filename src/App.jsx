@@ -571,6 +571,30 @@ export default function App() {
     setPhase("searching");
   }
 
+  async function skipConversation() {
+    const currentRoom = roomId;
+    setEndedRoomType("random");
+    setPendingImage(null);
+    setStickerOpen(false);
+    setLightbox(null);
+    setJoinRequests([]);
+    setRoomControlsOpen(false);
+    setComposerFocused(false);
+    setStatusNote("");
+
+    // Release the room first so the next match cannot pair us back with the
+    // same stranger.
+    if (currentRoom) {
+      await apiFetch("/api/leave", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ roomId: currentRoom }),
+      }).catch((error) => console.error("Leaving room failed.", error));
+    }
+
+    joinRandomRoom();
+  }
+
   async function leaveRoom(nextPhase = "left", note = "You left the chat.") {
     const currentRoom = roomId;
     setEndedRoomType(roomInfo.type);
@@ -644,7 +668,7 @@ export default function App() {
     };
 
     pollMatch();
-    const timer = setInterval(pollMatch, 1500);
+    const timer = setInterval(pollMatch, 1000);
     return () => {
       cancelled = true;
       clearInterval(timer);
@@ -836,7 +860,7 @@ export default function App() {
     const handlePageShow = () => pollMessages();
 
     pollMessages();
-    const timer = setInterval(pollMessages, 1500);
+    const timer = setInterval(pollMessages, 1000);
     window.addEventListener("pagehide", handlePageHide);
     window.addEventListener("pageshow", handlePageShow);
     return () => {
@@ -1417,13 +1441,24 @@ export default function App() {
                       " · You’re host"}
                   </p>
                 </div>
-                <Button
-                  className="header-action header-action--danger"
-                  variant="ghost"
-                  onPress={() => leaveRoom("left", "You left the chat.")}
-                >
-                  End chat
-                </Button>
+                <div className="conversation-actions">
+                  {roomInfo.type === "random" && (
+                    <Button
+                      className="header-action header-action--skip"
+                      variant="secondary"
+                      onPress={skipConversation}
+                    >
+                      Skip
+                    </Button>
+                  )}
+                  <Button
+                    className="header-action header-action--danger"
+                    variant="ghost"
+                    onPress={() => leaveRoom("left", "You left the chat.")}
+                  >
+                    End chat
+                  </Button>
+                </div>
               </>
             ) : (
               <>
@@ -1639,8 +1674,7 @@ export default function App() {
                     aria-labelledby="privacy-title"
                   >
                     <div className="landing-info-heading">
-                      <p className="landing-eyebrow">PRIVACY</p>
-                      <h2 id="privacy-title">Clear about what stays here.</h2>
+                      <h2 id="privacy-title">Privacy: clear about what stays here.</h2>
                     </div>
                     <p className="privacy-intro">
                       No account is required. A random session ID identifies you across tabs in
@@ -1687,8 +1721,7 @@ export default function App() {
                     aria-labelledby="faqs-title"
                   >
                     <div className="landing-info-heading">
-                      <p className="landing-eyebrow">FAQ</p>
-                      <h2 id="faqs-title">A few useful details.</h2>
+                      <h2 id="faqs-title">Frequently asked questions.</h2>
                     </div>
                     <div className="faq-list">
                       <details>

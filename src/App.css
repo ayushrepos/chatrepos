@@ -949,9 +949,10 @@ a:focus:not(:focus-visible) {
   width: 7px;
   height: 7px;
   flex: 0 0 auto;
+  margin-left: 3px;
   border-radius: 50%;
   background: var(--online);
-  box-shadow: 0 0 0 3px var(--online-soft);
+  box-shadow: 0 0 0 2px var(--online-soft);
 }
 
 .participant-avatar {
