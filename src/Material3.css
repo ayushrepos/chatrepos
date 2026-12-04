@@ -161,7 +161,7 @@
 
 .topbar {
   min-height: 72px;
-  border-bottom: 1px solid var(--divider);
+  border-bottom: 0;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -929,7 +929,7 @@
 
 .admin-shell .topbar {
   min-height: 72px;
-  border-bottom: 1px solid var(--divider);
+  border-bottom: 0;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
 }
 
