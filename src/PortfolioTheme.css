@@ -256,10 +256,10 @@ button {
 }
 
 .app-shell .hero-brand-mark {
-  width: 14px;
-  height: 18px;
-  clip-path: polygon(52% 0, 100% 100%, 70% 80%, 50% 40%, 30% 80%, 0 100%);
-  background: linear-gradient(145deg, #4285f4 8%, #34a853 45%, #fbbc04 68%, #ea4335 92%);
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
 }
 
 .app-shell .landing-intro h1 {
@@ -313,6 +313,20 @@ button {
     repeating-radial-gradient(circle at 48% 50%, #000 0 3px, transparent 5px 31px);
   mask-composite: intersect;
   pointer-events: none;
+  animation: hero-confetti-wave 8s ease-in-out infinite;
+}
+
+@keyframes hero-confetti-wave {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: translateY(-50%) scale(0.97);
+  }
+
+  50% {
+    opacity: 0.72;
+    transform: translateY(-50%) scale(1.025);
+  }
 }
 
 .app-shell .landing-hero-art::before {
@@ -390,15 +404,23 @@ button {
   transform: translateY(-1px);
 }
 
-.app-shell .hero-action--create,
 .app-shell .hero-action--join {
   background: #f3f3f5;
   color: #202024;
 }
 
-.app-shell .hero-action--create:hover,
 .app-shell .hero-action--join:hover {
   background: #e9e9ed;
+}
+
+.app-shell .hero-action--create {
+  border: 1px solid #17171a;
+  background: #fff;
+  color: #17171a;
+}
+
+.app-shell .hero-action--create:hover {
+  background: #f5f5f5;
 }
 
 .app-shell .hero-action:focus-visible {
@@ -459,8 +481,56 @@ button {
   --option-surface: var(--surface-card-join);
 }
 
+.app-shell .landing-option--group,
+.app-shell .landing-option--join {
+  scroll-margin-block: 24px;
+}
+
 .app-shell .landing-option:hover {
   background: color-mix(in srgb, var(--option-surface) 95%, var(--text) 5%);
+}
+
+.app-shell .room-scroll-cue {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-block: -10px -8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  animation: room-scroll-cue-appear 4.8s ease both;
+}
+
+.app-shell .room-scroll-cue svg {
+  width: 42px;
+  height: 32px;
+  flex: 0 0 auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-dasharray: 2.5 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+@keyframes room-scroll-cue-appear {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  12%,
+  68% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
 }
 
 .app-shell .landing-option-top {
@@ -994,5 +1064,16 @@ button {
 
   .app-shell .landing-information {
     gap: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .landing-hero-art {
+    animation: none;
+    opacity: 0.5;
+  }
+
+  .app-shell .room-scroll-cue {
+    animation: none;
   }
 }

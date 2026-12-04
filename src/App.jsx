@@ -256,6 +256,18 @@ function RoomCreateForm({ name, onNameChange, onSubmit, creating }) {
   );
 }
 
+function RoomScrollCue({ text }) {
+  return (
+    <div className="room-scroll-cue" role="status">
+      <svg viewBox="0 0 48 34" aria-hidden="true">
+        <path d="M43 4c-9 0-13 4-16 11S19 27 8 29" />
+        <path d="m15 22-7 7 8 1" />
+      </svg>
+      <span>{text}</span>
+    </div>
+  );
+}
+
 export default function App() {
   useViewportHeight();
   const [sessionId, setSessionId] = useState(
@@ -295,6 +307,7 @@ export default function App() {
   const [joiningRoom, setJoiningRoom] = useState(false);
   const [roomNameInput, setRoomNameInput] = useState("");
   const [creatingRoom, setCreatingRoom] = useState(false);
+  const [roomCue, setRoomCue] = useState(null);
   const lastIdRef = useRef(0);
   const lastRoomEventIdRef = useRef(0);
   const lastPresenceCheckRef = useRef(0);
@@ -308,6 +321,36 @@ export default function App() {
   const recordingCancelledRef = useRef(false);
   const recordTimerRef = useRef(null);
   const recordStartedRef = useRef(0);
+  const roomCueTimerRef = useRef(null);
+
+  useEffect(() => () => window.clearTimeout(roomCueTimerRef.current), []);
+
+  function scrollToRoom(event, roomTarget) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    const targetHash = `#${roomTarget}`;
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(null, "", targetHash);
+    }
+
+    setRoomCue(roomTarget);
+    window.clearTimeout(roomCueTimerRef.current);
+    roomCueTimerRef.current = window.setTimeout(() => setRoomCue(null), 4_800);
+    document.getElementById(roomTarget)?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "center",
+    });
+  }
 
   useEffect(() => {
     if (phase !== "chatting" || !composerFocused) return undefined;
@@ -1385,7 +1428,7 @@ export default function App() {
                 <section className="landing-intro">
                   <div className="landing-intro-copy">
                     <p className="landing-eyebrow">
-                      <span className="hero-brand-mark" aria-hidden="true" />
+                      <img className="hero-brand-mark" src="/favicon.svg" alt="" />
                       ChatRepos
                     </p>
                     <h1>
@@ -1405,10 +1448,18 @@ export default function App() {
                         Start chatting
                         <ArrowRightIcon size={16} />
                       </Button>
-                      <a className="hero-action hero-action--create" href="#create-room">
+                      <a
+                        className="hero-action hero-action--create"
+                        href="#create-room"
+                        onClick={(event) => scrollToRoom(event, "create-room")}
+                      >
                         Create a room
                       </a>
-                      <a className="hero-action hero-action--join" href="#join-room">
+                      <a
+                        className="hero-action hero-action--join"
+                        href="#join-room"
+                        onClick={(event) => scrollToRoom(event, "join-room")}
+                      >
                         Join a room
                       </a>
                     </div>
@@ -1484,6 +1535,9 @@ export default function App() {
                       <h2>Create a group room</h2>
                       <p>Choose a name. We’ll make a code to share.</p>
                     </div>
+                    {roomCue === "create-room" && (
+                      <RoomScrollCue text="Add a room name here" />
+                    )}
                     <RoomCreateForm
                       name={roomNameInput}
                       onNameChange={setRoomNameInput}
@@ -1505,6 +1559,9 @@ export default function App() {
                       <h2>Join a group room</h2>
                       <p>Enter the 8-digit code you were given.</p>
                     </div>
+                    {roomCue === "join-room" && (
+                      <RoomScrollCue text="Enter your room code here" />
+                    )}
                     <RoomJoinForm
                       code={roomCodeInput}
                       onCodeChange={setRoomCodeInput}
