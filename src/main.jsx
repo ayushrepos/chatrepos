@@ -5,6 +5,7 @@ import App from './App.jsx'
 import AdminApp from './AdminApp.jsx'
 import { applyStoredTheme } from './theme.jsx'
 import './Material3.css'
+import './PortfolioTheme.css'
 
 applyStoredTheme()
 
