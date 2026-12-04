@@ -1,56 +1,73 @@
 :root,
 :root[data-theme="light"] {
-  --font-sans: "Roboto", "Inter", "Segoe UI", system-ui, sans-serif;
-  --background: #f6f7f9;
+  color-scheme: light;
+  --font-sans: "Inter", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --background: #ffffff;
   --background-elevated: #ffffff;
   --surface: #ffffff;
-  --surface-soft: #f3f5f7;
-  --surface-muted: #e9edf2;
-  --surface-inverse: #29313b;
-  --text: #191c20;
-  --text-secondary: #42474f;
-  --text-tertiary: #707780;
+  --surface-soft: #fafafa;
+  --surface-muted: #f4f4f5;
+  --surface-inverse: #18181b;
+  --text: #09090b;
+  --text-secondary: #52525b;
+  --text-tertiary: #71717a;
   --text-inverse: #ffffff;
-  --border: #dfe3e8;
-  --border-strong: #c2c8d0;
-  --divider: #e5e8ec;
-  --accent: #315d96;
-  --accent-hover: #284f83;
-  --accent-press: #21436f;
-  --accent-soft: #dce8f8;
-  --accent-ink: #244a78;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --divider: #e4e4e7;
+  --accent: #18181b;
+  --accent-hover: #27272a;
+  --accent-press: #3f3f46;
+  --accent-soft: #f4f4f5;
+  --accent-ink: #18181b;
   --on-accent: #ffffff;
-  --online: #376b48;
-  --online-soft: #e1efe4;
-  --success: #326441;
-  --danger: #b3261e;
-  --danger-hover: #921f19;
-  --danger-soft: #f9dedc;
-  --warning: #785900;
-  --warning-soft: #f5e8bd;
-  --bubble-incoming: #eceff3;
-  --bubble-incoming-text: #191c20;
-  --bubble-outgoing: #315d96;
+  --online: #52525b;
+  --online-soft: #f4f4f5;
+  --success: #3f3f46;
+  --danger: #3f3f46;
+  --danger-hover: #27272a;
+  --danger-soft: #f4f4f5;
+  --warning: #52525b;
+  --warning-soft: #f4f4f5;
+  --bubble-incoming: #f4f4f5;
+  --bubble-incoming-text: #18181b;
+  --bubble-outgoing: #18181b;
   --bubble-outgoing-text: #ffffff;
-  --portfolio-highlight: #e5edf8;
-  --portfolio-highlight-text: #26384e;
-  --portfolio-title-muted: #526b8b;
-  --gradient-hero: linear-gradient(110deg, #315d96, #315d96);
-  --gradient-hot: linear-gradient(135deg, #dce8f8, #e9edf2);
-  --gradient-cool: linear-gradient(135deg, #cbd9eb, #e5edf8);
-  --mesh-one: rgb(49 93 150 / 6%);
-  --mesh-two: rgb(49 93 150 / 4%);
-  --mesh-three: rgb(49 93 150 / 5%);
-  --mesh-four: rgb(55 107 72 / 4%);
-  --shadow-xs: 0 1px 2px rgb(25 28 32 / 5%);
-  --shadow-sm: 0 2px 6px rgb(25 28 32 / 7%);
-  --shadow-md: 0 6px 16px rgb(25 28 32 / 9%);
-  --shadow-lg: 0 12px 30px rgb(25 28 32 / 14%);
-  --radius-xs: 8px;
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: 20px;
-  --radius-xl: 28px;
+  --portfolio-highlight: #f4f4f5;
+  --portfolio-highlight-text: #18181b;
+  --portfolio-title-muted: #27272a;
+  --gradient-hero: linear-gradient(110deg, #18181b, #18181b);
+  --gradient-hot: linear-gradient(135deg, #f4f4f5, #e4e4e7);
+  --gradient-cool: linear-gradient(135deg, #e4e4e7, #f4f4f5);
+  --mesh-one: transparent;
+  --mesh-two: transparent;
+  --mesh-three: transparent;
+  --mesh-four: transparent;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-muted);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-secondary);
+  --destructive: var(--danger);
+  --input: var(--border);
+  --ring: var(--text-secondary);
+  --radius: 0.5rem;
 }
 
 :root[data-theme="dark"] {
@@ -561,11 +578,10 @@
 .admin-shell > .topbar,
 .admin-shell .topbar {
   width: 100%;
-  min-height: 64px;
+  min-height: 60px;
   margin: 0;
-  padding-inline: clamp(16px, 3vw, 32px);
+  padding-inline: clamp(20px, 5vw, 56px);
   border: 0;
-  border-bottom: 1px solid var(--divider);
   border-radius: 0;
   background: var(--surface);
   box-shadow: none;
@@ -579,16 +595,73 @@
 
 .brand-mark,
 .age-gate-mark {
-  border-radius: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text);
 }
 
-.landing-nav button,
-.landing-nav a,
-.theme-toggle,
-.ui-icon-button,
-.composer-icon,
-.legal-close-button {
-  border-radius: 10px;
+.brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.topbar-actions {
+  margin-left: auto;
+}
+
+.admin-shell .admin-logout {
+  min-height: 36px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  box-shadow: none;
+}
+
+.admin-shell .admin-logout:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.landing-nav {
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.topbar .landing-nav button,
+.topbar .landing-nav a {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.topbar .landing-nav button:hover,
+.topbar .landing-nav a:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.topbar .landing-nav button:focus-visible,
+.topbar .landing-nav a:focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: 2px;
+  text-decoration: none;
 }
 
 .ui-button,
@@ -612,8 +685,6 @@
 .admin-live,
 .admin-list-heading > span,
 .admin-room-type,
-.admin-range-toggle,
-.admin-logout,
 .admin-empty > span {
   border-radius: 8px;
 }
@@ -640,7 +711,28 @@
 .admin-loading,
 .admin-login {
   border-radius: 16px;
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
+}
+
+.app-shell .landing-intro-copy,
+.app-shell .landing-hero-art,
+.app-shell .landing-option,
+.app-shell .feature-strip > div,
+.app-shell .landing-info-section,
+.app-shell .waiting-view,
+.app-shell .age-gate-panel,
+.app-shell .legal-dialog,
+.app-shell .sticker-picker,
+.admin-shell .admin-room-card,
+.admin-shell .admin-stat-card,
+.admin-shell .admin-chart-card,
+.admin-shell .admin-insight-card,
+.admin-shell .admin-create-card,
+.admin-shell .admin-empty,
+.admin-shell .admin-loading,
+.admin-shell .admin-login {
+  border: 1px solid var(--border);
+  box-shadow: none;
 }
 
 .landing-intro-copy {
@@ -664,7 +756,7 @@
 .hero-typing,
 .hero-media-card {
   border-radius: 12px;
-  box-shadow: var(--shadow-xs);
+  box-shadow: none;
 }
 
 .hero-bubble--one,
@@ -694,7 +786,7 @@
 
 .landing-option:hover,
 .admin-room-card:hover {
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   transform: none;
 }
 
@@ -792,8 +884,31 @@
   border-radius: 6px;
 }
 
+.admin-live span,
+.participant-dot--online {
+  box-shadow: none;
+}
+
+.brand,
+.topbar .landing-nav a,
+.topbar .landing-nav a:hover,
+.topbar .landing-nav a:focus-visible {
+  text-decoration: none;
+}
+
+.ui-button--primary:hover:not(:disabled),
+.home-start-button:hover:not(:disabled),
+.room-join-button:hover:not(:disabled),
+.room-create-button:hover:not(:disabled),
+.send-button:hover:not(:disabled),
+.admin-login form button:hover:not(:disabled),
+.admin-create-card button:hover:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}
+
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text-secondary);
   outline-offset: 2px;
 }
 
@@ -802,13 +917,24 @@
   .admin-shell > .topbar,
   .admin-shell .topbar {
     width: 100%;
-    min-height: 60px;
+    min-height: 56px;
     margin: 0;
     padding-inline: 16px;
   }
 
+  .topbar .landing-nav {
+    gap: 0;
+  }
+
+  .topbar .landing-nav button,
+  .topbar .landing-nav a {
+    min-height: 34px;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
   .landing-intro-copy,
   .landing-hero-art {
-    border-radius: 14px;
+    border-radius: 10px;
   }
 }

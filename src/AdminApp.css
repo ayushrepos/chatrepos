@@ -409,7 +409,7 @@
 }
 
 .admin-chart-plot--blue .admin-chart-bar {
-  background: #7a65a8;
+  background: var(--text-tertiary);
 }
 
 .admin-chart-plot--warning .admin-chart-bar {
@@ -445,7 +445,7 @@
 }
 
 .admin-share-track--blue > span {
-  background: #7a65a8;
+  background: var(--text-tertiary);
 }
 
 .admin-insight-empty {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import "./AdminApp.css";
 import AdminStats from "./AdminStats.jsx";
-import PopcornMark from "./PopcornMark.jsx";
+import { MessageIcon } from "./icons.jsx";
 import { useViewportHeight } from "./useViewportHeight.js";
 
 function formatTime(value) {
@@ -316,7 +316,7 @@ export default function AdminApp() {
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
           <span className="brand-mark">
-            <PopcornMark />
+            <MessageIcon size={18} />
           </span>
           <span className="brand-name">ChatRepos</span>
         </a>
