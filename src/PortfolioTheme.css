@@ -219,7 +219,11 @@ button {
   align-items: start;
   gap: clamp(38px, 6vw, 92px);
   padding-top: clamp(20px, 3vh, 36px);
+  grid-template-areas:
+    "copy story"
+    "copy stats";
   grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -227,6 +231,7 @@ button {
 }
 
 .app-shell .landing-intro-copy {
+  grid-area: copy;
   max-width: none;
   width: 100%;
   padding: 0;
@@ -272,6 +277,7 @@ button {
 }
 
 .app-shell .hero-side-story {
+  grid-area: story;
   display: flex;
   min-height: clamp(420px, 58vh, 620px);
   flex-direction: column;
@@ -328,18 +334,20 @@ button {
 }
 
 .app-shell .hero-stats {
+  grid-area: stats;
   max-width: none;
-  gap: 24px;
-  margin-top: clamp(32px, 4vw, 48px);
+  gap: 8px;
+  margin-top: 0;
+  align-self: start;
 }
 
 .app-shell .hero-stats > div,
 .app-shell .hero-stats > div:not(:first-child) {
   min-height: 0;
-  padding: 0;
+  padding: 10px 12px;
   border: 0;
-  border-radius: 0;
-  background: transparent;
+  border-radius: 8px;
+  background: var(--surface-card-neutral);
 }
 
 .app-shell .hero-stats strong {
@@ -973,7 +981,12 @@ button {
   .app-shell .landing-intro {
     min-height: 0;
     padding-top: 0;
+    grid-template-areas:
+      "copy"
+      "story"
+      "stats";
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
   }
 
   .app-shell .hero-side-story {
