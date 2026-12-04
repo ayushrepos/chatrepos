@@ -279,7 +279,7 @@ button {
 .app-shell .hero-side-story {
   grid-area: story;
   display: flex;
-  min-height: clamp(420px, 58vh, 620px);
+  min-height: clamp(390px, 50vh, 520px);
   flex-direction: column;
   justify-content: space-between;
   gap: 28px;
@@ -728,8 +728,8 @@ button {
   max-width: 620px;
   padding: 24px;
   border: 0;
-  border-radius: 10px;
-  background: var(--surface-card-neutral);
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
