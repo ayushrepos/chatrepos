@@ -122,7 +122,7 @@ export function LegalDocumentDialog({ document, onClose }) {
       >
         <header className="legal-dialog-header">
           <div>
-            <p className="legal-eyebrow">DRAFT FOR REVIEW — SOME LEGAL DETAILS ARE NOT PUBLISHED</p>
+            <p className="legal-eyebrow">DRAFT FOR REVIEW: SOME LEGAL DETAILS ARE NOT PUBLISHED</p>
             <h2 id="legal-dialog-title">{isPrivacy ? "Privacy Policy" : "Terms of Service"}</h2>
           </div>
           <Button
@@ -159,8 +159,8 @@ export function LegalDocumentDialog({ document, onClose }) {
               <h3>Retention and deletion</h3>
               <p>
                 When a random chat ends, or the last member leaves a group or an admin closes it,
-                room-linked records—including messages, photos, voice notes, room details,
-                membership, join requests, and activity events—are deleted from the live
+                room-linked records, including messages, photos, voice notes, room details,
+                membership, join requests, and activity events, are deleted from the live
                 database. Provider-managed backups, operational logs, and browser data may have
                 separate retention; this deletion does not guarantee their immediate removal.
               </p>

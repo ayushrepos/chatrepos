@@ -49,6 +49,17 @@ export function MicIcon(props) {
   );
 }
 
+export function MicOffIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="m3 3 18 18" />
+      <path d="M9 9v2a3 3 0 0 0 5.1 2.1M15 9V6a3 3 0 0 0-5.8-1" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 11.6 4.1M18.5 11a6.5 6.5 0 0 1-.3 1.9" />
+      <path d="M12 17.5V21m-3 0h6" />
+    </Icon>
+  );
+}
+
 export function SmileIcon(props) {
   return (
     <Icon {...props}>

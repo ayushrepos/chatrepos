@@ -44,6 +44,7 @@ export async function onRequest({ request, env }) {
         "SELECT session_id, created_at, last_seen FROM site_presence LIMIT 0",
         "SELECT id, room_id, event_type, actor_type, actor_session_id, subject_session_id, created_at FROM room_events LIMIT 0",
         "SELECT bucket_kind, bucket_start, metric, value FROM usage_metrics LIMIT 0",
+        "SELECT client_id, session_id, created_at, last_seen FROM site_presence_tabs LIMIT 0",
       ].map((sql) => ({ sql, args: [] })),
       "read"
     );

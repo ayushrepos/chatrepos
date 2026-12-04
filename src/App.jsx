@@ -13,9 +13,11 @@ import {
   LockIcon,
   MessageIcon,
   MicIcon,
+  MoonIcon,
   SendIcon,
   SparklesIcon,
   StickerIcon,
+  SunIcon,
   StopIcon,
   UnlockIcon,
   UsersIcon,
@@ -31,6 +33,8 @@ import {
 import { formatClock, formatCount, formatDuration, prepareImage, recorderMimeType } from "./media.js";
 import { useViewportHeight } from "./useViewportHeight.js";
 import { getGroupRoomId } from "./group-room.js";
+import HeroParticles from "./HeroParticles.jsx";
+import { applyTheme, getStoredTheme, storeTheme } from "./theme.jsx";
 
 const PHASE_STORAGE_KEY = "chatrepos_phase";
 const SESSION_ID_STORAGE_KEY = "chatrepos_session_id";
@@ -297,6 +301,7 @@ export default function App() {
   const [statusNote, setStatusNote] = useState("");
   const [sending, setSending] = useState(false);
   const [activity, setActivity] = useState(null);
+  const [theme, setTheme] = useState(getStoredTheme);
   const [pendingImage, setPendingImage] = useState(null);
   const [stickerOpen, setStickerOpen] = useState(false);
   const [lightbox, setLightbox] = useState(null);
@@ -324,6 +329,16 @@ export default function App() {
   const roomCueTimerRef = useRef(null);
 
   useEffect(() => () => window.clearTimeout(roomCueTimerRef.current), []);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    storeTheme(nextTheme);
+    setTheme(nextTheme);
+  }
 
   function scrollToRoom(event, roomTarget) {
     if (
@@ -431,7 +446,7 @@ export default function App() {
         const res = await apiFetch("/api/activity", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: "{}",
+          body: JSON.stringify({ clientId }),
         });
         if (!res.ok) return;
         const data = await res.json();
@@ -443,18 +458,35 @@ export default function App() {
       }
     };
 
+    const leavePresence = () => {
+      const payload = new Blob(
+        [JSON.stringify({ clientId, leaving: true })],
+        { type: "application/json" }
+      );
+      if (!navigator.sendBeacon("/api/activity", payload)) {
+        fetch("/api/activity", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+        }).catch((error) => console.error("Presence update failed.", error));
+      }
+    };
+
     sendBeat();
-    timer = window.setInterval(sendBeat, 5_000);
+    timer = window.setInterval(sendBeat, 3_000);
     const onVisibility = () => {
       if (document.visibilityState === "visible") sendBeat();
     };
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", leavePresence);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", leavePresence);
     };
-  }, []);
+  }, [clientId]);
 
   useEffect(() => {
     if (!pendingImage?.previewUrl) return undefined;
@@ -594,7 +626,11 @@ export default function App() {
         });
         const data = await res.json();
         if (!cancelled && data.status === "matched") {
-          const nextRoomInfo = { type: "random", name: "", code: "" };
+          const nextRoomInfo = {
+            type: "random",
+            name: "",
+            code: "",
+          };
           storeChatState("chatting", data.roomId, nextRoomInfo);
           setRoomId(data.roomId);
           setRoomInfo(nextRoomInfo);
@@ -1338,12 +1374,19 @@ export default function App() {
     <main className={`app-shell${composing ? " app-shell--composing" : ""}`}>
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
-          <span className="brand-mark">
-            <MessageIcon size={18} />
-          </span>
+          <img className="brand-mark" src="/favicon.svg?v=rainbow" alt="" />
           <span className="brand-name">ChatRepos</span>
         </a>
         <div className="topbar-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+            onClick={toggleTheme}
+          >
+            {theme === "dark" ? <SunIcon size={17} /> : <MoonIcon size={17} />}
+          </button>
           <nav className="landing-nav" aria-label="Site information">
             <button type="button" onClick={() => setLegalDocument("privacy")}>Privacy</button>
             <button type="button" onClick={() => setLegalDocument("terms")}>Terms</button>
@@ -1404,7 +1447,7 @@ export default function App() {
                   <Button
                     className="header-action header-action--danger"
                     variant="ghost"
-                    onPress={() => leaveRoom("idle", "Search cancelled.")}
+                    onPress={() => leaveRoom("idle", "")}
                   >
                     Cancel
                   </Button>
@@ -1426,9 +1469,10 @@ export default function App() {
             <div className="home-view">
               <div className="landing-page">
                 <section className="landing-intro">
+                  <HeroParticles />
                   <div className="landing-intro-copy">
                     <p className="landing-eyebrow">
-                      <img className="hero-brand-mark" src="/favicon.svg" alt="" />
+                      <img className="hero-brand-mark" src="/favicon.svg?v=rainbow" alt="" />
                       ChatRepos
                     </p>
                     <h1>
@@ -1482,7 +1526,6 @@ export default function App() {
                       </div>
                     </div>
                   </div>
-                  <div className="landing-hero-art" aria-hidden="true" />
                 </section>
                 <div className="hero-marquee" aria-hidden="true">
                   <div className="hero-marquee-track">
@@ -1608,8 +1651,8 @@ export default function App() {
                       this browser profile. Your age confirmation is saved in this browser until
                       its site data is cleared. While a conversation is active, room details,
                       participant IDs, connection timestamps, message content, photos, and voice
-                      notes are stored in Turso. When it ends, all room-linked records—including
-                      media—are deleted from the live database. Provider backups or operational
+                      notes are stored in Turso. When it ends, all room-linked records, including
+                      media, are deleted from the live database. Provider backups or operational
                       logs may have separate retention.
                     </p>
                     <div className="privacy-facts">
@@ -1627,7 +1670,7 @@ export default function App() {
                           Room and message records are deleted when a participant ends the chat.
                           Closing the last active tab starts the same process after a brief
                           reconnect grace period; if the browser cannot signal closure,
-                          inactivity is detected within 45 seconds. Provider backups or logs may
+                          inactivity is detected within about 10 seconds. Provider backups or logs may
                           have separate retention.
                         </p>
                       </article>
@@ -1695,9 +1738,9 @@ export default function App() {
                       <details>
                         <summary>What does “people online” mean?</summary>
                         <p>
-                          It is a live count of open ChatRepos tabs that have sent a heartbeat in
-                          the last 45 seconds. It is an approximate presence signal, not an
-                          identity or account count.
+                          It is an approximate count of browser sessions with a visible tab that
+                          sent a heartbeat in the last 15 seconds. Closing the last active tab
+                          clears its presence immediately; it is not an identity or account count.
                         </p>
                       </details>
                     </div>

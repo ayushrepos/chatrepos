@@ -560,18 +560,10 @@ a:focus:not(:focus-visible) {
 }
 
 .brand-mark {
-  display: grid;
+  display: block;
   width: 32px;
   height: 32px;
-  place-items: center;
-  border-radius: 9px;
-  background: linear-gradient(145deg, #ffd60a, #ff9f0a 55%, #ff6482);
-  color: #3a2b00;
-}
-
-.brand-mark svg {
-  width: 19px;
-  height: 19px;
+  object-fit: contain;
 }
 
 .brand-name {

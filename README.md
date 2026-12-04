@@ -22,7 +22,7 @@ React · Vite · Cloudflare Pages Functions · Turso (libSQL)
 
 1. Install dependencies with `npm install`.
 2. Copy `.dev.vars.example` to `.dev.vars` and set your Turso database URL, auth token, a private admin password of at least 16 characters, and a separate `SESSION_SECRET` of at least 32 random characters.
-3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, `004_room_lock.sql`, `005_room_events.sql`, `006_usage_metrics.sql`, `007_message_media.sql`, then `008_site_presence.sql`. Run each migration once.
+3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, `004_room_lock.sql`, `005_room_events.sql`, `006_usage_metrics.sql`, `007_message_media.sql`, `008_site_presence.sql`, and `009_fast_visitor_presence.sql`. Run each migration once.
 4. Run `npm run dev` to build the app and start Cloudflare Pages Functions locally with Wrangler.
 
 Back up the database before applying migrations.
@@ -47,7 +47,7 @@ Admin sessions use a signed, HttpOnly, SameSite=Strict cookie. Anonymous chat se
 
 Random one-to-one rooms continue to match automatically. When either participant ends the chat, all room-linked records, including photos and voice notes, are deleted from the live database.
 
-Media flows through `/api/media`: an authenticated participant uploads a binary image or audio body scoped to an active room, receives a media ID, then references it when sending a message. Message polling returns only media metadata (type, size, duration) and the client fetches the binary through the same authenticated endpoint, so listing messages stays fast. The browser compresses images to WebP/JPEG (long edge 1600 px) before upload; uploads are capped at 4 MB and voice notes at three minutes. `GET /api/activity` supplies the homepage presence counts; open tabs post a heartbeat every 15 seconds while visible, and rows older than 45 seconds are pruned.
+Media flows through `/api/media`: an authenticated participant uploads a binary image or audio body scoped to an active room, receives a media ID, then references it when sending a message. Message polling returns only media metadata (type, size, duration) and the client fetches the binary through the same authenticated endpoint, so listing messages stays fast. The browser compresses images to WebP/JPEG (long edge 1600 px) before upload; uploads are capped at 4 MB and voice notes at three minutes. `POST /api/activity` supplies the homepage presence counts; visible tabs post a heartbeat every 3 seconds, stale visitor records expire after 15 seconds, and a closing tab sends a best-effort removal beacon.
 
 Closing a chat tab sends a best-effort disconnect signal. Other participants process it after a short reconnect grace period, so a refresh can resume the same chat. If the browser cannot deliver the signal, inactive members are removed from the database and admin panel on the next presence sweep after 10 seconds without a heartbeat or message. Admins can also run **Clean inactive now** from the dashboard.
 
