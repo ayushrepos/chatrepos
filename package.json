@@ -12,8 +12,6 @@
     "deploy": "npm run build && wrangler pages deploy dist --project-name=chatrepos"
   },
   "dependencies": {
-    "@heroui/react": "^3.2.8",
-    "@heroui/styles": "^3.2.8",
     "@libsql/client": "^0.15.15",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

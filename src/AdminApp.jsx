@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import "./AdminApp.css";
+import AdminStats from "./AdminStats.jsx";
 import PopcornMark from "./PopcornMark.jsx";
 import { useViewportHeight } from "./useViewportHeight.js";
 
@@ -16,6 +17,10 @@ export default function AdminApp() {
   const [roomName, setRoomName] = useState("");
   const [rooms, setRooms] = useState([]);
   const [waitingUsers, setWaitingUsers] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [statsRange, setStatsRange] = useState("hourly");
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState("");
   const [hiddenRoomCodes, setHiddenRoomCodes] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,20 +30,41 @@ export default function AdminApp() {
     const response = await fetch("/api/admin-rooms");
     if (response.status === 401) {
       setAuthenticated(false);
-      return;
+      return false;
     }
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not load rooms.");
     setRooms(data.rooms);
     setWaitingUsers(data.waitingUsers || []);
     setAuthenticated(true);
+    return true;
+  }, []);
+
+  const refreshStats = useCallback(async (silent = false) => {
+    if (!silent) setStatsLoading(true);
+    try {
+      const response = await fetch("/api/admin-stats");
+      if (response.status === 401) {
+        setAuthenticated(false);
+        return;
+      }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load statistics.");
+      setStats(data);
+      setStatsError("");
+    } catch (requestError) {
+      setStatsError(requestError.message);
+    } finally {
+      if (!silent) setStatsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
     let active = true;
     const check = async () => {
       try {
-        await refreshRooms();
+        const authenticatedNow = await refreshRooms();
+        if (authenticatedNow && active) await refreshStats();
       } catch (requestError) {
         if (active) {
           setError(requestError.message);
@@ -50,7 +76,7 @@ export default function AdminApp() {
     return () => {
       active = false;
     };
-  }, [refreshRooms]);
+  }, [refreshRooms, refreshStats]);
 
   useEffect(() => {
     if (!authenticated) return undefined;
@@ -62,12 +88,17 @@ export default function AdminApp() {
         if (active) setError(requestError.message);
       }
     };
-    const timer = setInterval(refresh, 5000);
+    const refreshAnalytics = () => {
+      if (active) refreshStats(true);
+    };
+    const roomsTimer = setInterval(refresh, 5000);
+    const statsTimer = setInterval(refreshAnalytics, 10000);
     return () => {
       active = false;
-      clearInterval(timer);
+      clearInterval(roomsTimer);
+      clearInterval(statsTimer);
     };
-  }, [authenticated, refreshRooms]);
+  }, [authenticated, refreshRooms, refreshStats]);
 
   async function handleLogin(event) {
     event.preventDefault();
@@ -84,6 +115,7 @@ export default function AdminApp() {
       setPassword("");
       setAuthenticated(true);
       await refreshRooms();
+      await refreshStats();
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -99,6 +131,8 @@ export default function AdminApp() {
       if (!response.ok) throw new Error("Could not sign out.");
       setAuthenticated(false);
       setRooms([]);
+      setStats(null);
+      setStatsError("");
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -123,6 +157,7 @@ export default function AdminApp() {
       setRoomName("");
       setNotice(`Room created. Share code ${data.room.code} with participants.`);
       await refreshRooms();
+      await refreshStats(true);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -145,6 +180,7 @@ export default function AdminApp() {
       if (!response.ok) throw new Error(data.error || "Could not close room.");
       setNotice(`${room.name} was closed.`);
       await refreshRooms();
+      await refreshStats(true);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -177,6 +213,7 @@ export default function AdminApp() {
       if (!response.ok) throw new Error(data.error || "Could not update room lock.");
       setNotice(room.locked ? `${room.name} was unlocked.` : `${room.name} was locked.`);
       await refreshRooms();
+      await refreshStats(true);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -217,6 +254,42 @@ export default function AdminApp() {
           : `Participant ${participant.id} was removed from ${room.name}.`
       );
       await refreshRooms();
+      await refreshStats(true);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCleanupInactive() {
+    if (
+      busy ||
+      !window.confirm(
+        "Remove every participant and waiting user that has been inactive for more than 10 seconds?"
+      )
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin-cleanup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "inactive" }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not clean inactive data.");
+      setNotice(
+        `Cleanup complete: ${data.membersRemoved} inactive participants removed, ` +
+          `${data.roomsCleaned} rooms finalized, ${data.waitingRemoved} stale waiting users removed, ` +
+          `${data.requestsCancelled} join requests expired.`
+      );
+      await refreshRooms();
+      await refreshStats(true);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -282,13 +355,30 @@ export default function AdminApp() {
           <div className="admin-heading">
             <div>
               <span className="admin-eyebrow">ADMINISTRATION</span>
-              <h1>Rooms</h1>
-              <p>Connection metadata only. Messages are never shown here.</p>
+              <h1>Dashboard</h1>
+              <p>
+                Real-time rooms, participants, activity graphs, and controls. Message
+                contents are never shown here.
+              </p>
             </div>
-            <span className="admin-live"><span /> Updates every 5 seconds</span>
+            <span className="admin-live"><span /> Rooms every 5s · stats every 10s</span>
           </div>
 
-          <section className="admin-create-card">
+          {error && <p className="admin-error" role="alert">{error}</p>}
+          {notice && <p className="admin-notice" role="status">{notice}</p>}
+          {statsError && <p className="admin-error" role="alert">{statsError}</p>}
+
+          <AdminStats
+            stats={stats}
+            range={statsRange}
+            onRangeChange={setStatsRange}
+            loading={statsLoading}
+            busy={busy}
+            onRefresh={() => refreshStats()}
+            onCleanup={handleCleanupInactive}
+          />
+
+          <section className="admin-create-card admin-create-card--spaced">
             <div>
               <h2>Create a room</h2>
               <p>Room codes are generated automatically. Up to 10 people can join.</p>
@@ -308,9 +398,6 @@ export default function AdminApp() {
               </button>
             </form>
           </section>
-
-          {error && <p className="admin-error" role="alert">{error}</p>}
-          {notice && <p className="admin-notice" role="status">{notice}</p>}
 
           <section className="admin-room-list" aria-label="Active rooms">
             <div className="admin-list-heading">
@@ -399,7 +486,11 @@ export default function AdminApp() {
                         disabled={busy}
                         onClick={() => handleKickParticipant(room, participant)}
                       >
-                        {room.type === "random" ? "End chat" : "Kick"}
+                        {room.type === "random"
+                          ? "End chat"
+                          : participant.online
+                            ? "Kick"
+                            : "Remove inactive"}
                       </button>
                     </li>
                     ))}

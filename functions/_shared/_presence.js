@@ -1,6 +1,9 @@
 export const DISCONNECT_GRACE_MS = 700;
-const HEARTBEAT_TIMEOUT_MS = 45_000;
+export const HEARTBEAT_TIMEOUT_MS = 10_000;
 
+// Removes members that have not sent a heartbeat or message within the
+// inactivity window. The room-level side effects are kept in one batch so a
+// disconnect can never leave a half-closed room behind.
 export async function finalizeInactiveMembers(db, roomId, now) {
   const pending = await db.execute({
     sql: `SELECT session_id FROM room_members
@@ -12,7 +15,7 @@ export async function finalizeInactiveMembers(db, roomId, now) {
     args: [roomId, now - DISCONNECT_GRACE_MS, now - HEARTBEAT_TIMEOUT_MS],
   });
 
-  if (pending.rows.length === 0) return;
+  if (pending.rows.length === 0) return 0;
 
   const statements = [];
   for (const { session_id: sessionId } of pending.rows) {
@@ -132,6 +135,15 @@ export async function finalizeInactiveMembers(db, roomId, now) {
         args: [roomId, roomId, sessionId],
       },
       {
+        sql: `DELETE FROM message_media
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      },
+      {
         sql: `DELETE FROM rooms
               WHERE id = ? AND status = 'closed' AND closed_by = ?`,
         args: [roomId, sessionId],
@@ -139,5 +151,85 @@ export async function finalizeInactiveMembers(db, roomId, now) {
     );
   }
 
+  // A member row is only useful while it represents a live participant. Left
+  // rows are removed from the database as soon as the room has been finalized.
+  statements.push({
+    sql: "DELETE FROM room_members WHERE room_id = ? AND left_at IS NOT NULL",
+    args: [roomId],
+  });
+  // Stale pending requests disappear from the host panel after the same
+  // inactivity window. They are cancelled rather than deleted so a returning
+  // visitor sees a clear "request cancelled" state instead of a missing room.
+  statements.push({
+    sql: `UPDATE room_join_requests
+          SET status = 'cancelled', decided_at = ?
+          WHERE room_id = ? AND status = 'pending'
+            AND COALESCE(last_seen, created_at) <= ?`,
+    args: [now, roomId, now - HEARTBEAT_TIMEOUT_MS],
+  });
+
   await db.batch(statements, "write");
+  return pending.rows.length;
+}
+
+// Global sweep used by the admin dashboard and cleanup control. It finds every
+// room with inactive members, then prunes stale waiting users and requests.
+export async function cleanupInactiveData(db, now = Date.now()) {
+  const staleRooms = await db.execute({
+    sql: `SELECT room_id, COUNT(*) AS member_count FROM room_members
+          WHERE left_at IS NULL
+            AND (
+              disconnect_requested_at <= ?
+              OR last_seen <= ?
+            )
+          GROUP BY room_id`,
+    args: [now - DISCONNECT_GRACE_MS, now - HEARTBEAT_TIMEOUT_MS],
+  });
+
+  let membersRemoved = 0;
+  for (const row of staleRooms.rows) {
+    membersRemoved += Number(row.member_count) || 0;
+    await finalizeInactiveMembers(db, row.room_id, now);
+  }
+
+  const waiting = await db.execute({
+    sql: "DELETE FROM waiting_users WHERE created_at <= ?",
+    args: [now - HEARTBEAT_TIMEOUT_MS],
+  });
+  const expiredRequests = await db.execute({
+    sql: `UPDATE room_join_requests
+          SET status = 'cancelled', decided_at = ?
+          WHERE status = 'pending'
+            AND COALESCE(last_seen, created_at) <= ?`,
+    args: [now, now - HEARTBEAT_TIMEOUT_MS],
+  });
+  const oldRequests = await db.execute({
+    sql: `DELETE FROM room_join_requests
+          WHERE status != 'pending'
+            AND COALESCE(decided_at, created_at) <= ?`,
+    args: [now - 3_600_000],
+  });
+  const leftRecords = await db.execute({
+    sql: "DELETE FROM room_members WHERE left_at IS NOT NULL AND left_at <= ?",
+    args: [now - HEARTBEAT_TIMEOUT_MS],
+  });
+  const stalePresence = await db.execute({
+    sql: "DELETE FROM site_presence WHERE last_seen <= ?",
+    args: [now - 45_000],
+  });
+  const orphanMedia = await db.execute({
+    sql: `DELETE FROM message_media
+          WHERE room_id NOT IN (SELECT id FROM rooms)`,
+  });
+
+  return {
+    roomsCleaned: staleRooms.rows.length,
+    membersRemoved,
+    waitingRemoved: waiting.rowsAffected || 0,
+    requestsCancelled: expiredRequests.rowsAffected || 0,
+    oldRequestsRemoved: oldRequests.rowsAffected || 0,
+    leftRecordsRemoved: leftRecords.rowsAffected || 0,
+    stalePresenceRemoved: stalePresence.rowsAffected || 0,
+    orphanMediaRemoved: orphanMedia.rowsAffected || 0,
+  };
 }

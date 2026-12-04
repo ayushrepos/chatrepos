@@ -6,10 +6,13 @@
 
 - Anonymous random one-to-one matching
 - Create and join named group rooms with 8-digit numeric codes and a 10-member limit; room creators join automatically, approve new members, and pass host controls to the earliest remaining member when leaving
+- Photo, voice note, and sticker messages in one-to-one and group chats; images are compressed in the browser, voice notes are capped at three minutes, and media is fetched on demand through an authenticated endpoint
+- Live "people online" presence and activity counts on the homepage, updated from a lightweight heartbeat while a tab is visible
+- Light, dark, and system themes with a persistent theme toggle
 - Group-room activity notices show member departures, host/admin removals, and room locks or unlocks while the room remains active
 - Admin dashboard for creating and monitoring rooms, viewing and kicking group-room participants, locking rooms, and closing rooms
-- Chat and room records are stored in Turso while a conversation is active; all room-linked records are deleted from the live database when a random chat ends, the last group member leaves, or an admin closes the room. Provider-managed backups or operational logs may have separate retention.
-- Responsive, minimal interface; no user accounts required
+- Chat and room records are stored in Turso while a conversation is active; all room-linked records, including uploaded media, are deleted from the live database when a random chat ends, the last group member leaves, or an admin closes the room. Provider-managed backups or operational logs may have separate retention.
+- Responsive interface with bundled shadcn-style primitives; no user accounts required
 
 ## Tech stack
 
@@ -19,7 +22,7 @@ React · Vite · Cloudflare Pages Functions · Turso (libSQL)
 
 1. Install dependencies with `npm install`.
 2. Copy `.dev.vars.example` to `.dev.vars` and set your Turso database URL, auth token, a private admin password of at least 16 characters, and a separate `SESSION_SECRET` of at least 32 random characters.
-3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, `004_room_lock.sql`, then `005_room_events.sql`. Run each migration once.
+3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, `004_room_lock.sql`, `005_room_events.sql`, `006_usage_metrics.sql`, `007_message_media.sql`, then `008_site_presence.sql`. Run each migration once.
 4. Run `npm run dev` to build the app and start Cloudflare Pages Functions locally with Wrangler.
 
 Back up the database before applying migrations.
@@ -38,13 +41,15 @@ Back up the database before applying migrations.
 
 The Pages Functions are in `functions/api/`; their file paths map directly to `/api/*`. Turso remains the database. Cloudflare supplies the visitor country code used by the age-gate country suggestion.
 
-Open `/api/health` on the deployed site to check that the runtime database secrets, Turso connection, and required schema are available. The response never includes secret values.
+Open `/api/health` on the deployed site to check that the runtime database secrets, Turso connection, and required schema are available. The response never includes secret values. The admin dashboard shows authenticated, real aggregate statistics and hourly/daily activity graphs from the `usage_metrics` table; the numbers are recorded by database triggers and are not sample data.
 
-Admin sessions use a signed, HttpOnly, SameSite=Strict cookie. Anonymous chat sessions use a separate server-issued, signed, HttpOnly, SameSite=Lax cookie; the public session ID is only an identifier and is never accepted as proof of identity. The dashboard shows room codes, anonymous participant identifiers, connection state, and join times; it does not display message contents. Codes can be copied or concealed in the dashboard and in group rooms. Admins and the current group-room host can view participants, kick members, and lock or unlock a room. If the host is kicked or leaves, host controls transfer to the earliest remaining member. Locking a group room rejects pending join requests and prevents new participants from joining, while current participants can continue chatting. Group rooms allow up to 10 active members. Hosts approve new join requests. When an individual leaves, the remaining members and messages stay in the room while it remains active. When the last member leaves or an admin closes the room, all room-linked records (including messages, participant records, join requests, and activity events) are deleted from the live database. Provider-managed backups and operational logs may have separate retention.
+Admin sessions use a signed, HttpOnly, SameSite=Strict cookie. Anonymous chat sessions use a separate server-issued, signed, HttpOnly, SameSite=Lax cookie; the public session ID is only an identifier and is never accepted as proof of identity. The dashboard shows room codes, anonymous participant identifiers, connection state, and join times; it does not display message contents. Codes can be copied or concealed in the dashboard and in group rooms. Admins and the current group-room host can view participants, kick members, and lock or unlock a room. If the host is kicked or leaves, host controls transfer to the earliest remaining member. Locking a group room rejects pending join requests and prevents new participants from joining, while current participants can continue chatting. Group rooms allow up to 10 active members. Hosts approve new join requests. When an individual leaves, the remaining members and messages stay in the room while it remains active. When the last member leaves or an admin closes the room, all room-linked records (including messages, photos, voice notes, participant records, join requests, and activity events) are deleted from the live database. Provider-managed backups and operational logs may have separate retention.
 
-Random one-to-one rooms continue to match automatically. When either participant ends the chat, all room-linked records are deleted from the live database.
+Random one-to-one rooms continue to match automatically. When either participant ends the chat, all room-linked records, including photos and voice notes, are deleted from the live database.
 
-Closing a chat tab sends a best-effort disconnect signal. Other participants process it after a short reconnect grace period, so a refresh can resume the same chat. If the browser cannot deliver the signal, inactive members are removed on the next poll after 45 seconds.
+Media flows through `/api/media`: an authenticated participant uploads a binary image or audio body scoped to an active room, receives a media ID, then references it when sending a message. Message polling returns only media metadata (type, size, duration) and the client fetches the binary through the same authenticated endpoint, so listing messages stays fast. The browser compresses images to WebP/JPEG (long edge 1600 px) before upload; uploads are capped at 4 MB and voice notes at three minutes. `GET /api/activity` supplies the homepage presence counts; open tabs post a heartbeat every 15 seconds while visible, and rows older than 45 seconds are pruned.
+
+Closing a chat tab sends a best-effort disconnect signal. Other participants process it after a short reconnect grace period, so a refresh can resume the same chat. If the browser cannot deliver the signal, inactive members are removed from the database and admin panel on the next presence sweep after 10 seconds without a heartbeat or message. Admins can also run **Clean inactive now** from the dashboard.
 
 ## Security
 
@@ -52,7 +57,7 @@ Closing a chat tab sends a best-effort disconnect signal. Other participants pro
 - **No credential leaks.** `/api/match` no longer returns the partner's session ID, and group endpoints no longer return `hostSessionId`. Host permissions are checked against the authenticated session in SQL.
 - **Input ownership.** Message senders, leave/disconnect actors, join-request hosts, and room-management actors are derived from the session cookie, never from request fields.
 - **Rate limits.** In-memory fixed-window limits apply per session and per IP across session bootstrap, matching, messaging, room creation/join/management, leave/disconnect, health, and admin login. Cloudflare may run multiple isolates, so for a custom domain attached to your own Cloudflare zone, also add edge rate-limiting rules under **Security → WAF → Rate limiting rules** for `/api/admin-login`, `/api/room-join`, `/api/room-create`, `/api/messages`, and `/api/health`. The shared `*.pages.dev` hostname cannot carry user-defined WAF rules; Cloudflare's built-in DDoS protection still applies there.
-- **Input limits.** POST routes require a same-origin `Origin`/`Sec-Fetch-Site`, `application/json`, and at most 16 KB of body data. Message text is capped at 1,000 characters, room names at 60, and room codes must be exactly 8 digits.
+- **Input limits.** JSON POST routes require a same-origin `Origin`/`Sec-Fetch-Site`, `application/json`, and at most 16 KB of body data. Media uploads are the exception: they send a binary body restricted to an approved image or audio MIME type, capped at 4 MB and rate-limited per session and IP. Message text is capped at 1,000 characters, stickers at 32, room names at 60, and room codes must be exactly 8 digits.
 - **CSRF and headers.** `public/_headers` sets HSTS, CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP, CORP, and no-sniff headers. API responses repeat the important headers.
 - **Secrets.** Keep `.env` and `.dev.vars` out of version control. Use a `SESSION_SECRET` that is separate from `ADMIN_PASSWORD`, rotate both if exposed, and run `npm audit` after dependency changes.
 

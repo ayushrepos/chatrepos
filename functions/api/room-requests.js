@@ -30,6 +30,15 @@ export async function onRequest({ request: req, env }) {
       return json({ error: "roomId is required." }, { status: 400 });
     }
 
+    // Keep waiting requests alive without writing on every single poll.
+    const seenAt = Date.now();
+    await db.execute({
+      sql: `UPDATE room_join_requests SET last_seen = ?
+            WHERE room_id = ? AND session_id = ? AND status = 'pending'
+              AND COALESCE(last_seen, 0) <= ?`,
+      args: [seenAt, roomId, sessionId, seenAt - 4_000],
+    });
+
     const result = await db.execute({
       sql: `SELECT jr.status, r.status AS room_status, r.name, r.code,
                    r.host_session_id, r.locked,

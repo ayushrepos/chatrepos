@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Input } from "@heroui/react";
+import { Button, Input } from "./ui.jsx";
 import PopcornMark from "./PopcornMark.jsx";
 
 function keepInputVisible(event) {
@@ -78,7 +78,7 @@ export function AgeGate({ country, onAccept, onOpenPolicy }) {
               </Button>
               <Button
                 className="age-decline-button"
-                variant="tertiary"
+                variant="ghost"
                 onPress={() => setDenied(true)}
               >
                 I don’t meet it
@@ -128,7 +128,7 @@ export function LegalDocumentDialog({ document, onClose }) {
           <Button
             aria-label="Close legal document"
             className="legal-close-button"
-            variant="tertiary"
+            variant="ghost"
             onPress={onClose}
           >
             ×
@@ -142,10 +142,12 @@ export function LegalDocumentDialog({ document, onClose }) {
               <p>
                 ChatRepos does not require an account. It uses a browser-stored session
                 identifier and age-confirmation flag, as well as room names and codes,
-                participant identifiers, connection times, and the messages people send. The
-                age flag remains in this browser until its site data is cleared. Cloudflare may
-                provide country-level location for the age confirmation; the app does not
-                request precise location for that check.
+                participant identifiers, connection times, messages, photos, and voice notes
+                people send. The age flag remains in this browser until its site data is
+                cleared. Cloudflare may provide country-level location for the age confirmation;
+                the app does not request precise location for that check. While a tab is open,
+                the site stores a short-lived presence timestamp so it can show an approximate
+                count of people online.
               </p>
               <h3>Storage and service providers</h3>
               <p>
@@ -157,10 +159,10 @@ export function LegalDocumentDialog({ document, onClose }) {
               <h3>Retention and deletion</h3>
               <p>
                 When a random chat ends, or the last member leaves a group or an admin closes it,
-                room-linked records—including messages, room details, membership, join requests,
-                and activity events—are deleted from the live database. Provider-managed
-                backups, operational logs, and browser data may have separate retention; this
-                deletion does not guarantee their immediate removal.
+                room-linked records—including messages, photos, voice notes, room details,
+                membership, join requests, and activity events—are deleted from the live
+                database. Provider-managed backups, operational logs, and browser data may have
+                separate retention; this deletion does not guarantee their immediate removal.
               </p>
               <h3>Your choices and privacy requests</h3>
               <p>
