@@ -523,6 +523,18 @@ export default function App() {
     });
   }
 
+  function backToHome() {
+    storeChatState("idle");
+    setRoomId(null);
+    setRoomInfo({ type: "random", name: "", code: "" });
+    setMessages([]);
+    setRoomEvents([]);
+    setJoinRequests([]);
+    setPendingJoin(null);
+    setStatusNote("");
+    setPhase("idle");
+  }
+
   useEffect(() => {
     if (phase !== "searching") return;
     let cancelled = false;
@@ -1354,6 +1366,15 @@ export default function App() {
                     Cancel
                   </Button>
                 )}
+                {phase === "left" && (
+                  <Button
+                    className="header-action"
+                    variant="secondary"
+                    onPress={backToHome}
+                  >
+                    Back to home
+                  </Button>
+                )}
               </>
             )}
           </header>
@@ -1412,6 +1433,27 @@ export default function App() {
                       </div>
                     </div>
                   </div>
+                  <aside className="hero-side-story" aria-label="Make room for conversation">
+                    <p className="hero-side-kicker">
+                      <span className="hero-highlight-dot hero-highlight-dot--green" />
+                      MAKE ROOM FOR A REAL CONVERSATION
+                    </p>
+                    <h2 className="hero-side-heading">
+                      Say hello.
+                      <br />
+                      Share a story.
+                      <br />
+                      <span>Stay awhile.</span>
+                    </h2>
+                    <p className="hero-side-description">
+                      From a quick first message to a group chat that keeps going, start
+                      wherever feels right.
+                    </p>
+                    <div className="hero-side-footer">
+                      <span>No account needed</span>
+                      <span>Open conversation</span>
+                    </div>
+                  </aside>
                   <div className="landing-hero-art" aria-hidden="true">
                     <span className="hero-orb hero-orb--one" />
                     <span className="hero-orb hero-orb--two" />
