@@ -122,6 +122,36 @@ export async function onRequest({ request: req, env }) {
         args: [roomId, sessionId, leftAt, roomId, sessionId],
       });
       statements.push({
+        sql: `DELETE FROM room_events
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND room_type = 'group'
+                    AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      });
+      statements.push({
+        sql: `DELETE FROM room_join_requests
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND room_type = 'group'
+                    AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      });
+      statements.push({
+        sql: `DELETE FROM room_members
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND room_type = 'group'
+                    AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      });
+      statements.push({
         sql: `DELETE FROM messages
               WHERE room_id = ?
                 AND EXISTS (
@@ -162,6 +192,33 @@ export async function onRequest({ request: req, env }) {
                   WHERE id = ? AND status = 'closed' AND closed_by = ?
                 )`,
         args: [Date.now(), roomId, roomId, sessionId],
+      });
+      statements.push({
+        sql: `DELETE FROM room_events
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      });
+      statements.push({
+        sql: `DELETE FROM room_join_requests
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      });
+      statements.push({
+        sql: `DELETE FROM room_members
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
       });
       statements.push({
         sql: `DELETE FROM messages

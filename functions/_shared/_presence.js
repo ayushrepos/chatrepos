@@ -135,6 +135,33 @@ export async function finalizeInactiveMembers(db, roomId, now) {
         args: [roomId, leftAt, roomId, sessionId],
       },
       {
+        sql: `DELETE FROM room_events
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      },
+      {
+        sql: `DELETE FROM room_join_requests
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      },
+      {
+        sql: `DELETE FROM room_members
+              WHERE room_id = ?
+                AND EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND status = 'closed' AND closed_by = ?
+                )`,
+        args: [roomId, roomId, sessionId],
+      },
+      {
         sql: `DELETE FROM messages
               WHERE room_id = ?
                 AND EXISTS (
