@@ -2,8 +2,6 @@ import "./App.css";
 import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "./ui.jsx";
 import { AgeGate, LegalDocumentDialog } from "./LegalDialogs.jsx";
-import PopcornMark from "./PopcornMark.jsx";
-import ThemeToggle from "./theme.jsx";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -1273,17 +1271,16 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
           <span className="brand-mark">
-            <PopcornMark />
+            <MessageIcon size={18} />
           </span>
           <span className="brand-name">ChatRepos</span>
         </a>
         <div className="topbar-actions">
-          <nav className="landing-nav" aria-label="Legal and page links">
+          <nav className="landing-nav" aria-label="Site information">
             <button type="button" onClick={() => setLegalDocument("privacy")}>Privacy</button>
             <button type="button" onClick={() => setLegalDocument("terms")}>Terms</button>
             {phase === "idle" && <a href="#faqs">FAQs</a>}
           </nav>
-          <ThemeToggle />
         </div>
       </header>
 
@@ -1386,8 +1383,8 @@ export default function App() {
                     <span className="hero-spark hero-spark--one">✦</span>
                     <span className="hero-spark hero-spark--two">✦</span>
                     <div className="hero-bubble hero-bubble--one">Hey! How’s your day going?</div>
-                    <div className="hero-bubble hero-bubble--two">Pretty good 😄 just joined</div>
-                    <div className="hero-bubble hero-bubble--three">Same! See you at 7 🍕</div>
+                    <div className="hero-bubble hero-bubble--two">I just joined the conversation.</div>
+                    <div className="hero-bubble hero-bubble--three">Talk to you soon.</div>
                     <div className="hero-typing">
                       <span />
                       <span />
