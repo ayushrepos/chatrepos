@@ -27,9 +27,9 @@ export async function onRequest({ request: req, env }) {
   }
   const sessionId = session.sessionId;
 
-  const limited = rateLimit(req, "match", 40, 60_000, sessionId);
+  const limited = rateLimit(req, "match", 90, 60_000, sessionId);
   if (!limited.ok) return tooManyRequests(limited.retryAfter);
-  const limitedByIp = rateLimit(req, "match-ip", 60, 60_000);
+  const limitedByIp = rateLimit(req, "match-ip", 150, 60_000);
   if (!limitedByIp.ok) return tooManyRequests(limitedByIp.retryAfter);
 
   const db = getDb(env);
