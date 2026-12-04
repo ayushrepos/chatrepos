@@ -378,10 +378,12 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    let polling = false;
     let timer = null;
 
     const sendBeat = async () => {
-      if (document.visibilityState === "hidden") return;
+      if (polling || document.visibilityState === "hidden") return;
+      polling = true;
       try {
         const res = await apiFetch("/api/activity", {
           method: "POST",
@@ -393,11 +395,13 @@ export default function App() {
         if (!cancelled) setActivity(data);
       } catch {
         // Presence is decorative; chat keeps working when the heartbeat fails.
+      } finally {
+        polling = false;
       }
     };
 
     sendBeat();
-    timer = window.setInterval(sendBeat, 15_000);
+    timer = window.setInterval(sendBeat, 5_000);
     const onVisibility = () => {
       if (document.visibilityState === "visible") sendBeat();
     };
