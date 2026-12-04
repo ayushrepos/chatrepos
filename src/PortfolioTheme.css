@@ -362,7 +362,7 @@ button {
 .app-shell .hero-stats {
   max-width: 560px;
   gap: 0;
-  margin: 34px auto 0;
+  margin: 62px auto 0;
   align-self: auto;
 }
 
@@ -1104,7 +1104,7 @@ button {
     display: grid;
     width: 100%;
     max-width: 380px;
-    margin-top: 28px;
+    margin-top: 44px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 16px;
   }
