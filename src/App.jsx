@@ -1409,6 +1409,24 @@ export default function App() {
                         Create a room
                       </a>
                     </div>
+                    <div className="hero-stats" aria-label="Live site activity">
+                      <div>
+                        <strong>{activity ? formatCount(activity.onlineVisitors) : "—"}</strong>
+                        <span>online</span>
+                      </div>
+                      <div>
+                        <strong>{activity ? formatCount(activity.activeChatters) : "—"}</strong>
+                        <span>in chats</span>
+                      </div>
+                      <div>
+                        <strong>{activity ? formatCount(activity.waitingUsers) : "—"}</strong>
+                        <span>waiting</span>
+                      </div>
+                      <div>
+                        <strong>{activity ? formatCount(activity.activeRooms) : "—"}</strong>
+                        <span>rooms</span>
+                      </div>
+                    </div>
                     <div className="hero-highlights" aria-label="Ways to connect">
                       <span><i className="hero-highlight-dot hero-highlight-dot--blue" />Quick one-to-one chats</span>
                       <span><i className="hero-highlight-dot hero-highlight-dot--green" />Private group rooms</span>
@@ -1436,24 +1454,6 @@ export default function App() {
                       <span>Open conversation</span>
                     </div>
                   </aside>
-                  <div className="hero-stats" aria-label="Live site activity">
-                    <div>
-                      <strong>{activity ? formatCount(activity.onlineVisitors) : "—"}</strong>
-                      <span>online</span>
-                    </div>
-                    <div>
-                      <strong>{activity ? formatCount(activity.activeChatters) : "—"}</strong>
-                      <span>in chats</span>
-                    </div>
-                    <div>
-                      <strong>{activity ? formatCount(activity.waitingUsers) : "—"}</strong>
-                      <span>waiting</span>
-                    </div>
-                    <div>
-                      <strong>{activity ? formatCount(activity.activeRooms) : "—"}</strong>
-                      <span>rooms</span>
-                    </div>
-                  </div>
                   <div className="landing-hero-art" aria-hidden="true">
                     <span className="hero-orb hero-orb--one" />
                     <span className="hero-orb hero-orb--two" />
