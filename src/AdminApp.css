@@ -1,32 +1,4 @@
 .admin-shell {
-  --background: #f5f6fa;
-  --background-elevated: #ffffff;
-  --surface: #ffffff;
-  --surface-soft: #f8f9fd;
-  --surface-muted: #eceef5;
-  --text: #191b20;
-  --text-secondary: #44474f;
-  --text-tertiary: #727782;
-  --border: #e0e2e9;
-  --border-strong: #c4c7d0;
-  --divider: #e6e7ed;
-  --accent: #4a5e9a;
-  --accent-hover: #3e528d;
-  --accent-press: #34477f;
-  --accent-soft: #e0e6ff;
-  --accent-ink: #354a85;
-  --on-accent: #ffffff;
-  --online: #39734a;
-  --online-soft: #e1f1e4;
-  --success: #326b40;
-  --danger: #ba1a1a;
-  --danger-soft: #ffdad6;
-  --warning: #795900;
-  --warning-soft: #f8e9b9;
-  --shadow-xs: 0 1px 2px rgb(28 35 54 / 5%);
-  --shadow-sm: 0 2px 8px rgb(28 35 54 / 7%);
-  --shadow-md: 0 8px 28px rgb(28 35 54 / 12%);
-
   min-height: 100dvh;
   overflow-y: auto;
   background: var(--background);
@@ -34,73 +6,11 @@
   font-family: "Google Sans", "Roboto", "Segoe UI", system-ui, sans-serif;
 }
 
-:root[data-theme="dark"] .admin-shell {
-  --background: #111318;
-  --background-elevated: #1b1d24;
-  --surface: #1b1d24;
-  --surface-soft: #22252d;
-  --surface-muted: #2c303a;
-  --text: #e3e2e9;
-  --text-secondary: #c4c6d0;
-  --text-tertiary: #a1a4ae;
-  --border: #3b3e48;
-  --border-strong: #555965;
-  --divider: #343741;
-  --accent: #b7c4ff;
-  --accent-hover: #cad3ff;
-  --accent-press: #dce1ff;
-  --accent-soft: #303b61;
-  --accent-ink: #dce1ff;
-  --on-accent: #26345d;
-  --online: #8bd19b;
-  --online-soft: #233d2a;
-  --success: #a7d9ae;
-  --danger: #ffb4ab;
-  --danger-soft: #5a2926;
-  --warning: #e8c66c;
-  --warning-soft: #493b19;
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 16%);
-  --shadow-sm: 0 2px 8px rgb(0 0 0 / 20%);
-  --shadow-md: 0 8px 28px rgb(0 0 0 / 30%);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .admin-shell {
-    --background: #111318;
-    --background-elevated: #1b1d24;
-    --surface: #1b1d24;
-    --surface-soft: #22252d;
-    --surface-muted: #2c303a;
-    --text: #e3e2e9;
-    --text-secondary: #c4c6d0;
-    --text-tertiary: #a1a4ae;
-    --border: #3b3e48;
-    --border-strong: #555965;
-    --divider: #343741;
-    --accent: #b7c4ff;
-    --accent-hover: #cad3ff;
-    --accent-press: #dce1ff;
-    --accent-soft: #303b61;
-    --accent-ink: #dce1ff;
-    --on-accent: #26345d;
-    --online: #8bd19b;
-    --online-soft: #233d2a;
-    --success: #a7d9ae;
-    --danger: #ffb4ab;
-    --danger-soft: #5a2926;
-    --warning: #e8c66c;
-    --warning-soft: #493b19;
-    --shadow-xs: 0 1px 2px rgb(0 0 0 / 16%);
-    --shadow-sm: 0 2px 8px rgb(0 0 0 / 20%);
-    --shadow-md: 0 8px 28px rgb(0 0 0 / 30%);
-  }
-}
-
 .admin-shell .topbar {
   position: sticky;
   z-index: 5;
   top: 0;
-  min-height: 68px;
+  min-height: 72px;
   border-bottom: 1px solid var(--divider);
   background: color-mix(in srgb, var(--background) 92%, transparent);
   backdrop-filter: blur(18px);
