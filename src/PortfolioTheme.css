@@ -167,6 +167,21 @@ button {
 }
 
 .topbar .landing-nav button,
+.topbar .landing-nav a,
+.topbar .landing-nav a:hover,
+.topbar .landing-nav a:focus,
+.topbar .landing-nav a:focus-visible,
+.topbar .landing-nav a:active,
+.topbar .landing-nav a:visited,
+.topbar .landing-nav button:hover,
+.topbar .landing-nav button:focus,
+.topbar .landing-nav button:focus-visible {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+  border-bottom: 0 !important;
+}
+
+.topbar .landing-nav button,
 .topbar .landing-nav a {
   display: inline-flex;
   min-height: 36px;
