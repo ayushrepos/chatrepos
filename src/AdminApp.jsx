@@ -370,7 +370,7 @@ export default function AdminApp() {
                 contents are never shown here.
               </p>
             </div>
-            <span className="admin-live"><span /> Rooms every 5s Â· stats every 10s</span>
+  
           </div>
 
           {error && <p className="admin-error" role="alert">{error}</p>}
