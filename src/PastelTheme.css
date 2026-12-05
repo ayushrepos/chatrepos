@@ -359,32 +359,9 @@ body {
     var(--surface);
 }
 
-.app-shell .landing-intro::after {
-  content: "";
-  position: absolute;
-  top: -110px;
-  right: -80px;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  background: var(--gradient-hero);
-  opacity: 0.14;
-  filter: blur(10px);
-  pointer-events: none;
-}
-
 .app-shell .landing-intro-copy {
   position: relative;
   z-index: 1;
-}
-
-.app-shell .landing-intro .landing-eyebrow {
-  margin: 0 0 14px;
-  color: var(--accent-ink);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
 }
 
 .app-shell .landing-intro-copy {
@@ -452,7 +429,7 @@ body {
 
 .app-shell .hero-action--primary:hover:not(:disabled),
 .app-shell .hero-actions .hero-action--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--accent);
   color: var(--on-accent);
   transform: none;
 }
@@ -464,7 +441,7 @@ body {
 }
 
 .app-shell .hero-action--create:hover {
-  background: color-mix(in srgb, var(--surface-card-neutral) 84%, var(--text) 16%);
+  background: var(--surface-card-neutral);
   transform: none;
 }
 
@@ -475,7 +452,7 @@ body {
 }
 
 .app-shell .hero-action--join:hover {
-  background: color-mix(in srgb, var(--surface-card-join) 84%, var(--text) 16%);
+  background: var(--surface-card-join);
 }
 
 .app-shell .hero-stats {
@@ -526,7 +503,7 @@ body {
 
 :root[data-theme] .app-shell .hero-actions .hero-action--primary:hover:not(:disabled),
 :root[data-theme] .app-shell .hero-action--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--accent);
   color: var(--on-accent);
 }
 
@@ -541,11 +518,11 @@ body {
 }
 
 :root[data-theme] .app-shell .hero-action--create:hover {
-  background: color-mix(in srgb, var(--surface-card-neutral) 84%, var(--text) 16%);
+  background: var(--surface-card-neutral);
 }
 
 :root[data-theme] .app-shell .hero-action--join:hover {
-  background: color-mix(in srgb, var(--surface-card-join) 84%, var(--text) 16%);
+  background: var(--surface-card-join);
 }
 
 :root[data-theme] .app-shell .hero-stats > div,
