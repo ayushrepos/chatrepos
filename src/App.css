@@ -944,13 +944,13 @@ a:focus:not(:focus-visible) {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  padding-right: clamp(10px, 1.4vw, 20px);
+  padding-right: clamp(8px, 1vw, 16px);
   border-right: 1px solid var(--divider);
   text-align: left;
 }
 
 .hero-stats > div:not(:first-child) {
-  padding-left: clamp(10px, 1.4vw, 20px);
+  padding-left: clamp(8px, 1vw, 16px);
 }
 
 .hero-stats > div:last-child {
