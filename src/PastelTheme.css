@@ -21,11 +21,11 @@
   --surface-soft: #f3f3fc;
   --surface-muted: #dfe3f7;
   --surface-inverse: #2f2a3b;
-  --surface-card-neutral: #dfe3f7;
-  --surface-card-random: #dde4f8;
-  --surface-card-group: #e2e1fb;
-  --surface-card-join: #e7e1fa;
-  --surface-card-roster: #e3e0f8;
+  --surface-card-neutral: #c1c7e1;
+  --surface-card-random: #c2c5e0;
+  --surface-card-group: #c2c4e6;
+  --surface-card-join: #c7cff7;
+  --surface-card-roster: #c3c5e1;
 
   --text: #2c2839;
   --text-secondary: #625c78;
@@ -1103,11 +1103,10 @@ body {
   background: var(--surface);
 }
 
-.app-shell .age-gate-backdrop,
-.app-shell .legal-dialog-backdrop {
-  background: rgba(30, 27, 42, 0.4);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+.app-shell .age-gate-backdrop,.app-shell .legal-dialog-backdrop {
+  background: rgba(30, 27, 42, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 .app-shell .legal-close-button {
@@ -1249,7 +1248,7 @@ body {
   }
 
   :root[data-theme] .app-shell .conversation-header {
-    margin: 6px 6px 0;
+    margin: 12px 6px 12px;
     border-radius: 18px;
   }
 
