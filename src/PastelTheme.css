@@ -1368,3 +1368,49 @@ body {
     font-size: 14px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   No hover feedback on cards or the stat numbers
+   -------------------------------------------------------------------------- */
+
+.app-shell .landing-intro:hover,
+.app-shell .landing-intro:hover *,
+.app-shell .landing-options:hover *,
+.app-shell .landing-option:hover,
+.app-shell .landing-option--random:hover,
+.app-shell .landing-option--group:hover,
+.app-shell .landing-option--join:hover,
+.app-shell .feature-strip > div:hover,
+.app-shell .landing-info-section:hover,
+.app-shell .hero-stats:hover,
+.app-shell .hero-stats > div:hover,
+.admin-shell .admin-stat-card:hover,
+.admin-shell .admin-insight-card:hover,
+.admin-shell .admin-chart-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.app-shell .landing-option--random:hover {
+  background: var(--surface-card-random);
+}
+
+.app-shell .landing-option--group:hover {
+  background: var(--surface-card-group);
+}
+
+.app-shell .landing-option--join:hover {
+  background: var(--surface-card-join);
+}
+
+.app-shell .landing-info-section:hover {
+  background: var(--surface-card-neutral);
+}
+
+.app-shell .feature-strip > div:hover {
+  background: var(--surface-card-neutral);
+}
+
+.app-shell .landing-intro:hover {
+  background: var(--surface);
+}
