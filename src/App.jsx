@@ -279,8 +279,8 @@ function RoomScrollCue({ text }) {
   return (
     <div className="room-scroll-cue" role="status">
       <svg viewBox="0 0 48 34" aria-hidden="true">
-        <path d="M43 4c-9 0-13 4-16 11S19 27 8 29" />
-        <path d="m15 22-7 7 8 1" />
+        <path d="M40 4c-10 0-16 5-20 12s-8 9-11 10" />
+        <path d="M16 20 9 26l8 4" />
       </svg>
       <span>{text}</span>
     </div>
