@@ -1145,7 +1145,19 @@ body {
 
 .app-shell .room-scroll-cue {
   justify-content: flex-start;
+  gap: 8px;
+  margin-block: -4px 2px;
+  color: var(--accent);
+  font-weight: 650;
   animation: none;
+}
+
+.app-shell .room-scroll-cue svg {
+  width: 46px;
+  height: 34px;
+  stroke-width: 2.4;
+  stroke-dasharray: none;
+  stroke: currentColor;
 }
 
 /* Cards on the homepage stay perfectly still: no entrance, hover or marquee motion. */
