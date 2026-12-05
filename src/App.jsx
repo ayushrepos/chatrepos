@@ -1689,7 +1689,7 @@ export default function App() {
                 </section>
                 <div className="hero-marquee" aria-hidden="true">
                   <div className="hero-marquee-track">
-                    {[0, 1].map((copy) => (
+                    {[0, 1, 2, 3].map((copy) => (
                       <span className="hero-marquee-set" key={copy}>
                         <span>No sign-up</span>
                         <b>✦</b>
