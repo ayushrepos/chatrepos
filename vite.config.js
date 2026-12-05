@@ -9,4 +9,14 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [tailwindcss(), react()],
+  server: {
+    // Vite only serves the SPA. Proxy API calls to the full Wrangler app
+    // (npm run dev / npm run preview) so admin sign-in works in dev too.
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:8788',
+        changeOrigin: false,
+      },
+    },
+  },
 })

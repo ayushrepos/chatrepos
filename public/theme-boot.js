@@ -1,21 +1,17 @@
 (function () {
+  // Apply the stored theme (or the OS preference) before first paint.
   try {
-    var mode = localStorage.getItem("chatrepos_theme");
-    if (mode !== "light" && mode !== "dark" && mode !== "system") mode = "system";
-    var resolved =
-      mode === "system"
-        ? window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+    var stored = window.localStorage.getItem("chatrepos_theme");
+    var theme =
+      stored === "light" || stored === "dark"
+        ? stored
+        : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
           ? "dark"
-          : "light"
-        : mode;
-    document.documentElement.setAttribute("data-theme-mode", mode);
-    document.documentElement.setAttribute("data-theme", resolved);
-    document.documentElement.style.colorScheme = resolved;
+          : "light";
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.colorScheme = theme;
   } catch {
-    // Storage can be unavailable in private browsing; system theme still works.
-    var prefersDark =
-      window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    document.documentElement.setAttribute("data-theme-mode", "system");
-    document.documentElement.setAttribute("data-theme", prefersDark ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", "light");
+    document.documentElement.style.colorScheme = "light";
   }
 })();

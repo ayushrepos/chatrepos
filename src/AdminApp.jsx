@@ -1,19 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import "./AdminApp.css";
 import AdminStats from "./AdminStats.jsx";
-import { MoonIcon, SunIcon } from "./icons.jsx";
-import { useThemeMode } from "./theme.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
+import { PREVIEW_API_MESSAGE, readJson } from "./api.js";
 import { useViewportHeight } from "./useViewportHeight.js";
 
 function formatTime(value) {
   const timestamp = Number(value);
-  return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleTimeString() : "—";
+  return Number.isFinite(timestamp) ? new Date(timestamp).toLocaleTimeString() : "â€”";
 }
 
 export default function AdminApp() {
   useViewportHeight();
-  const { mode: themeMode, resolved: theme, cycleTheme } = useThemeMode();
   const [authenticated, setAuthenticated] = useState(null);
   const [password, setPassword] = useState("");
   const [roomName, setRoomName] = useState("");
@@ -34,8 +33,8 @@ export default function AdminApp() {
       setAuthenticated(false);
       return false;
     }
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Could not load rooms.");
+    const data = await readJson(response);
+    if (!response.ok || !data) throw new Error(data?.error || (response.ok ? PREVIEW_API_MESSAGE : "Could not load rooms."));
     setRooms(data.rooms);
     setWaitingUsers(data.waitingUsers || []);
     setAuthenticated(true);
@@ -50,8 +49,8 @@ export default function AdminApp() {
         setAuthenticated(false);
         return;
       }
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not load statistics.");
+      const data = await readJson(response);
+      if (!response.ok || !data) throw new Error(data?.error || (response.ok ? PREVIEW_API_MESSAGE : "Could not load statistics."));
       setStats(data);
       setStatsError("");
     } catch (requestError) {
@@ -112,8 +111,15 @@ export default function AdminApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Login failed.");
+      const data = await readJson(response);
+      if (!response.ok || !data) {
+        throw new Error(
+          data?.error ||
+            (response.ok
+              ? PREVIEW_API_MESSAGE
+              : "Login failed. Please try again.")
+        );
+      }
       setPassword("");
       setAuthenticated(true);
       await refreshRooms();
@@ -154,8 +160,8 @@ export default function AdminApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: roomName }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not create room.");
+      const data = await readJson(response);
+      if (!response.ok || !data) throw new Error(data?.error || (response.ok ? PREVIEW_API_MESSAGE : "Could not create room."));
       setRoomName("");
       setNotice(`Room created. Share code ${data.room.code} with participants.`);
       await refreshRooms();
@@ -168,7 +174,7 @@ export default function AdminApp() {
   }
 
   async function handleCloseRoom(room) {
-    if (busy || !window.confirm(`Close “${room.name}” and delete its messages?`)) return;
+    if (busy || !window.confirm(`Close â€œ${room.name}â€ and delete its messages?`)) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -178,8 +184,8 @@ export default function AdminApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "close", roomId: room.id }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not close room.");
+      const data = await readJson(response);
+      if (!response.ok || !data) throw new Error(data?.error || (response.ok ? PREVIEW_API_MESSAGE : "Could not close room."));
       setNotice(`${room.name} was closed.`);
       await refreshRooms();
       await refreshStats(true);
@@ -211,8 +217,8 @@ export default function AdminApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, roomId: room.id }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not update room lock.");
+      const data = await readJson(response);
+      if (!response.ok || !data) throw new Error(data?.error || (response.ok ? PREVIEW_API_MESSAGE : "Could not update room lock."));
       setNotice(room.locked ? `${room.name} was unlocked.` : `${room.name} was locked.`);
       await refreshRooms();
       await refreshStats(true);
@@ -248,8 +254,8 @@ export default function AdminApp() {
           participantSessionId: participant.sessionId,
         }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not remove participant.");
+      const data = await readJson(response);
+      if (!response.ok || !data) throw new Error(data?.error || (response.ok ? PREVIEW_API_MESSAGE : "Could not remove participant."));
       setNotice(
         room.type === "random"
           ? "The random chat was ended."
@@ -283,8 +289,8 @@ export default function AdminApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "inactive" }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not clean inactive data.");
+      const data = await readJson(response);
+      if (!response.ok || !data) throw new Error(data?.error || (response.ok ? PREVIEW_API_MESSAGE : "Could not clean inactive data."));
       setNotice(
         `Cleanup complete: ${data.membersRemoved} inactive participants removed, ` +
           `${data.roomsCleaned} rooms finalized, ${data.waitingRemoved} stale waiting users removed, ` +
@@ -321,19 +327,7 @@ export default function AdminApp() {
           <span className="brand-name">ChatRepos</span>
         </a>
         <div className="topbar-actions">
-          <button
-            type="button"
-            className="theme-toggle"
-            aria-label={`Theme: ${themeMode}. Use ${
-              themeMode === "light" ? "dark" : themeMode === "dark" ? "system" : "light"
-            } mode`}
-            title={`Theme: ${
-              themeMode === "light" ? "Light" : themeMode === "dark" ? "Dark" : "System"
-            }`}
-            onClick={cycleTheme}
-          >
-            {theme === "dark" ? <SunIcon size={17} /> : <MoonIcon size={17} />}
-          </button>
+          <ThemeToggle />
           {authenticated && (
             <button className="admin-logout" type="button" onClick={handleLogout} disabled={busy}>
               Sign out
@@ -343,7 +337,7 @@ export default function AdminApp() {
       </header>
 
       {authenticated === null ? (
-        <div className="admin-loading" role="status">Checking admin session…</div>
+        <div className="admin-loading" role="status">Checking admin sessionâ€¦</div>
       ) : !authenticated ? (
         <section className="admin-login">
           <span className="admin-eyebrow">ADMINISTRATION</span>
@@ -360,7 +354,7 @@ export default function AdminApp() {
               required
             />
             <button type="submit" disabled={!password || busy}>
-              {busy ? "Signing in…" : "Continue"}
+              {busy ? "Signing inâ€¦" : "Continue"}
             </button>
           </form>
           {error && <p className="admin-error" role="alert">{error}</p>}
@@ -376,7 +370,7 @@ export default function AdminApp() {
                 contents are never shown here.
               </p>
             </div>
-            <span className="admin-live"><span /> Rooms every 5s · stats every 10s</span>
+            <span className="admin-live"><span /> Rooms every 5s Â· stats every 10s</span>
           </div>
 
           {error && <p className="admin-error" role="alert">{error}</p>}
@@ -435,7 +429,7 @@ export default function AdminApp() {
                           <span>ROOM CODE</span>
                           <strong aria-label={hiddenRoomCodes[room.id] ? "Room code hidden" : "Room code"}>
                             {hiddenRoomCodes[room.id]
-                              ? "•••• ••••"
+                              ? "â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢"
                               : `${room.code.slice(0, 4)} ${room.code.slice(4)}`}
                           </strong>
                         </div>

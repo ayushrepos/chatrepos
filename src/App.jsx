@@ -2,6 +2,7 @@ import "./App.css";
 import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "./ui.jsx";
 import { AgeGate, LegalDocumentDialog } from "./LegalDialogs.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -14,11 +15,9 @@ import {
   MessageIcon,
   MoreIcon,
   MicIcon,
-  MoonIcon,
   SendIcon,
   SparklesIcon,
   StickerIcon,
-  SunIcon,
   StopIcon,
   UnlockIcon,
   UsersIcon,
@@ -34,8 +33,7 @@ import {
 import { formatClock, formatCount, formatDuration, prepareImage, recorderMimeType } from "./media.js";
 import { useViewportHeight } from "./useViewportHeight.js";
 import { getGroupRoomId } from "./group-room.js";
-import HeroParticles from "./HeroParticles.jsx";
-import { useThemeMode } from "./theme.jsx";
+import { PREVIEW_API_MESSAGE, readJson } from "./api.js";
 
 const PHASE_STORAGE_KEY = "chatrepos_phase";
 const SESSION_ID_STORAGE_KEY = "chatrepos_session_id";
@@ -123,10 +121,14 @@ function loadSession() {
       cache: "no-store",
     })
       .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`Session bootstrap failed with status ${response.status}.`);
+        const data = await readJson(response);
+        if (!response.ok || !data) {
+          throw new Error(
+            response.ok
+              ? PREVIEW_API_MESSAGE
+              : `Session bootstrap failed with status ${response.status}.`
+          );
         }
-        const data = await response.json();
         if (!data.sessionId) {
           throw new Error("Session bootstrap did not return a session ID.");
         }
@@ -147,18 +149,6 @@ async function apiFetch(input, init = {}) {
 }
 
 const MESSAGE_REACTION_OPTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥"];
-const HIDDEN_MESSAGES_EMPTY = new Set();
-const HIDDEN_MESSAGES_KEY = (room) => `chatrepos_hidden_messages_${room}`;
-
-function loadHiddenMessages(room) {
-  try {
-    const raw = localStorage.getItem(HIDDEN_MESSAGES_KEY(room));
-    const parsed = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed : []);
-  } catch {
-    return new Set();
-  }
-}
 
 function reactionsEqual(first, second) {
   if (first.length !== second.length) return false;
@@ -326,13 +316,11 @@ export default function App() {
   const [statusNote, setStatusNote] = useState("");
   const [sending, setSending] = useState(false);
   const [activity, setActivity] = useState(null);
-  const { mode: themeMode, resolved: theme, cycleTheme } = useThemeMode();
   const [pendingImage, setPendingImage] = useState(null);
   const [stickerOpen, setStickerOpen] = useState(false);
   const [messageMenuId, setMessageMenuId] = useState(null);
+  const [messageMenuPosition, setMessageMenuPosition] = useState(null);
   const [messageReactions, setMessageReactions] = useState([]);
-  const [, setHiddenVersion] = useState(0);
-  const hiddenMessagesRef = useRef(new Map());
   const [lightbox, setLightbox] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -371,9 +359,13 @@ export default function App() {
     };
     document.addEventListener("pointerdown", closeOnOutside);
     document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("scroll", closeOnEscape, true);
+    window.addEventListener("resize", closeOnEscape);
     return () => {
       document.removeEventListener("pointerdown", closeOnOutside);
       document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("scroll", closeOnEscape, true);
+      window.removeEventListener("resize", closeOnEscape);
     };
   }, [messageMenuId]);
 
@@ -634,14 +626,6 @@ export default function App() {
   // Polling effects call this through a ref so they keep a stable dependency list.
   requeueChatRef.current = requeueForNewChat;
 
-  function getHiddenMessages(room) {
-    if (!room) return HIDDEN_MESSAGES_EMPTY;
-    if (!hiddenMessagesRef.current.has(room)) {
-      hiddenMessagesRef.current.set(room, loadHiddenMessages(room));
-    }
-    return hiddenMessagesRef.current.get(room);
-  }
-
   async function reactToMessage(messageId, emoji) {
     if (!roomId) return;
     setMessageMenuId(null);
@@ -689,19 +673,6 @@ export default function App() {
       console.error("Unsend failed.", error);
       setStatusNote("Could not unsend that message.");
     }
-  }
-
-  function deleteMessageForMe(messageId) {
-    if (!roomId) return;
-    setMessageMenuId(null);
-    const hidden = getHiddenMessages(roomId);
-    hidden.add(messageId);
-    try {
-      localStorage.setItem(HIDDEN_MESSAGES_KEY(roomId), JSON.stringify([...hidden]));
-    } catch {
-      // Hidden messages stay hidden for this page view only.
-    }
-    setHiddenVersion((version) => version + 1);
   }
 
   async function skipConversation() {
@@ -1535,10 +1506,8 @@ export default function App() {
   }
 
   const composing = composerFocused && phase === "chatting";
-  const hiddenMessages = getHiddenMessages(roomId);
   const chatEntries = [
     ...messages
-      .filter((message) => !hiddenMessages.has(message.id))
       .map((message) => ({
         type: "message",
         key: `message-${message.id}`,
@@ -1561,24 +1530,12 @@ export default function App() {
           <span className="brand-name">ChatRepos</span>
         </a>
         <div className="topbar-actions">
-          <button
-            type="button"
-            className="theme-toggle"
-            aria-label={`Theme: ${themeMode}. Use ${
-              themeMode === "light" ? "dark" : themeMode === "dark" ? "system" : "light"
-            } mode`}
-            title={`Theme: ${
-              themeMode === "light" ? "Light" : themeMode === "dark" ? "Dark" : "System"
-            }`}
-            onClick={cycleTheme}
-          >
-            {theme === "dark" ? <SunIcon size={17} /> : <MoonIcon size={17} />}
-          </button>
           <nav className="landing-nav" aria-label="Site information">
             <button type="button" onClick={() => setLegalDocument("privacy")}>Privacy</button>
             <button type="button" onClick={() => setLegalDocument("terms")}>Terms</button>
             {phase === "idle" && <a href="#faqs">FAQs</a>}
           </nav>
+          <ThemeToggle />
         </div>
       </header>
 
@@ -1667,7 +1624,6 @@ export default function App() {
             <div className="home-view">
               <div className="landing-page">
                 <section className="landing-intro">
-                  <HeroParticles />
                   <div className="landing-intro-copy">
                     <h1>
                       Say hello to
@@ -2200,17 +2156,54 @@ export default function App() {
                               aria-label="Message options"
                               aria-haspopup="menu"
                               aria-expanded={messageMenuId === message.id}
-                              onClick={() =>
-                                setMessageMenuId((current) =>
-                                  current === message.id ? null : message.id
-                                )
-                              }
+                              onClick={(event) => {
+                                if (messageMenuId === message.id) {
+                                  setMessageMenuId(null);
+                                  return;
+                                }
+                                const rect = event.currentTarget.getBoundingClientRect();
+                                const menuWidth = 210;
+                                const menuHeight = mine ? 122 : 88;
+                                const margin = 8;
+                                const gap = 6;
+                                let top = rect.top - menuHeight - gap;
+                                if (top < margin) top = rect.bottom + gap;
+                                const left = Math.max(
+                                  margin,
+                                  Math.min(
+                                    rect.right - menuWidth,
+                                    window.innerWidth - menuWidth - margin
+                                  )
+                                );
+                                top = Math.max(
+                                  margin,
+                                  Math.min(top, window.innerHeight - menuHeight - margin)
+                                );
+                                setMessageMenuPosition({ top, left });
+                                setMessageMenuId(message.id);
+                              }}
                             >
                               <MoreIcon size={16} />
                             </button>
                             {messageMenuId === message.id && (
-                              <div className="message-menu" role="menu">
-                                <div className="message-menu-reactions">
+                              <div
+                                className="message-menu message-menu--floating"
+                                role="menu"
+                                style={
+                                  messageMenuPosition
+                                    ? {
+                                        top: `${messageMenuPosition.top}px`,
+                                        left: `${messageMenuPosition.left}px`,
+                                      }
+                                    : undefined
+                                }
+                              >
+                                <span className="message-menu-label">React message</span>
+                                <div
+                                  className="message-menu-reactions"
+                                  role="group"
+                                  aria-label="React message"
+                                >
                                   {MESSAGE_REACTION_OPTIONS.map((emoji) => (
                                     <button
                                       key={emoji}
@@ -2230,17 +2223,9 @@ export default function App() {
                                     className="message-menu-item"
                                     onClick={() => unsendMessage(message.id)}
                                   >
-                                    Unsend
+                                    Unsend message
                                   </button>
                                 )}
-                                <button
-                                  type="button"
-                                  role="menuitem"
-                                  className="message-menu-item"
-                                  onClick={() => deleteMessageForMe(message.id)}
-                                >
-                                  Delete for me
-                                </button>
                               </div>
                             )}
                           </div>
