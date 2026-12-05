@@ -81,6 +81,34 @@
         <p><a href="/">Try ChatRepos again</a></p>
       </div>
     </noscript>
+    <style>
+      @media print {
+        body {
+          background: #000;
+          color: rgba(0,0,0,0.1) !important;
+        }
+        *, *::before, *::after {
+          background: #000 !important;
+          color: rgba(0,0,0,0.1) !important;
+          box-shadow: none !important;
+          text-shadow: none !important;
+        }
+      }
+    </style>
+    <div id="screenshot-blocker" style="display:none;position:fixed;inset:0;background:#000;z-index:99999;opacity:0.95;"></div>
+    <script type="module">
+      // Block screenshots by showing a black overlay when PrintScreen is pressed
+      document.addEventListener('keydown', (e) => {
+        const isPrintScreen = e.key === 'PrintScreen' || e.key === 'F13' || e.code === 'PrintScreen';
+        if (isPrintScreen) {
+          e.preventDefault();
+          const blocker = document.getElementById('screenshot-blocker');
+          if (blocker) {
+            blocker.style.display = blocker.style.display === 'none' ? 'block' : 'none';
+          }
+        }
+      });
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -357,7 +357,7 @@
 .admin-insight-card {
   padding: 24px;
   border-color: var(--border);
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-xs);
 }

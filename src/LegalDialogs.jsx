@@ -16,7 +16,7 @@ export function AgeGate({ country, onAccept, onOpenPolicy }) {
   const countryName = countryOverride ?? country?.name ?? "";
 
   return (
-    <div className="age-gate-backdrop">
+    <div className="age-gate-backdrop" style={{ backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
       <section
         className="age-gate-panel"
         role="dialog"
@@ -112,7 +112,7 @@ export function LegalDocumentDialog({ document, onClose }) {
 
   const isPrivacy = document === "privacy";
   return (
-    <div className="legal-dialog-backdrop" onMouseDown={onClose}>
+    <div className="legal-dialog-backdrop" onMouseDown={onClose} style={{ backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
       <section
         className="legal-dialog"
         role="dialog"
