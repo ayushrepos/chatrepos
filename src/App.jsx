@@ -1661,7 +1661,6 @@ export default function App() {
               <div className="landing-page">
                 <section className="landing-intro">
                   <div className="landing-intro-copy">
-                    <p className="landing-eyebrow">Anonymous chat · no sign-up</p>
                     <h1>
                       Say hello to
                       <br />
