@@ -190,6 +190,14 @@ export async function onRequest({ request: req, env }) {
       emoji: reaction.emoji,
     }));
 
+    // Clients need the current set of message IDs so they can drop messages
+    // that another participant unsent between polls.
+    const messageIdsRes = await db.execute({
+      sql: `SELECT id FROM messages WHERE room_id = ? ORDER BY id ASC`,
+      args: [roomId],
+    });
+    const messageIds = messageIdsRes.rows.map((message) => message.id);
+
     let joinRequests = [];
     let participants = [];
     let roomEvents = [];
@@ -281,6 +289,7 @@ export async function onRequest({ request: req, env }) {
       joinRequests,
       participants,
       reactions,
+      messageIds,
       messages: msgsRes.rows
         .filter((message) => message.id !== null)
         .map((message) => ({

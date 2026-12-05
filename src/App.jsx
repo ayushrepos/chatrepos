@@ -919,6 +919,16 @@ export default function App() {
           }
         }
 
+        if (Array.isArray(data.messageIds)) {
+          const activeIds = new Set(data.messageIds.map((id) => String(id)));
+          setMessages((prev) => {
+            const next = prev.filter(
+              (message) => message.pending || activeIds.has(String(message.id))
+            );
+            return next.length === prev.length ? prev : next;
+          });
+        }
+
         if (Array.isArray(data.roomEvents) && data.roomEvents.length > 0) {
           const newEvents = data.roomEvents.filter(
             (event) => event.id > lastRoomEventIdRef.current
