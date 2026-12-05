@@ -51,7 +51,7 @@ export async function onRequest({ request: req, env }) {
 
   const db = getDb(env);
   const roomResult = await db.execute({
-    sql: `SELECT id, name, code, status, host_session_id, locked FROM rooms
+    sql: `SELECT id, name, code, status, host_session_id, locked, video_enabled FROM rooms
           WHERE room_type = 'group' AND code = ? LIMIT 1`,
     args: [code],
   });
@@ -113,6 +113,7 @@ export async function onRequest({ request: req, env }) {
           code: room.code,
           participantCount: Number(countResult.rows[0].count),
           isHost: true,
+          videoEnabled: Number(room.video_enabled) === 1,
         });
       }
     } catch (error) {
@@ -237,5 +238,6 @@ export async function onRequest({ request: req, env }) {
     code: room.code,
     participantCount: Number(countResult.rows[0].count),
     isHost: room.host_session_id === sessionId,
+    videoEnabled: Number(room.video_enabled) === 1,
   });
 }

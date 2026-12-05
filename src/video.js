@@ -32,6 +32,7 @@ export function createVideoCall({ roomId, sessionId, onState, onPeers, onError }
   let pollTimer = null;
   let afterId = 0;
   let micMuted = false;
+  let cameraEnabled = true;
   const peers = new Map();
 
   function emitPeers() {
@@ -190,7 +191,12 @@ export function createVideoCall({ roomId, sessionId, onState, onPeers, onError }
         `/api/video-signal?roomId=${encodeURIComponent(roomId)}&after=${afterId}`,
         { credentials: "same-origin" }
       );
-      if (response.status === 401 || response.status === 404 || response.status === 409) {
+      if (
+        response.status === 401 ||
+        response.status === 403 ||
+        response.status === 404 ||
+        response.status === 409
+      ) {
         const data = await response.json().catch(() => null);
         stop(false);
         onError?.(data?.error || "The video call ended.");
@@ -234,6 +240,9 @@ export function createVideoCall({ roomId, sessionId, onState, onPeers, onError }
     localStream.getAudioTracks().forEach((track) => {
       track.enabled = !micMuted;
     });
+    localStream.getVideoTracks().forEach((track) => {
+      track.enabled = cameraEnabled;
+    });
 
     running = true;
     onState?.("live");
@@ -264,10 +273,21 @@ export function createVideoCall({ roomId, sessionId, onState, onPeers, onError }
     return micMuted;
   }
 
+  function setCameraEnabled(nextEnabled) {
+    cameraEnabled = Boolean(nextEnabled);
+    if (localStream) {
+      localStream.getVideoTracks().forEach((track) => {
+        track.enabled = cameraEnabled;
+      });
+    }
+    return cameraEnabled;
+  }
+
   return {
     start,
     stop,
     setMicMuted,
+    setCameraEnabled,
     getLocalStream: () => localStream,
     isMuted: () => micMuted,
   };

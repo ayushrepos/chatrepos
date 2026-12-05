@@ -52,6 +52,8 @@ export async function onRequest({ request: req, env }) {
     });
   }
 
+  const videoEnabled = body.videoEnabled === true ? 1 : 0;
+
   const db = getDb(env);
   const activeRooms = await db.execute({
     sql: `SELECT COUNT(*) AS count FROM rooms
@@ -76,9 +78,9 @@ export async function onRequest({ request: req, env }) {
           {
             sql: `INSERT INTO rooms
                     (id, user_a, user_b, status, created_at, room_type, name, code,
-                     host_session_id)
-                  VALUES (?, ?, '', 'active', ?, 'group', ?, ?, ?)`,
-            args: [roomId, sessionId, now, name, code, sessionId],
+                     host_session_id, video_enabled)
+                  VALUES (?, ?, '', 'active', ?, 'group', ?, ?, ?, ?)`,
+            args: [roomId, sessionId, now, name, code, sessionId, videoEnabled],
           },
           {
             sql: `INSERT INTO room_members
@@ -100,6 +102,7 @@ export async function onRequest({ request: req, env }) {
             type: "group",
             participantCount: 1,
             isHost: true,
+            videoEnabled: videoEnabled === 1,
           },
         },
         { status: 201 }

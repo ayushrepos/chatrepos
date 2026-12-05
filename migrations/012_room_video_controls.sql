@@ -1,0 +1,2 @@
+ALTER TABLE room_members ADD COLUMN mic_blocked INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE room_members ADD COLUMN camera_blocked INTEGER NOT NULL DEFAULT 0;

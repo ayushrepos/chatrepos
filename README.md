@@ -23,7 +23,7 @@ React · Vite · Cloudflare Pages Functions · Turso (libSQL)
 
 1. Install dependencies with `npm install`.
 2. Copy `.dev.vars.example` to `.dev.vars` and set your Turso database URL, auth token, a private admin password of at least 16 characters, and a separate `SESSION_SECRET` of at least 32 random characters.
-3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, `004_room_lock.sql`, `005_room_events.sql`, `006_usage_metrics.sql`, `007_message_media.sql`, `008_site_presence.sql`, `009_fast_visitor_presence.sql`, and `010_video_signals.sql`. Run each migration once. Video calls need `010_video_signals.sql`; `/api/video-signal` returns 503 until it is applied.
+3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, `004_room_lock.sql`, `005_room_events.sql`, `006_usage_metrics.sql`, `007_message_media.sql`, `008_site_presence.sql`, `009_fast_visitor_presence.sql`, `010_video_signals.sql`, `011_room_video.sql`, and `012_room_video_controls.sql`. Run each migration once. Video calls need `010_video_signals.sql`, the per-room video flag from `011_room_video.sql`, and the host mute/camera flags from `012_room_video_controls.sql`; `/api/video-signal` returns 503 until the signal table exists.
 4. Run `npm run dev` to build the app and start Cloudflare Pages Functions locally with Wrangler.
 
 Back up the database before applying migrations.

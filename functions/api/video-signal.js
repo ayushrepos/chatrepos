@@ -29,7 +29,7 @@ async function hasSignalTable(db) {
 
 async function readRoomAccess(db, roomId, sessionId) {
   const roomResult = await db.execute({
-    sql: `SELECT id, room_type, status, user_a, user_b FROM rooms WHERE id = ?`,
+    sql: `SELECT id, room_type, status, user_a, user_b, video_enabled FROM rooms WHERE id = ?`,
     args: [roomId],
   });
   const room = roomResult.rows[0];
@@ -49,6 +49,9 @@ async function readRoomAccess(db, roomId, sessionId) {
 
   if (!allowed) {
     return { error: json({ error: "You are not a participant in this chat." }, { status: 403 }) };
+  }
+  if (room.room_type !== "random" && Number(room.video_enabled) !== 1) {
+    return { error: json({ error: "Video is not enabled in this room." }, { status: 403 }) };
   }
   if (room.status !== "active") {
     return { error: json({ error: "This chat has ended." }, { status: 409 }) };
