@@ -21,11 +21,11 @@
   --surface-soft: #f3f3fc;
   --surface-muted: #dfe3f7;
   --surface-inverse: #2f2a3b;
-  --surface-card-neutral: #c7cff3;
-  --surface-card-random: #cdc9f2;
-  --surface-card-group: #d7c7f5;
-  --surface-card-join: #b9c8fc;
-  --surface-card-roster: #c8cef0;
+  --surface-card-neutral: #bcc4f0;
+  --surface-card-random: #c2b4f4;
+  --surface-card-group: #d3b3f2;
+  --surface-card-join: #a9b8fb;
+  --surface-card-roster: #c3c9ef;
 
   --text: #2c2839;
   --text-secondary: #625c78;
@@ -718,6 +718,15 @@ body {
   outline-offset: 2px;
 }
 
+/* Admin form fields are flat capsules: no border or ring, at rest or on focus. */
+:root[data-theme] .admin-shell .admin-login input,
+:root[data-theme] .admin-shell .admin-login input:focus,
+:root[data-theme] .admin-shell .admin-create-card input,
+:root[data-theme] .admin-shell .admin-create-card input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
 .app-shell .room-code-input,
 .app-shell .room-name-input {
   min-height: 46px;
@@ -1052,6 +1061,17 @@ body {
 .app-shell .room-scroll-cue {
   justify-content: flex-start;
   animation: none;
+}
+
+/* Cards on the homepage stay perfectly still: no entrance, hover or marquee motion. */
+.app-shell .landing-options,
+.app-shell .landing-options *,
+.app-shell .feature-strip,
+.app-shell .feature-strip *,
+.app-shell .landing-information,
+.app-shell .landing-information * {
+  animation: none;
+  transition: none;
 }
 
 /* Message actions */
