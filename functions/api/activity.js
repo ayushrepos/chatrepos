@@ -2,6 +2,7 @@ import { getDb } from "../_shared/_db.js";
 import {
   HEARTBEAT_TIMEOUT_MS,
   VISITOR_ONLINE_WINDOW_MS,
+  expireIdleMeetings,
 } from "../_shared/_presence.js";
 import { readSession } from "../_shared/_session.js";
 import {
@@ -86,6 +87,14 @@ export async function onRequest({ request: req, env }) {
   } catch (error) {
     if (!String(error.message).toLowerCase().includes("no such table")) throw error;
     presenceReady = false;
+  }
+
+  // Ends meetings that have been silent for an hour and wipes their data. The
+  // sweep throttles itself, and a failure here must never break presence.
+  try {
+    await expireIdleMeetings(db, now);
+  } catch {
+    // Ignore: the next heartbeat or admin cleanup runs it again.
   }
 
   const counts = await db.execute({

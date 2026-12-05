@@ -162,6 +162,7 @@ export async function onRequest({ request: req, env }) {
     const msgsRes = await db.execute({
       sql: `SELECT r.status AS room_status, r.closed_by, r.room_type, r.name,
                    r.host_session_id, r.locked, r.user_a, r.video_enabled,
+                   r.chat_locked, r.audio_locked,
                    (SELECT COUNT(*) FROM room_members
                     WHERE room_id = r.id AND left_at IS NULL) AS participant_count,
                    m.id, m.sender_id, m.body, m.created_at, m.kind AS message_kind,
@@ -262,7 +263,7 @@ export async function onRequest({ request: req, env }) {
       }
 
       const participantResult = await db.execute({
-        sql: `SELECT session_id, joined_at, last_seen, mic_blocked, camera_blocked
+        sql: `SELECT session_id, joined_at, last_seen, mic_blocked, camera_blocked, is_cohost
               FROM room_members
               WHERE room_id = ? AND left_at IS NULL
               ORDER BY joined_at ASC`,
@@ -276,6 +277,7 @@ export async function onRequest({ request: req, env }) {
         online: Number(participant.last_seen) >= now - HEARTBEAT_TIMEOUT_MS,
         micBlocked: Number(participant.mic_blocked) === 1,
         cameraBlocked: Number(participant.camera_blocked) === 1,
+        isCohost: Number(participant.is_cohost) === 1,
       }));
     }
 
@@ -298,6 +300,11 @@ export async function onRequest({ request: req, env }) {
       ),
       myCameraBlocked: Boolean(
         participants.find((participant) => participant.sessionId === sessionId)?.cameraBlocked
+      ),
+      chatLocked: Number(snapshot.chat_locked) === 1,
+      audioLocked: Number(snapshot.audio_locked) === 1,
+      myCohost: Boolean(
+        participants.find((participant) => participant.sessionId === sessionId)?.isCohost
       ),
       participantCount:
         snapshot.room_type === "group" ? Number(snapshot.participant_count) : null,
@@ -372,6 +379,23 @@ export async function onRequest({ request: req, env }) {
 
     if (invalidBody) {
       return json({ error: "Invalid message" }, { status: 400 });
+    }
+
+    const lockResult = await db.execute({
+      sql: `SELECT r.chat_locked, r.host_session_id,
+                   (SELECT is_cohost FROM room_members
+                    WHERE room_id = r.id AND session_id = ? AND left_at IS NULL) AS is_cohost
+            FROM rooms r WHERE r.id = ? LIMIT 1`,
+      args: [sessionId, roomId],
+    });
+    const lockRoom = lockResult.rows[0];
+    if (
+      lockRoom &&
+      Number(lockRoom.chat_locked) === 1 &&
+      lockRoom.host_session_id !== sessionId &&
+      Number(lockRoom.is_cohost) !== 1
+    ) {
+      return json({ error: "The host locked the chat." }, { status: 403 });
     }
 
     // The sender is always the authenticated session, never client-supplied input.

@@ -1,6 +1,54 @@
 export const DISCONNECT_GRACE_MS = 700;
 export const HEARTBEAT_TIMEOUT_MS = 10_000;
 export const VISITOR_ONLINE_WINDOW_MS = 15_000;
+// A meeting with no activity at all (messages, presence or joins) for this
+// long is ended for everyone and its data is erased.
+export const MEETING_IDLE_TIMEOUT_MS = 3_600_000;
+const IDLE_SWEEP_INTERVAL_MS = 300_000;
+let lastIdleSweepAt = 0;
+
+// Deletes a room and everything attached to it, leaving no trace behind.
+export async function eraseRoom(db, roomId) {
+  await db.batch(
+    [
+      { sql: "DELETE FROM message_reactions WHERE room_id = ?", args: [roomId] },
+      { sql: "DELETE FROM message_media WHERE room_id = ?", args: [roomId] },
+      { sql: "DELETE FROM messages WHERE room_id = ?", args: [roomId] },
+      { sql: "DELETE FROM video_signals WHERE room_id = ?", args: [roomId] },
+      { sql: "DELETE FROM room_events WHERE room_id = ?", args: [roomId] },
+      { sql: "DELETE FROM room_join_requests WHERE room_id = ?", args: [roomId] },
+      { sql: "DELETE FROM room_members WHERE room_id = ?", args: [roomId] },
+      { sql: "DELETE FROM rooms WHERE id = ?", args: [roomId] },
+    ],
+    "write"
+  );
+}
+
+// Ends meetings that have been completely silent for an hour. The sweep is
+// throttled per isolate so heartbeats do not run it on every request.
+export async function expireIdleMeetings(db, now = Date.now(), { force = false } = {}) {
+  if (!force && now - lastIdleSweepAt < IDLE_SWEEP_INTERVAL_MS) {
+    return { idleMeetingsEnded: 0, skipped: true };
+  }
+  lastIdleSweepAt = now;
+
+  const idle = await db.execute({
+    sql: `SELECT r.id FROM rooms r
+          WHERE r.status = 'active'
+            AND MAX(
+              COALESCE((SELECT MAX(m.created_at) FROM messages m WHERE m.room_id = r.id), 0),
+              COALESCE((SELECT MAX(rm.last_seen) FROM room_members rm WHERE rm.room_id = r.id), 0),
+              COALESCE(r.created_at, 0)
+            ) <= ?`,
+    args: [now - MEETING_IDLE_TIMEOUT_MS],
+  });
+
+  for (const row of idle.rows) {
+    await eraseRoom(db, row.id);
+  }
+
+  return { idleMeetingsEnded: idle.rows.length, skipped: false };
+}
 
 export async function hasDatabaseTable(db, tableName) {
   const result = await db.execute({
@@ -237,6 +285,8 @@ export async function cleanupInactiveData(db, now = Date.now()) {
     await finalizeInactiveMembers(db, row.room_id, now);
   }
 
+  const idleMeetings = await expireIdleMeetings(db, now, { force: true });
+
   const waiting = await db.execute({
     sql: "DELETE FROM waiting_users WHERE created_at <= ?",
     args: [now - HEARTBEAT_TIMEOUT_MS],
@@ -277,6 +327,7 @@ export async function cleanupInactiveData(db, now = Date.now()) {
 
   return {
     roomsCleaned: staleRooms.rows.length,
+    idleMeetingsEnded: idleMeetings.idleMeetingsEnded,
     membersRemoved,
     waitingRemoved: waiting.rowsAffected || 0,
     requestsCancelled: expiredRequests.rowsAffected || 0,

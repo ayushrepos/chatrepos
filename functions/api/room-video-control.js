@@ -13,15 +13,42 @@ import {
 const ACTIONS = new Set([
   "video-on",
   "video-off",
+  "audio-lock",
+  "audio-unlock",
+  "chat-lock",
+  "chat-unlock",
   "mute",
   "unmute",
   "mute-all",
   "unmute-all",
   "camera-off",
   "camera-on",
+  "cohost-add",
+  "cohost-remove",
+  "make-host",
 ]);
 
-const TARGET_ACTIONS = new Set(["mute", "unmute", "camera-off", "camera-on"]);
+const TARGET_ACTIONS = new Set([
+  "mute",
+  "unmute",
+  "camera-off",
+  "camera-on",
+  "cohost-add",
+  "cohost-remove",
+  "make-host",
+]);
+
+// Only the meeting owner can hand out co-host rights, change who owns the
+// meeting, or switch the video feature off.
+const HOST_ONLY_ACTIONS = new Set([
+  "video-on",
+  "video-off",
+  "cohost-add",
+  "cohost-remove",
+  "make-host",
+]);
+
+const MAX_COHOSTS = 25;
 
 export async function onRequest({ request: req, env }) {
   if (req.method !== "POST") return methodNotAllowed("POST");
@@ -39,9 +66,9 @@ export async function onRequest({ request: req, env }) {
   }
   const sessionId = session.sessionId;
 
-  const limited = rateLimit(req, "room-video-control", 30, 60_000, sessionId);
+  const limited = rateLimit(req, "room-video-control", 40, 60_000, sessionId);
   if (!limited.ok) return tooManyRequests(limited.retryAfter);
-  const limitedByIp = rateLimit(req, "room-video-control-ip", 60, 60_000);
+  const limitedByIp = rateLimit(req, "room-video-control-ip", 80, 60_000);
   if (!limitedByIp.ok) return tooManyRequests(limitedByIp.retryAfter);
 
   let body;
@@ -60,7 +87,7 @@ export async function onRequest({ request: req, env }) {
     typeof body.participantSessionId === "string" ? body.participantSessionId : "";
 
   if (!roomId || roomId.length > 100 || !ACTIONS.has(action)) {
-    return json({ error: "Invalid video control action." }, { status: 400 });
+    return json({ error: "Invalid meeting control action." }, { status: 400 });
   }
   if (TARGET_ACTIONS.has(action)) {
     if (
@@ -73,15 +100,30 @@ export async function onRequest({ request: req, env }) {
   }
 
   const db = getDb(env);
-  const hostResult = await db.execute({
-    sql: `SELECT id FROM rooms
+  const roomResult = await db.execute({
+    sql: `SELECT id, host_session_id FROM rooms
           WHERE id = ? AND room_type = 'group' AND status = 'active'
-            AND host_session_id = ?
           LIMIT 1`,
-    args: [roomId, sessionId],
+    args: [roomId],
   });
-  if (hostResult.rows.length === 0) {
-    return json({ error: "Only the active room host can control video." }, { status: 403 });
+  const room = roomResult.rows[0];
+  if (!room) {
+    return json({ error: "Only the meeting host can control this room." }, { status: 403 });
+  }
+
+  const isHost = room.host_session_id === sessionId;
+  let isCohost = false;
+  if (!isHost) {
+    const memberResult = await db.execute({
+      sql: `SELECT is_cohost FROM room_members
+            WHERE room_id = ? AND session_id = ? AND left_at IS NULL LIMIT 1`,
+      args: [roomId, sessionId],
+    });
+    isCohost = Number(memberResult.rows[0]?.is_cohost) === 1;
+  }
+
+  if (!isHost && !(isCohost && !HOST_ONLY_ACTIONS.has(action))) {
+    return json({ error: "Only the meeting host can do that." }, { status: 403 });
   }
 
   if (action === "video-on" || action === "video-off") {
@@ -92,7 +134,6 @@ export async function onRequest({ request: req, env }) {
           args: [action === "video-on" ? 1 : 0, roomId],
         },
         {
-          // A fresh permission resets old camera blocks.
           sql: `UPDATE room_members SET camera_blocked = 0
                 WHERE room_id = ? AND left_at IS NULL`,
           args: [roomId],
@@ -100,15 +141,100 @@ export async function onRequest({ request: req, env }) {
       ],
       "write"
     );
-    return json({ status: action === "video-on" ? "video-on" : "video-off" });
+    return json({ status: action });
   }
 
-  if (action === "mute-all" || action === "unmute-all") {
+  if (action === "chat-lock" || action === "chat-unlock") {
     await db.execute({
-      sql: `UPDATE room_members SET mic_blocked = ?
-            WHERE room_id = ? AND left_at IS NULL AND session_id <> ?`,
-      args: [action === "mute-all" ? 1 : 0, roomId, sessionId],
+      sql: "UPDATE rooms SET chat_locked = ? WHERE id = ? AND status = 'active'",
+      args: [action === "chat-lock" ? 1 : 0, roomId],
     });
+    return json({ status: action });
+  }
+
+  if (action === "audio-lock" || action === "mute-all") {
+    await db.batch(
+      [
+        {
+          sql: "UPDATE rooms SET audio_locked = 1 WHERE id = ? AND status = 'active'",
+          args: [roomId],
+        },
+        {
+          sql: `UPDATE room_members SET mic_blocked = 1
+                WHERE room_id = ? AND left_at IS NULL AND session_id <> ?`,
+          args: [roomId, sessionId],
+        },
+      ],
+      "write"
+    );
+    return json({ status: action });
+  }
+
+  if (action === "audio-unlock" || action === "unmute-all") {
+    await db.batch(
+      [
+        {
+          sql: "UPDATE rooms SET audio_locked = 0 WHERE id = ? AND status = 'active'",
+          args: [roomId],
+        },
+        {
+          sql: `UPDATE room_members SET mic_blocked = 0
+                WHERE room_id = ? AND left_at IS NULL`,
+          args: [roomId],
+        },
+      ],
+      "write"
+    );
+    return json({ status: action });
+  }
+
+  if (action === "cohost-add") {
+    const countResult = await db.execute({
+      sql: `SELECT COUNT(*) AS count FROM room_members
+            WHERE room_id = ? AND left_at IS NULL AND is_cohost = 1`,
+      args: [roomId],
+    });
+    if (Number(countResult.rows[0]?.count || 0) >= MAX_COHOSTS) {
+      return json({ error: `A meeting can have at most ${MAX_COHOSTS} co-hosts.` }, {
+        status: 409,
+      });
+    }
+  }
+
+  if (action === "make-host") {
+    // Ownership moves to the new host; the previous owner stays as a co-host.
+    await db.batch(
+      [
+        {
+          sql: "UPDATE rooms SET host_session_id = ? WHERE id = ? AND status = 'active'",
+          args: [participantSessionId, roomId],
+        },
+        {
+          sql: `UPDATE room_members SET is_cohost = 1
+                WHERE room_id = ? AND session_id = ?`,
+          args: [roomId, sessionId],
+        },
+        {
+          sql: `UPDATE room_members SET is_cohost = 0
+                WHERE room_id = ? AND session_id = ?`,
+          args: [roomId, participantSessionId],
+        },
+      ],
+      "write"
+    );
+    return json({ status: "make-host" });
+  }
+
+  if (action === "cohost-add" || action === "cohost-remove") {
+    const updated = await db.execute({
+      sql: `UPDATE room_members SET is_cohost = ?
+            WHERE room_id = ? AND session_id = ? AND left_at IS NULL
+            RETURNING session_id`,
+      args: [action === "cohost-add" ? 1 : 0, roomId, participantSessionId],
+    });
+    if (updated.rows.length === 0) {
+      return json({ error: "That participant is no longer in the room." }, { status: 404 });
+    }
     return json({ status: action });
   }
 

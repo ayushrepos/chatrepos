@@ -281,11 +281,19 @@ export function CrownIcon(props) {
   );
 }
 
-export function MessageIcon(props) {
+export function ChatBubbleIcon(props) {
   return (
     <Icon {...props}>
-      <path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H8l-4 3v-8.5A7.5 7.5 0 0 1 11.5 4h1.5a7.5 7.5 0 0 1 7.5 7.5Z" />
-      <path d="M8.5 11.5h7M8.5 14.5h4" />
+      <path d="M20.5 11.5a8 8 0 0 1-8 8H7.5L3.5 22v-5.3a8 8 0 0 1 9-12.6 8 8 0 0 1 8 7.4Z" />
+    </Icon>
+  );
+}
+
+export function SkipIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M6 5.5 15 12l-9 6.5v-13Z" />
+      <path d="M18.5 5v14" />
     </Icon>
   );
 }

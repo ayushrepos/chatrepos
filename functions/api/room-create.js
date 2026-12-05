@@ -52,7 +52,9 @@ export async function onRequest({ request: req, env }) {
     });
   }
 
-  const videoEnabled = body.videoEnabled === true ? 1 : 0;
+  // New rooms get video by default, like a Meet link; the host can switch it
+  // off from the room controls afterwards.
+  const videoEnabled = body.videoEnabled === false ? 0 : 1;
 
   const db = getDb(env);
   const activeRooms = await db.execute({
