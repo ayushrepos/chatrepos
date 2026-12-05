@@ -12,6 +12,9 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
+  --font-sans: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Inter,
+    system-ui, sans-serif;
+
   --background: #e7e9f8;
   --background-elevated: #f7f7ff;
   --surface: #ffffff;
@@ -254,8 +257,9 @@ body {
   object-fit: contain;
 }
 
+/* Keep the mark on its light badge so the black asterisk stays readable. */
 :root[data-theme="dark"] .brand-mark {
-  filter: invert(1);
+  background: #ffffff;
 }
 
 .brand-name {
@@ -336,7 +340,10 @@ body {
 
 .app-shell .landing-intro {
   min-height: 0;
-  padding: clamp(20px, 3.5vw, 44px) clamp(8px, 2vw, 20px) clamp(16px, 2.5vw, 28px);
+  padding: clamp(26px, 3vw, 40px);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted);
 }
 
 .app-shell .landing-intro-copy {
@@ -535,10 +542,12 @@ body {
 
 .app-shell .landing-option:last-child {
   border-right: 0;
+  border-radius: var(--radius-lg);
 }
 
 .app-shell .landing-option:hover {
   border-color: transparent;
+  border-radius: var(--radius-lg);
   background: var(--surface-card-random);
   transform: none;
 }
@@ -553,12 +562,14 @@ body {
 }
 
 .app-shell .landing-option--join {
+  border-radius: var(--radius-lg);
   background: var(--surface-card-join);
 }
 
 .app-shell .landing-option--join:hover {
-  background: var(--surface-card-join);
   border-color: transparent;
+  border-radius: var(--radius-lg);
+  background: var(--surface-card-join);
 }
 
 .app-shell .landing-option-icon {
@@ -1233,7 +1244,8 @@ body {
   }
 
   .app-shell .landing-intro {
-    padding: 12px 0 20px;
+    padding: 22px 18px;
+    border-radius: var(--radius-lg);
   }
 
   :root[data-theme] .app-shell .conversation-header {
