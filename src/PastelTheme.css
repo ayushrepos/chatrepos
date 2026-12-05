@@ -347,11 +347,6 @@ body {
   border-radius: var(--radius-lg);
   background:
     radial-gradient(
-      120% 130% at 100% 0%,
-      color-mix(in srgb, var(--surface-card-random) 52%, transparent),
-      transparent 58%
-    ),
-    radial-gradient(
       95% 100% at 0% 110%,
       color-mix(in srgb, var(--surface-card-join) 42%, transparent),
       transparent 62%
@@ -1507,4 +1502,117 @@ body {
 .app-shell .hero-actions .hero-action--video:hover {
   background: var(--surface-card-random);
   color: var(--text);
+}
+/* --------------------------------------------------------------------------
+   No card lifts, rings or tints anywhere on hover
+   -------------------------------------------------------------------------- */
+
+:root[data-theme] .app-shell .landing-intro:hover,
+:root[data-theme] .app-shell .landing-option:hover,
+:root[data-theme] .app-shell .feature-strip > div:hover,
+:root[data-theme] .app-shell .landing-info-section:hover,
+:root[data-theme] .app-shell .hero-stats:hover,
+:root[data-theme] .app-shell .hero-stats > div:hover,
+:root[data-theme] .admin-shell .admin-room-card:hover,
+:root[data-theme] .admin-shell .admin-create-card:hover,
+:root[data-theme] .admin-shell .admin-login:hover,
+:root[data-theme] .admin-shell .admin-insight-card:hover,
+:root[data-theme] .admin-shell .admin-chart-card:hover {
+  border: 0;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+
+:root[data-theme] .admin-shell .admin-room-card:hover,
+:root[data-theme] .admin-shell .admin-login:hover {
+  background: var(--surface);
+}
+
+:root[data-theme] .admin-shell .admin-create-card:hover,
+:root[data-theme] .admin-shell .admin-insight-card:hover,
+:root[data-theme] .admin-shell .admin-chart-card:hover {
+  background: var(--surface-muted);
+}
+
+:root[data-theme] .admin-shell .admin-stat-card:not(.admin-stat-card--accent):not(.admin-stat-card--online):hover {
+  border: 0;
+  background: var(--surface-muted);
+  box-shadow: none;
+  transform: none;
+}
+
+:root[data-theme] .admin-shell .admin-stat-card--accent:hover {
+  border: 0;
+  background: var(--accent-soft);
+  box-shadow: none;
+  transform: none;
+}
+
+:root[data-theme] .admin-shell .admin-stat-card--online:hover {
+  border: 0;
+  background: var(--surface-card-join);
+  box-shadow: none;
+  transform: none;
+}
+
+/* --------------------------------------------------------------------------
+   Golden liquid border around the card you were sent to
+   -------------------------------------------------------------------------- */
+
+@property --cue-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.app-shell .landing-option.is-cued {
+  position: relative;
+}
+
+.app-shell .landing-option.is-cued::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  padding: 2.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--cue-angle),
+    #f7dfa0,
+    #d9a520,
+    #fff3c4,
+    #b8860b,
+    #f3c85a,
+    #f7dfa0
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: cue-flow 3.4s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes cue-flow {
+  to {
+    --cue-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .landing-option.is-cued::after {
+    animation: none !important;
+  }
+}
+
+/* Video chat lives with the other composer tools, beside the chat bar. */
+.app-shell .composer-icon--video {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.app-shell .composer-icon--video:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
 }

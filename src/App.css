@@ -3642,66 +3642,6 @@ a:focus:not(:focus-visible) {
   }
 }
 
-.room-video-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 2px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--surface-muted);
-  cursor: pointer;
-}
-
-.room-video-option input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-}
-
-.room-video-option-box {
-  display: grid;
-  width: 20px;
-  height: 20px;
-  flex: 0 0 auto;
-  place-items: center;
-  margin-top: 1px;
-  border: 1.5px solid var(--border);
-  border-radius: 6px;
-  color: transparent;
-  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
-}
-
-.room-video-option input:checked + .room-video-option-box {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.room-video-option input:focus-visible + .room-video-option-box {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.room-video-option-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 12.5px;
-  line-height: 1.4;
-}
-
-.room-video-option-copy strong {
-  font-size: 13px;
-  font-weight: 620;
-}
-
-.room-video-option-copy span {
-  color: var(--text-tertiary);
-}
-
 .conversation-thread {
   display: flex;
   min-height: 0;
@@ -3713,28 +3653,6 @@ a:focus:not(:focus-visible) {
    Video chat: its own full-screen surface, with chat as an overlay sheet
    -------------------------------------------------------------------------- */
 
-.video-launcher {
-  position: fixed;
-  bottom: 96px;
-  left: 16px;
-  z-index: 40;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 42px;
-  padding: 0 16px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: var(--shadow-lg);
-}
-
-.video-launcher:hover {
-  background: var(--surface-muted);
-}
 
 .video-room {
   position: fixed;
@@ -3743,7 +3661,7 @@ a:focus:not(:focus-visible) {
   display: flex;
   min-height: 0;
   flex-direction: column;
-  background: #08080c;
+  background: linear-gradient(180deg, #2b2939 0%, #232130 55%, #1d1c26 100%);
   color: #f6f4fb;
 }
 
@@ -3807,7 +3725,7 @@ a:focus:not(:focus-visible) {
   display: grid;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0 10px;
+  padding: 0 10px 108px;
   gap: 8px;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   align-content: stretch;
@@ -3821,7 +3739,7 @@ a:focus:not(:focus-visible) {
   justify-content: center;
   overflow: hidden;
   border-radius: 18px;
-  background: #000;
+  background: #16151f;
 }
 
 .video-tile video {
@@ -3840,7 +3758,7 @@ a:focus:not(:focus-visible) {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 12px;
-  background: #000;
+  background: #16151f;
 }
 
 .video-room-self video {
@@ -3853,7 +3771,7 @@ a:focus:not(:focus-visible) {
 .video-room-self.is-solo {
   top: calc(54px + env(safe-area-inset-top));
   right: 10px;
-  bottom: calc(100px + env(safe-area-inset-bottom));
+  bottom: calc(124px + env(safe-area-inset-bottom));
   left: 10px;
   width: auto;
   aspect-ratio: auto;
@@ -3861,36 +3779,63 @@ a:focus:not(:focus-visible) {
 }
 
 .video-room-dock {
+  position: absolute;
+  right: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 4;
   display: flex;
-  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: clamp(14px, 6vw, 40px);
-  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  gap: clamp(4px, 2vw, 16px);
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(44, 42, 60, 0.82);
+  transform: translateX(50%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
 }
 
 .video-dock-button {
   display: inline-flex;
-  width: 68px;
+  width: 58px;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 0;
   border: 0;
   background: transparent;
   color: rgba(246, 244, 251, 0.82);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
 .video-dock-icon {
+  position: relative;
   display: grid;
-  width: 52px;
-  height: 52px;
+  width: 46px;
+  height: 46px;
   place-items: center;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.13);
   transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+
+.video-dock-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  place-items: center;
+  border-radius: 999px;
+  background: #f2c94c;
+  color: #241f10;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .video-dock-button:hover .video-dock-icon {
@@ -3920,7 +3865,7 @@ a:focus:not(:focus-visible) {
 .app-shell--video .conversation-thread {
   position: fixed;
   right: 0;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(108px + env(safe-area-inset-bottom));
   left: 0;
   z-index: 95;
   width: min(560px, calc(100% - 20px));
@@ -3938,21 +3883,14 @@ a:focus:not(:focus-visible) {
 }
 
 @media (max-width: 640px) {
-  .video-launcher {
-    bottom: 84px;
-    left: 12px;
-    min-height: 38px;
-    padding: 0 14px;
-    font-size: 12px;
-  }
-
   .video-dock-button {
-    width: 62px;
+    width: 52px;
+    font-size: 10px;
   }
 
   .video-dock-icon {
-    width: 48px;
-    height: 48px;
+    width: 42px;
+    height: 42px;
   }
 
   .app-shell--video .conversation-thread {
@@ -3988,7 +3926,7 @@ a:focus:not(:focus-visible) {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #000;
+  background: #16151f;
   color: rgba(246, 244, 251, 0.7);
   font-size: 12px;
   font-weight: 600;
@@ -3997,7 +3935,7 @@ a:focus:not(:focus-visible) {
 .video-host-panel {
   position: absolute;
   right: 12px;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(112px + env(safe-area-inset-bottom));
   left: 12px;
   z-index: 3;
   width: min(460px, calc(100% - 24px));
@@ -4104,4 +4042,234 @@ a:focus:not(:focus-visible) {
   font-weight: 650;
   letter-spacing: 0.03em;
   text-transform: uppercase;
+}
+/* --------------------------------------------------------------------------
+   Video call: connecting and ended states
+   -------------------------------------------------------------------------- */
+
+.video-connecting {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px 24px 140px;
+  text-align: center;
+}
+
+.video-connecting-spinner {
+  width: 42px;
+  height: 42px;
+  border: 3px solid rgba(255, 255, 255, 0.16);
+  border-top-color: #f2c94c;
+  border-radius: 50%;
+  animation: video-connect-spin 0.9s linear infinite;
+}
+
+@keyframes video-connect-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.video-connecting h2 {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.video-connecting p {
+  max-width: 34ch;
+  color: rgba(246, 244, 251, 0.65);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.video-room--ended {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.video-ended-card {
+  width: min(380px, 100%);
+  padding: 30px 26px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  background: rgba(46, 44, 62, 0.72);
+  text-align: center;
+}
+
+.video-ended-icon {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(246, 244, 251, 0.8);
+}
+
+.video-ended-card h2 {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.video-ended-card p {
+  margin-top: 6px;
+  color: rgba(246, 244, 251, 0.65);
+  font-size: 13px;
+}
+
+.video-ended-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.video-ended-actions button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f6f4fb;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.video-ended-actions .video-ended-primary {
+  background: #f2c94c;
+  color: #241f10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-connecting-spinner {
+    animation: none !important;
+  }
+}
+/* --------------------------------------------------------------------------
+   "Start a video meeting?" confirmation
+   -------------------------------------------------------------------------- */
+
+.video-prompt-backdrop {
+  position: fixed;
+  z-index: 96;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(24, 22, 34, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.video-prompt {
+  position: relative;
+  width: min(360px, 100%);
+  padding: 26px 24px 22px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+  animation: dialog-in 0.24s var(--ease);
+}
+
+.video-prompt-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.video-prompt h2 {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.video-prompt p {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.video-prompt-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.video-prompt-timer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: video-prompt-countdown 5s linear forwards;
+}
+
+@keyframes video-prompt-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-prompt-timer {
+    animation: none !important;
+  }
+}
+/* --------------------------------------------------------------------------
+   Home page scrolls with the document, so nothing can be clipped mid-card
+   -------------------------------------------------------------------------- */
+
+.app-shell:has(.app-layout--idle) {
+  height: auto;
+  min-height: var(--app-height, 100dvh);
+  overflow: visible;
+}
+
+.app-shell:has(.app-layout--idle) .app-layout--idle,
+.app-shell:has(.app-layout--idle) .conversation-panel,
+.app-shell:has(.app-layout--idle) .conversation-thread,
+.app-shell:has(.app-layout--idle) .home-view {
+  min-height: 0;
+  overflow: visible;
+}
+
+.app-shell:has(.app-layout--idle) .conversation-thread {
+  flex: 0 0 auto;
+}
+/* Chat locked by the host: the composer is replaced by this notice. */
+.chat-lock-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px clamp(12px, 2.5vw, 20px);
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
 }
