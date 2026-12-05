@@ -776,7 +776,7 @@ a:focus:not(:focus-visible) {
   flex: 0 0 auto;
   align-items: center;
   gap: 12px;
-  padding: 0 max(clamp(16px, 3vw, 26px), calc((100% - 1080px) / 2));
+  padding: 0 clamp(16px, 3vw, 26px);
   border-bottom: 1px solid var(--divider);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: saturate(180%) blur(16px);
