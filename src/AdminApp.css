@@ -273,7 +273,7 @@
   min-height: 142px;
   padding: 22px;
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-xs);
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
@@ -785,7 +785,7 @@
   .admin-stat-card {
     min-height: 130px;
     padding: 17px;
-    border-radius: 19px;
+    border-radius: var(--radius-lg);
   }
 
   .admin-stat-card > strong {
