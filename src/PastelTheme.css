@@ -418,23 +418,23 @@ body {
 
 .app-shell .hero-action--create {
   border-color: transparent;
-  background: var(--surface);
+  background: var(--surface-card-neutral);
   color: var(--text);
 }
 
 .app-shell .hero-action--create:hover {
-  background: var(--surface-soft);
+  background: color-mix(in srgb, var(--surface-card-neutral) 84%, var(--text) 16%);
   transform: none;
 }
 
 .app-shell .hero-action--join {
   border-color: transparent;
-  background: var(--surface);
+  background: var(--surface-card-join);
   color: var(--text);
 }
 
 .app-shell .hero-action--join:hover {
-  background: var(--surface-soft);
+  background: color-mix(in srgb, var(--surface-card-join) 84%, var(--text) 16%);
 }
 
 .app-shell .hero-stats {
@@ -480,15 +480,22 @@ body {
   color: var(--on-accent);
 }
 
-:root[data-theme] .app-shell .hero-action--create,
-:root[data-theme] .app-shell .hero-action--join {
-  background: var(--surface);
+:root[data-theme] .app-shell .hero-action--create {
+  background: var(--surface-card-neutral);
   color: var(--text);
 }
 
-:root[data-theme] .app-shell .hero-action--create:hover,
+:root[data-theme] .app-shell .hero-action--join {
+  background: var(--surface-card-join);
+  color: var(--text);
+}
+
+:root[data-theme] .app-shell .hero-action--create:hover {
+  background: color-mix(in srgb, var(--surface-card-neutral) 84%, var(--text) 16%);
+}
+
 :root[data-theme] .app-shell .hero-action--join:hover {
-  background: var(--surface-soft);
+  background: color-mix(in srgb, var(--surface-card-join) 84%, var(--text) 16%);
 }
 
 :root[data-theme] .app-shell .hero-stats > div,
@@ -731,6 +738,30 @@ body {
 .app-shell .room-name-input {
   min-height: 46px;
   padding-inline: 18px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.app-shell .room-code-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* Ended conversation: keep the code field and its Join button centred. */
+.app-shell .ended-view .room-join-controls {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.app-shell .ended-view .room-code-input {
+  width: 100%;
+  text-align: center;
+}
+
+.app-shell .ended-view .room-join-button {
+  width: auto;
+  min-width: 180px;
+  align-self: center;
 }
 
 .app-shell .room-join-button,
