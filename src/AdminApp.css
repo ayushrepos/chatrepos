@@ -3,7 +3,7 @@
   overflow-y: auto;
   background: var(--background);
   color: var(--text);
-  font-family: "Google Sans", "Roboto", "Segoe UI", system-ui, sans-serif;
+  font-family: "Nunito", "Google Sans", "Roboto", "Segoe UI", system-ui, sans-serif;
 }
 
 .admin-shell .topbar {
