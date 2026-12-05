@@ -339,11 +339,52 @@ body {
 }
 
 .app-shell .landing-intro {
+  position: relative;
+  overflow: hidden;
   min-height: 0;
-  padding: clamp(26px, 3vw, 40px);
+  padding: clamp(30px, 3.4vw, 52px);
   border: 0;
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background:
+    radial-gradient(
+      120% 130% at 100% 0%,
+      color-mix(in srgb, var(--surface-card-random) 52%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      95% 100% at 0% 110%,
+      color-mix(in srgb, var(--surface-card-join) 42%, transparent),
+      transparent 62%
+    ),
+    var(--surface);
+}
+
+.app-shell .landing-intro::after {
+  content: "";
+  position: absolute;
+  top: -110px;
+  right: -80px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: var(--gradient-hero);
+  opacity: 0.14;
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.app-shell .landing-intro-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.app-shell .landing-intro .landing-eyebrow {
+  margin: 0 0 14px;
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .app-shell .landing-intro-copy {
@@ -442,10 +483,19 @@ body {
   max-width: none;
   width: 100%;
   margin-top: 34px;
-  padding: 16px 10px;
+  padding: 18px 12px;
   border: 0;
-  border-radius: 28px;
-  background: var(--surface);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-card-neutral) 38%, var(--surface) 62%);
+}
+
+.app-shell .hero-stats > div {
+  padding-inline: clamp(10px, 1.2vw, 18px);
+  border-right: 1px solid var(--divider);
+}
+
+.app-shell .hero-stats > div:last-child {
+  border-right: 0;
 }
 
 .app-shell .hero-stats > div {
@@ -500,6 +550,10 @@ body {
 
 :root[data-theme] .app-shell .hero-stats > div,
 :root[data-theme] .app-shell .hero-stats > div:not(:first-child) {
+  border-right: 1px solid var(--divider);
+}
+
+:root[data-theme] .app-shell .hero-stats > div:last-child {
   border-right: 0;
 }
 
@@ -803,7 +857,7 @@ body {
   padding: 18px;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--surface-card-neutral);
+  background: color-mix(in srgb, var(--surface-card-neutral) 40%, var(--surface) 60%);
   transition: none;
   animation: none;
 }
@@ -1408,7 +1462,7 @@ body {
 }
 
 .app-shell .feature-strip > div:hover {
-  background: var(--surface-card-neutral);
+  background: color-mix(in srgb, var(--surface-card-neutral) 40%, var(--surface) 60%);
 }
 
 .app-shell .landing-intro:hover {
