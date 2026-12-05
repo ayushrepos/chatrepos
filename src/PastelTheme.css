@@ -1032,7 +1032,7 @@ body {
 .app-shell .sticker-tray {
   border: 0;
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: var(--surface-card-neutral);
 }
 
 .app-shell .sticker-option {
