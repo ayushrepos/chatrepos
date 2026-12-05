@@ -21,11 +21,11 @@
   --surface-soft: #f3f3fc;
   --surface-muted: #dfe3f7;
   --surface-inverse: #2f2a3b;
-  --surface-card-neutral: #c1c7e1;
-  --surface-card-random: #c2c5e0;
-  --surface-card-group: #c2c4e6;
-  --surface-card-join: #c7cff7;
-  --surface-card-roster: #c3c5e1;
+  --surface-card-neutral: #c7cff3;
+  --surface-card-random: #cdc9f2;
+  --surface-card-group: #d7c7f5;
+  --surface-card-join: #b9c8fc;
+  --surface-card-roster: #c8cef0;
 
   --text: #2c2839;
   --text-secondary: #625c78;
@@ -114,11 +114,11 @@
   --surface-soft: #2b2a3a;
   --surface-muted: #2f2e40;
   --surface-inverse: #eceaf4;
-  --surface-card-neutral: #2b2a3a;
-  --surface-card-random: #2c2b3d;
-  --surface-card-group: #292b3c;
-  --surface-card-join: #2e2a3d;
-  --surface-card-roster: #2a2939;
+  --surface-card-neutral: #2e2d45;
+  --surface-card-random: #322f4d;
+  --surface-card-group: #332a4a;
+  --surface-card-join: #2f2c55;
+  --surface-card-roster: #2d2c44;
 
   --text: #eceaf4;
   --text-secondary: #b5afc6;
@@ -538,7 +538,9 @@ body {
   padding: clamp(24px, 2.6vw, 34px);
   border: 0;
   border-radius: var(--radius-lg);
-  background: var(--surface-muted);
+  background: var(--surface-card-random);
+  transition: none;
+  animation: none;
 }
 
 .app-shell .landing-option:last-child {
@@ -551,6 +553,7 @@ body {
   border-radius: var(--radius-lg);
   background: var(--surface-card-random);
   transform: none;
+  transition: none;
 }
 
 .app-shell .landing-option--group {
@@ -761,6 +764,8 @@ body {
   border: 0;
   border-radius: var(--radius-md);
   background: var(--surface-card-neutral);
+  transition: none;
+  animation: none;
 }
 
 .app-shell .feature-icon {
@@ -792,7 +797,9 @@ body {
   padding: clamp(24px, 2.6vw, 34px);
   border: 0;
   border-radius: var(--radius-lg);
-  background: var(--surface);
+  background: var(--surface-card-neutral);
+  transition: none;
+  animation: none;
 }
 
 .app-shell .landing-info-heading h2 {
@@ -808,7 +815,7 @@ body {
   padding: 12px 16px;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--surface-soft);
+  background: var(--surface);
 }
 
 .app-shell .faq-list {
@@ -819,7 +826,7 @@ body {
   padding: 12px 16px;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--surface-soft);
+  background: var(--surface);
 }
 
 .app-shell .faq-list summary {
@@ -1040,6 +1047,11 @@ body {
 .app-shell .sticker-option {
   border-radius: 999px;
   background: var(--surface-soft);
+}
+
+.app-shell .room-scroll-cue {
+  justify-content: flex-start;
+  animation: none;
 }
 
 /* Message actions */
