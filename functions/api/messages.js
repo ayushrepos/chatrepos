@@ -176,6 +176,12 @@ export async function onRequest({ request: req, env }) {
       args: [afterId, roomId, MESSAGE_PAGE_SIZE],
     });
     const snapshot = msgsRes.rows[0];
+    if (!snapshot) {
+      return json(
+        { error: "This conversation has ended and its room data was deleted." },
+        { status: 404 }
+      );
+    }
     const isHost =
       snapshot.room_type === "group" && snapshot.host_session_id === sessionId;
 
