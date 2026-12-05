@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "node --test",
     "preview": "wrangler pages dev dist",
+    "migrate:video": "node scripts/apply-video-migration.mjs",
     "deploy": "npm run build && wrangler pages deploy dist --project-name=chatrepos"
   },
   "dependencies": {
