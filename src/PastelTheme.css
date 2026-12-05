@@ -1,0 +1,1283 @@
+﻿/* ==========================================================================
+   Soft lavender UI â€” floating rounded surfaces, white capsules, plum accents.
+   Loaded last so it refines the existing structure without moving anything.
+   Ships two comfortable themes (light + dark) with no glow and no shadows.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Theme tokens
+   -------------------------------------------------------------------------- */
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --background: #e7e9f8;
+  --background-elevated: #f7f7ff;
+  --surface: #ffffff;
+  --surface-soft: #f3f3fc;
+  --surface-muted: #dfe3f7;
+  --surface-inverse: #2f2a3b;
+  --surface-card-neutral: #dfe3f7;
+  --surface-card-random: #dde4f8;
+  --surface-card-group: #e2e1fb;
+  --surface-card-join: #e7e1fa;
+  --surface-card-roster: #e3e0f8;
+
+  --text: #2c2839;
+  --text-secondary: #625c78;
+  --text-tertiary: #8b85a1;
+  --text-inverse: #ffffff;
+
+  --border: rgba(70, 55, 100, 0.12);
+  --border-strong: rgba(70, 55, 100, 0.2);
+  --divider: rgba(70, 55, 100, 0.1);
+
+  --accent: #6b4ea0;
+  --accent-hover: #5c3f8e;
+  --accent-press: #4d3379;
+  --accent-soft: #ddd3f9;
+  --accent-ink: #5b3f88;
+  --on-accent: #ffffff;
+
+  --action-blue: #6b4ea0;
+  --action-blue-hover: #5c3f8e;
+  --action-green: #5b3f88;
+  --action-green-hover: #4d3379;
+  --action-warm: #a15d92;
+  --action-warm-hover: #8c4d7e;
+
+  --online: #3f9463;
+  --online-soft: #e3f3e9;
+  --success: #3f8f5e;
+  --danger: #b4526a;
+  --danger-hover: #9d4259;
+  --danger-soft: #fbe7ec;
+  --warning: #9a7a3f;
+  --warning-soft: #f6eedb;
+
+  --bubble-incoming: #ffffff;
+  --bubble-incoming-text: #2c2839;
+  --bubble-outgoing: #62478f;
+  --bubble-outgoing-text: #ffffff;
+
+  --portfolio-highlight: #ddd3f9;
+  --portfolio-highlight-text: #2c2839;
+  --portfolio-title-muted: #4b4260;
+
+  --gradient-hero: linear-gradient(115deg, #6b4ea0, #6b4ea0);
+  --gradient-hot: linear-gradient(135deg, #ddd3f9, #f3d9ef);
+  --gradient-cool: linear-gradient(135deg, #ddd3f9, #d7ddf7);
+  --mesh-one: transparent;
+  --mesh-two: transparent;
+  --mesh-three: transparent;
+  --mesh-four: transparent;
+
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+
+  --radius-xs: 12px;
+  --radius-sm: 999px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-muted);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-secondary);
+  --destructive: var(--danger);
+  --input: var(--surface);
+  --ring: var(--accent);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* A soft, low-glare charcoal â€” deliberately not pure black. */
+  --background: #17161f;
+  --background-elevated: #1e1d29;
+  --surface: #232231;
+  --surface-soft: #2b2a3a;
+  --surface-muted: #2f2e40;
+  --surface-inverse: #eceaf4;
+  --surface-card-neutral: #2b2a3a;
+  --surface-card-random: #2c2b3d;
+  --surface-card-group: #292b3c;
+  --surface-card-join: #2e2a3d;
+  --surface-card-roster: #2a2939;
+
+  --text: #eceaf4;
+  --text-secondary: #b5afc6;
+  --text-tertiary: #8d87a0;
+  --text-inverse: #1b1a24;
+
+  --border: rgba(236, 234, 244, 0.11);
+  --border-strong: rgba(236, 234, 244, 0.2);
+  --divider: rgba(236, 234, 244, 0.09);
+
+  --accent: #b7a2f3;
+  --accent-hover: #c7b6f7;
+  --accent-press: #a68ee8;
+  --accent-soft: rgba(183, 162, 243, 0.16);
+  --accent-ink: #cbbcf7;
+  --on-accent: #221b36;
+
+  --action-blue: #a99af0;
+  --action-blue-hover: #baadf4;
+  --action-green: #9dbfa9;
+  --action-green-hover: #b0cdba;
+  --action-warm: #d8a3cb;
+  --action-warm-hover: #e3b5d8;
+
+  --online: #7ed09b;
+  --online-soft: rgba(126, 208, 155, 0.14);
+  --success: #7ed09b;
+  --danger: #e290a5;
+  --danger-hover: #eca4b6;
+  --danger-soft: rgba(226, 144, 165, 0.15);
+  --warning: #e0bf85;
+  --warning-soft: rgba(224, 191, 133, 0.14);
+
+  --bubble-incoming: #2c2b3c;
+  --bubble-incoming-text: #eceaf4;
+  --bubble-outgoing: #7658b3;
+  --bubble-outgoing-text: #ffffff;
+
+  --portfolio-highlight: #2f2e40;
+  --portfolio-highlight-text: #eceaf4;
+  --portfolio-title-muted: #c3bdd2;
+
+  --gradient-hero: linear-gradient(115deg, #cbbcf7, #cbbcf7);
+  --gradient-hot: linear-gradient(135deg, #3a2f57, #3b2b44);
+  --gradient-cool: linear-gradient(135deg, #2c2b3d, #302e46);
+  --mesh-one: transparent;
+  --mesh-two: transparent;
+  --mesh-three: transparent;
+  --mesh-four: transparent;
+
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+
+  --radius-xs: 12px;
+  --radius-sm: 999px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  --foreground: var(--text);
+  --card: var(--surface);
+  --card-foreground: var(--text);
+  --popover: var(--surface);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-muted);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-secondary);
+  --destructive: var(--danger);
+  --input: var(--surface);
+  --ring: var(--accent);
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+}
+
+/* Flat design: no glows, halos, or drop shadows anywhere. */
+.app-shell,
+.app-shell *,
+.app-shell *::before,
+.app-shell *::after,
+.admin-shell,
+.admin-shell *,
+.admin-shell *::before,
+.admin-shell *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Top bar
+   -------------------------------------------------------------------------- */
+
+:root[data-theme] .app-shell > .topbar,
+:root[data-theme] .admin-shell > .topbar,
+:root[data-theme] .admin-shell .topbar {
+  width: 100%;
+  min-height: 64px;
+  padding-inline: clamp(18px, 4vw, 48px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  object-fit: contain;
+}
+
+:root[data-theme="dark"] .brand-mark {
+  filter: invert(1);
+}
+
+.brand-name {
+  color: var(--text);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.topbar .landing-nav button,
+.topbar .landing-nav a {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-weight: 560;
+}
+
+.topbar .landing-nav button:hover,
+.topbar .landing-nav a:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.theme-toggle {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.theme-toggle:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+:root[data-theme] .theme-toggle {
+  border: 0;
+  background: var(--surface);
+  color: var(--text-secondary);
+}
+
+:root[data-theme] .theme-toggle:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.admin-shell .admin-logout {
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.admin-shell .admin-logout:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+/* --------------------------------------------------------------------------
+   Landing
+   -------------------------------------------------------------------------- */
+
+:root[data-theme] .app-shell .home-view {
+  background: var(--background);
+}
+
+.app-shell .landing-page {
+  width: min(100%, 1280px);
+  gap: clamp(30px, 4.5vw, 52px);
+  padding: clamp(22px, 4vh, 40px) clamp(20px, 4vw, 48px) 64px;
+}
+
+.app-shell .landing-intro {
+  min-height: 0;
+  padding: clamp(20px, 3.5vw, 44px) clamp(8px, 2vw, 20px) clamp(16px, 2.5vw, 28px);
+}
+
+.app-shell .landing-intro-copy {
+  width: 100%;
+  max-width: 1120px;
+}
+
+.app-shell .landing-intro h1 {
+  max-width: 20ch;
+  color: var(--text);
+  font-size: clamp(52px, 7.8vw, 104px);
+  font-weight: 520;
+  letter-spacing: -0.07em;
+}
+
+.app-shell .landing-intro h1 span {
+  color: var(--accent);
+}
+
+.app-shell .landing-description {
+  max-width: 46ch;
+  margin-top: 18px;
+  color: var(--text-secondary);
+}
+
+.app-shell .hero-particles {
+  opacity: 0.16;
+  filter: none;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+:root[data-theme="dark"] .app-shell .hero-particles {
+  opacity: 0.24;
+}
+
+/* Hero actions: lavender primary pill, white secondary pills. */
+.app-shell .hero-actions {
+  gap: 10px;
+  justify-content: center;
+  margin-top: 30px;
+}
+
+.app-shell .hero-action {
+  min-height: 54px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 620;
+}
+
+.app-shell .hero-action svg {
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.app-shell .hero-action--primary,
+.app-shell .hero-actions .hero-action--primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.app-shell .hero-action--primary:hover:not(:disabled),
+.app-shell .hero-actions .hero-action--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+  transform: none;
+}
+
+.app-shell .hero-action--create {
+  border-color: transparent;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.app-shell .hero-action--create:hover {
+  background: var(--surface-soft);
+  transform: none;
+}
+
+.app-shell .hero-action--join {
+  border-color: transparent;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.app-shell .hero-action--join:hover {
+  background: var(--surface-soft);
+}
+
+.app-shell .hero-stats {
+  overflow: hidden;
+  max-width: 720px;
+  margin-top: 34px;
+  padding: 16px 10px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--surface);
+}
+
+.app-shell .hero-stats > div {
+  border-right: 0;
+}
+
+.app-shell .hero-stats > div:last-child {
+  border-right: 0;
+}
+
+.app-shell .hero-stats strong {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.app-shell .hero-stats span {
+  color: var(--text-tertiary);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+/* Beat the legacy dark-theme overrides so the pastel palette wins. */
+:root[data-theme] .app-shell .hero-actions .hero-action--primary,
+:root[data-theme] .app-shell .hero-action--primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+:root[data-theme] .app-shell .hero-actions .hero-action--primary:hover:not(:disabled),
+:root[data-theme] .app-shell .hero-action--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+}
+
+:root[data-theme] .app-shell .hero-action--create,
+:root[data-theme] .app-shell .hero-action--join {
+  background: var(--surface);
+  color: var(--text);
+}
+
+:root[data-theme] .app-shell .hero-action--create:hover,
+:root[data-theme] .app-shell .hero-action--join:hover {
+  background: var(--surface-soft);
+}
+
+:root[data-theme] .app-shell .hero-stats > div,
+:root[data-theme] .app-shell .hero-stats > div:not(:first-child) {
+  border-right: 0;
+}
+
+/* Feature marquee becomes a row of white pills. */
+.app-shell .hero-marquee {
+  margin: 0 calc(clamp(20px, 4vw, 48px) * -1);
+  padding: 14px 0;
+  border: 0;
+}
+
+.app-shell .hero-marquee-set {
+  gap: 12px;
+  padding-right: 12px;
+}
+
+.app-shell .hero-marquee-set span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.app-shell .hero-marquee-set b {
+  color: var(--accent-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Choice cards
+   -------------------------------------------------------------------------- */
+
+.app-shell .landing-options {
+  gap: 18px;
+  border-top: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.app-shell .landing-option {
+  padding: clamp(24px, 2.6vw, 34px);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted);
+}
+
+.app-shell .landing-option:last-child {
+  border-right: 0;
+}
+
+.app-shell .landing-option:hover {
+  border-color: transparent;
+  background: var(--surface-card-random);
+  transform: none;
+}
+
+.app-shell .landing-option--group {
+  background: var(--surface-card-group);
+}
+
+.app-shell .landing-option--group:hover {
+  background: var(--surface-card-group);
+  border-color: transparent;
+}
+
+.app-shell .landing-option--join {
+  background: var(--surface-card-join);
+}
+
+.app-shell .landing-option--join:hover {
+  background: var(--surface-card-join);
+  border-color: transparent;
+}
+
+.app-shell .landing-option-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+
+.app-shell .landing-option--group .landing-option-icon {
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+
+.app-shell .landing-option--join .landing-option-icon {
+  background: var(--surface);
+  color: var(--action-warm);
+}
+
+.app-shell .landing-option-index {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.app-shell .landing-option h2 {
+  color: var(--text);
+  font-weight: 660;
+}
+
+.app-shell .landing-option > div > p {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons and inputs
+   -------------------------------------------------------------------------- */
+
+.app-shell .ui-button,
+.admin-shell .ui-button,
+.app-shell .home-start-button,
+.app-shell .room-join-button,
+.app-shell .room-create-button,
+.admin-shell button {
+  border-radius: 999px;
+}
+
+.app-shell .ui-button,
+.admin-shell .ui-button {
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.app-shell .ui-button:hover:not(:disabled),
+.admin-shell .ui-button:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+.app-shell .ui-button--primary,
+.admin-shell .ui-button--primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.app-shell .ui-button--primary:hover:not(:disabled),
+.admin-shell .ui-button--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.app-shell .ui-button--primary:disabled,
+.admin-shell .ui-button--primary:disabled {
+  background: var(--surface-muted);
+  color: var(--text-tertiary);
+}
+
+.app-shell .ui-button--secondary,
+.admin-shell .ui-button--secondary {
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+
+.app-shell .ui-button--ghost,
+.admin-shell .ui-button--ghost {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.app-shell .home-start-button {
+  min-height: 52px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 620;
+}
+
+.app-shell .landing-option .home-start-button {
+  width: auto;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 620;
+}
+
+.app-shell .home-start-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.app-shell .ui-input,
+.app-shell .ui-textarea,
+.admin-shell .ui-input,
+.admin-shell .ui-textarea,
+.app-shell .room-code-input,
+.app-shell .room-name-input,
+:root[data-theme] .admin-shell input,
+:root[data-theme] .admin-shell textarea {
+  border: 0;
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--text);
+}
+
+.app-shell .ui-input:focus,
+.app-shell .ui-textarea:focus,
+.admin-shell .ui-input:focus,
+.admin-shell .ui-textarea:focus,
+.app-shell .room-code-input:focus,
+.app-shell .room-name-input:focus,
+:root[data-theme] .admin-shell input:focus,
+:root[data-theme] .admin-shell textarea:focus {
+  border: 0;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-shell .room-code-input,
+.app-shell .room-name-input {
+  min-height: 46px;
+  padding-inline: 18px;
+}
+
+.app-shell .room-join-button,
+.app-shell .room-create-button {
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.app-shell .room-join-button:hover:not(:disabled),
+.app-shell .room-create-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.app-shell .ui-badge,
+.admin-shell .ui-badge {
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Feature strip, information, FAQ
+   -------------------------------------------------------------------------- */
+
+.app-shell .feature-strip {
+  gap: 10px;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.app-shell .feature-strip > div,
+.app-shell .feature-strip > div + div {
+  padding: 18px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+.app-shell .feature-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.app-shell .feature-strip strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.app-shell .feature-strip span:not(.feature-icon) {
+  color: var(--text-secondary);
+}
+
+.app-shell .landing-information {
+  gap: 18px;
+  border-top: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app-shell .landing-info-section,
+.app-shell .landing-info-section:first-child,
+.app-shell .landing-info-section:last-child {
+  padding: clamp(24px, 2.6vw, 34px);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.app-shell .landing-info-heading h2 {
+  color: var(--text);
+  font-weight: 660;
+}
+
+.app-shell .privacy-facts {
+  gap: 8px;
+}
+
+.app-shell .privacy-facts article {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+.app-shell .faq-list {
+  gap: 8px;
+}
+
+.app-shell .faq-list details {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+.app-shell .faq-list summary {
+  color: var(--text);
+  font-weight: 560;
+}
+
+.app-shell .faq-list summary::after {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Conversation â€” floating rounded panel
+   -------------------------------------------------------------------------- */
+
+.app-shell .app-layout--chatting,
+.app-shell .app-layout--searching,
+.app-shell .app-layout--left {
+  padding: 0;
+}
+
+:root[data-theme] .app-shell .conversation-panel {
+  background: transparent;
+}
+
+:root[data-theme] .app-shell .conversation-panel--idle {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.app-shell .conversation-panel--chatting,
+.app-shell .conversation-panel--searching,
+.app-shell .conversation-panel--left {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Only the title bar floats; the rest of the view stays flat. */
+:root[data-theme] .app-shell .conversation-header {
+  width: auto;
+  margin: clamp(8px, 1.2vw, 14px) clamp(8px, 2vw, 24px) 0;
+  border-bottom: 0;
+  border-radius: 22px;
+  background: var(--surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.app-shell .participant-avatar {
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.app-shell .header-action {
+  border: 0;
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.app-shell .header-action:hover:not(:disabled) {
+  background: var(--surface-soft);
+}
+
+.app-shell .header-action--danger {
+  border-color: transparent;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.app-shell .header-action--danger:hover:not(:disabled) {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+:root[data-theme] .app-shell .room-tools {
+  border-bottom: 0;
+  background: transparent;
+}
+
+.app-shell .room-code-card {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+.app-shell .room-controls,
+.app-shell .room-host-controls,
+.app-shell .join-requests,
+.app-shell .room-roster {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.app-shell .room-controls-toggle {
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.app-shell .room-controls-toggle:hover {
+  background: var(--surface-soft);
+}
+
+:root[data-theme] .app-shell .message-list {
+  background: var(--background);
+}
+
+.app-shell .message-bubble {
+  border: 0;
+  border-radius: 20px;
+  background: var(--bubble-incoming);
+  color: var(--bubble-incoming-text);
+}
+
+:root[data-theme] .app-shell .message-bubble {
+  background: var(--bubble-incoming);
+  color: var(--bubble-incoming-text);
+}
+
+.app-shell .message-row--mine .message-bubble,
+:root[data-theme] .app-shell .message-row--mine .message-bubble {
+  border-color: transparent;
+  background: var(--bubble-outgoing);
+  color: var(--bubble-outgoing-text);
+}
+
+.app-shell .message-row--mine .message-text,
+.app-shell .message-row--mine .message-caption {
+  color: var(--bubble-outgoing-text);
+}
+
+.app-shell .room-event {
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+}
+
+.app-shell .message-form {
+  border-top: 0;
+  background: transparent;
+}
+
+.app-shell .message-composer {
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+:root[data-theme] .app-shell .message-composer {
+  background: var(--surface);
+}
+
+.app-shell .message-composer:focus-within {
+  border-color: transparent;
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 1px;
+}
+
+.app-shell .message-input {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.app-shell .composer-icon {
+  border-radius: 999px;
+  color: var(--text-secondary);
+}
+
+.app-shell .composer-icon:hover:not(:disabled) {
+  background: var(--surface-soft);
+  color: var(--accent-ink);
+}
+
+.app-shell .send-button {
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.app-shell .send-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.app-shell .attachment-preview {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.app-shell .sticker-picker,
+.app-shell .sticker-tray {
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.app-shell .sticker-option {
+  border-radius: 999px;
+  background: var(--surface-soft);
+}
+
+/* Message actions */
+.app-shell .message-menu-button {
+  border-radius: 999px;
+}
+
+.app-shell .message-menu {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.app-shell .message-menu--floating {
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.app-shell .message-menu-label {
+  color: var(--text-tertiary);
+}
+
+.app-shell .message-menu-reactions {
+  border-bottom: 0;
+}
+
+.app-shell .message-reaction {
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-soft);
+}
+
+.app-shell .message-reaction.is-mine {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Waiting, ended, dialogs
+   -------------------------------------------------------------------------- */
+
+.app-shell .waiting-view {
+  width: 100%;
+  max-width: none;
+  align-self: stretch;
+  margin: 0;
+  padding: 48px 24px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.app-shell .search-spinner {
+  border-color: var(--surface-muted);
+  border-top-color: var(--accent);
+}
+
+.app-shell .age-gate-panel,
+.app-shell .legal-dialog {
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+
+.app-shell .age-gate-backdrop,
+.app-shell .legal-dialog-backdrop {
+  background: rgba(30, 27, 42, 0.4);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.app-shell .legal-close-button {
+  border-radius: 999px;
+  background: var(--surface-soft);
+}
+
+/* --------------------------------------------------------------------------
+   Admin
+   -------------------------------------------------------------------------- */
+
+.admin-shell .admin-content {
+  background: var(--background);
+}
+
+.admin-shell .admin-stat-card,
+.admin-shell .admin-room-card,
+.admin-shell .admin-insight-card,
+.admin-shell .admin-chart-card,
+.admin-shell .admin-create-card,
+.admin-shell .admin-login {
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-muted);
+}
+
+.admin-shell .admin-login {
+  padding: clamp(26px, 5vw, 40px);
+  background: var(--surface);
+}
+
+.admin-shell .admin-stat-card--accent {
+  background: var(--accent-soft);
+}
+
+.admin-shell .admin-stat-card--online {
+  background: var(--surface-card-join);
+}
+
+.admin-shell .admin-room-card {
+  background: var(--surface);
+}
+
+.admin-shell .admin-range-toggle,
+.admin-shell .admin-stats-actions button {
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.admin-shell .admin-range-toggle button.is-active {
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.admin-shell .admin-room-type,
+.admin-shell .admin-badge {
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.admin-shell .admin-login form button,
+.admin-shell .admin-create-card button {
+  min-height: 44px;
+  padding-inline: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.admin-shell .admin-login form button:hover:not(:disabled),
+.admin-shell .admin-create-card button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.admin-shell .admin-login form button:disabled,
+.admin-shell .admin-create-card button:disabled {
+  background: var(--surface-muted);
+  color: var(--text-tertiary);
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 960px) {
+  .app-shell .landing-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-shell .landing-option--join {
+    display: grid;
+    align-items: start;
+    column-gap: clamp(24px, 4vw, 48px);
+    grid-column: 1 / -1;
+    grid-template-areas:
+      "top top"
+      "body form";
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 0.9fr);
+  }
+
+  .app-shell .landing-option--join .landing-option-top {
+    grid-area: top;
+    margin-bottom: 18px;
+  }
+
+  .app-shell .landing-option--join > div:nth-child(2) {
+    grid-area: body;
+  }
+
+  .app-shell .landing-option--join .room-join-form {
+    grid-area: form;
+    margin-top: 0;
+  }
+
+  .app-shell .feature-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell .landing-options,
+  .app-shell .landing-information {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell .landing-option--join {
+    display: flex;
+    grid-column: auto;
+    grid-template-areas: none;
+  }
+
+  .app-shell .landing-intro {
+    padding: 12px 0 20px;
+  }
+
+  :root[data-theme] .app-shell .conversation-header {
+    margin: 6px 6px 0;
+    border-radius: 18px;
+  }
+
+  .app-shell .hero-stats {
+    padding-inline: 4px;
+    border-radius: var(--radius-lg);
+  }
+
+  .app-shell .hero-stats strong {
+    font-size: 26px;
+  }
+
+  .app-shell .hero-marquee-set span {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-shell .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: var(--radius-lg);
+  }
+
+  .app-shell .hero-stats > div {
+    border-right: 0;
+  }
+
+  .app-shell .hero-stats > div:nth-child(odd) {
+    border-right: 0;
+  }
+
+  .app-shell .hero-stats > div:nth-child(-n + 2) {
+    padding-bottom: 12px;
+    border-bottom: 0;
+  }
+
+  .app-shell .hero-actions {
+    gap: 8px;
+  }
+
+  .app-shell .hero-action {
+    min-height: 48px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+}

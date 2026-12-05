@@ -1422,12 +1422,28 @@ button {
   left: 0;
 }
 
+.app-shell .message-menu--floating {
+  position: fixed;
+  z-index: 80;
+  right: auto;
+  bottom: auto;
+}
+
 .app-shell .message-menu-reactions {
   display: flex;
   gap: 2px;
   margin-bottom: 4px;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--surface-muted);
+}
+
+.app-shell .message-menu-label {
+  padding: 2px 4px 5px;
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .app-shell .message-menu-emoji {

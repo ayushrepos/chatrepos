@@ -8,7 +8,7 @@
 - Create and join named group rooms with 8-digit numeric codes and a 10-member limit; room creators join automatically, approve new members, and pass host controls to the earliest remaining member when leaving
 - Photo, voice note, and sticker messages in one-to-one and group chats; images are compressed in the browser, voice notes are capped at three minutes, and media is fetched on demand through an authenticated endpoint
 - Live "people online" presence and activity counts on the homepage, updated from a lightweight heartbeat while a tab is visible
-- Light, dark, and system themes with a persistent theme toggle
+- Soft lavender interface with flat rounded surfaces, white capsules, and plum accents, plus a matching low-glare dark mode
 - Group-room activity notices show member departures, host/admin removals, and room locks or unlocks while the room remains active
 - Admin dashboard for creating and monitoring rooms, viewing and kicking group-room participants, locking rooms, and closing rooms
 - Chat and room records are stored in Turso while a conversation is active; all room-linked records, including uploaded media, are deleted from the live database when a random chat ends, the last group member leaves, or an admin closes the room. Provider-managed backups or operational logs may have separate retention.
