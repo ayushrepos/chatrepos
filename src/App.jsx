@@ -21,8 +21,10 @@ import {
   StopIcon,
   UnlockIcon,
   UsersIcon,
+  VideoIcon,
   XIcon,
 } from "./icons.jsx";
+import VideoStage from "./VideoStage.jsx";
 import {
   ImageMessage,
   MediaLightbox,
@@ -310,6 +312,7 @@ export default function App() {
   const [managingRoom, setManagingRoom] = useState("");
   const [roomCodeHidden, setRoomCodeHidden] = useState(false);
   const [roomControlsOpen, setRoomControlsOpen] = useState(false);
+  const [videoRoom, setVideoRoom] = useState(null);
   const [composerFocused, setComposerFocused] = useState(false);
   const [endedRoomType, setEndedRoomType] = useState("random");
   const [draft, setDraft] = useState("");
@@ -1550,7 +1553,11 @@ export default function App() {
       </header>
 
       <div className={`app-layout app-layout--${phase}`} inert={!ageConfirmed && phase === "idle"}>
-        <section className={`conversation-panel conversation-panel--${phase}`}>
+        <section
+          className={`conversation-panel conversation-panel--${phase}${
+            videoRoom === roomId && phase === "chatting" ? " is-video-call" : ""
+          }`}
+        >
           <header className="conversation-header">
             {phase === "chatting" ? (
               <>
@@ -1572,6 +1579,16 @@ export default function App() {
                   </p>
                 </div>
                 <div className="conversation-actions">
+                  <Button
+                    className="header-action header-action--video"
+                    variant="secondary"
+                    onPress={() =>
+                      setVideoRoom((current) => (current === roomId ? null : roomId))
+                    }
+                  >
+                    <VideoIcon size={16} />
+                    {videoRoom === roomId ? "End video" : "Video"}
+                  </Button>
                   {roomInfo.type === "random" && (
                     <Button
                       className="header-action header-action--skip"
@@ -1630,6 +1647,15 @@ export default function App() {
             )}
           </header>
 
+          {videoRoom === roomId && roomId && phase === "chatting" && (
+            <VideoStage
+              roomId={roomId}
+              sessionId={sessionId}
+              onClose={() => setVideoRoom(null)}
+            />
+          )}
+
+          <div className="conversation-thread">
           {phase === "idle" && !pendingJoin && (
             <div className="home-view">
               <div className="landing-page">
@@ -2399,6 +2425,7 @@ export default function App() {
               </Button>
             </div>
           )}
+          </div>
         </section>
       </div>
       {phase === "idle" && !ageConfirmed && (

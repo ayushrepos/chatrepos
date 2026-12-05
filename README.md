@@ -6,6 +6,7 @@
 
 - Anonymous random one-to-one matching
 - Create and join named group rooms with 8-digit numeric codes and a 10-member limit; room creators join automatically, approve new members, and pass host controls to the earliest remaining member when leaving
+- Optional split-view video calls in one-to-one and group chats: the video pane sits on the left with a self-view inset, the chat thread stays on the right (stacked on small screens), and the call uses browser WebRTC with room-scoped signalling over the existing polling API
 - Photo, voice note, and sticker messages in one-to-one and group chats; images are compressed in the browser, voice notes are capped at three minutes, and media is fetched on demand through an authenticated endpoint
 - Live "people online" presence and activity counts on the homepage, updated from a lightweight heartbeat while a tab is visible
 - Soft lavender interface with flat rounded surfaces, white capsules, and plum accents, plus a matching low-glare dark mode
@@ -22,7 +23,7 @@ React · Vite · Cloudflare Pages Functions · Turso (libSQL)
 
 1. Install dependencies with `npm install`.
 2. Copy `.dev.vars.example` to `.dev.vars` and set your Turso database URL, auth token, a private admin password of at least 16 characters, and a separate `SESSION_SECRET` of at least 32 random characters.
-3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, `004_room_lock.sql`, `005_room_events.sql`, `006_usage_metrics.sql`, `007_message_media.sql`, `008_site_presence.sql`, and `009_fast_visitor_presence.sql`. Run each migration once.
+3. Apply any unapplied database migrations from `migrations/` to Turso in order: `001_group_rooms.sql`, `002_tab_disconnect.sql`, `003_room_host_and_admission.sql`, `004_room_lock.sql`, `005_room_events.sql`, `006_usage_metrics.sql`, `007_message_media.sql`, `008_site_presence.sql`, `009_fast_visitor_presence.sql`, and `010_video_signals.sql`. Run each migration once. Video calls need `010_video_signals.sql`; `/api/video-signal` returns 503 until it is applied.
 4. Run `npm run dev` to build the app and start Cloudflare Pages Functions locally with Wrangler.
 
 Back up the database before applying migrations.

@@ -60,6 +60,15 @@ export function MicOffIcon(props) {
   );
 }
 
+export function VideoIcon(props) {
+  return (
+    <Icon {...props}>
+      <rect x="2.5" y="6" width="12.5" height="12" rx="3" />
+      <path d="m15 10.5 5.5-3v9l-5.5-3" />
+    </Icon>
+  );
+}
+
 export function SmileIcon(props) {
   return (
     <Icon {...props}>

@@ -3641,3 +3641,238 @@ a:focus:not(:focus-visible) {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Video call: video pane on the left, chat thread on the right
+   -------------------------------------------------------------------------- */
+
+.conversation-thread {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.conversation-panel.is-video-call {
+  display: grid;
+  grid-template-areas:
+    "head head"
+    "video thread";
+  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.conversation-panel.is-video-call .conversation-header {
+  grid-area: head;
+}
+
+.conversation-panel.is-video-call .conversation-thread {
+  grid-area: thread;
+  min-height: 0;
+  border-left: 1px solid var(--divider);
+}
+
+.video-stage {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  margin: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: #0d0d12;
+  color: #f4f2fb;
+}
+
+.video-stage-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+}
+
+.video-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.video-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8e8e93;
+}
+
+.video-status--live .video-status-dot {
+  background: var(--online);
+}
+
+.video-status--connecting .video-status-dot {
+  background: var(--warning);
+}
+
+.video-status--error .video-status-dot {
+  background: var(--danger);
+}
+
+.video-quality {
+  color: rgba(244, 242, 251, 0.55);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.video-stage-grid {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 10px 8px;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-content: stretch;
+}
+
+.video-tile {
+  display: flex;
+  min-height: 140px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+}
+
+.video-tile video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-waiting {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: center;
+}
+
+.video-waiting-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(244, 242, 251, 0.75);
+}
+
+.video-waiting p {
+  max-width: 34ch;
+  color: rgba(244, 242, 251, 0.7);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.video-local {
+  position: absolute;
+  right: 16px;
+  bottom: 68px;
+  width: clamp(110px, 22%, 190px);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  background: #000;
+}
+
+.video-local video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.video-controls {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px 14px;
+}
+
+.video-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #f4f2fb;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.video-button:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.video-button.is-off {
+  background: rgba(244, 196, 92, 0.22);
+  color: #f5d79a;
+}
+
+.video-button--danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.video-button--danger:hover {
+  background: var(--danger-hover);
+}
+
+.app-shell .header-action--video {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .conversation-panel.is-video-call {
+    grid-template-areas:
+      "head"
+      "video"
+      "thread";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .conversation-panel.is-video-call .conversation-thread {
+    border-left: 0;
+    border-top: 1px solid var(--divider);
+  }
+
+  .conversation-panel.is-video-call .video-stage {
+    margin: 8px;
+    min-height: 40vh;
+  }
+
+  .video-local {
+    bottom: 66px;
+    width: clamp(88px, 26%, 140px);
+  }
+}
