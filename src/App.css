@@ -3642,9 +3642,65 @@ a:focus:not(:focus-visible) {
   }
 }
 
-/* --------------------------------------------------------------------------
-   Video call: video pane on the left, chat thread on the right
-   -------------------------------------------------------------------------- */
+.room-video-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-muted);
+  cursor: pointer;
+}
+
+.room-video-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.room-video-option-box {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  place-items: center;
+  margin-top: 1px;
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  color: transparent;
+  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
+}
+
+.room-video-option input:checked + .room-video-option-box {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.room-video-option input:focus-visible + .room-video-option-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.room-video-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.room-video-option-copy strong {
+  font-size: 13px;
+  font-weight: 620;
+}
+
+.room-video-option-copy span {
+  color: var(--text-tertiary);
+}
 
 .conversation-thread {
   display: flex;
@@ -3653,54 +3709,69 @@ a:focus:not(:focus-visible) {
   flex-direction: column;
 }
 
-.conversation-panel.is-video-call {
-  display: grid;
-  grid-template-areas:
-    "head head"
-    "video thread";
-  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
+/* --------------------------------------------------------------------------
+   Video chat: its own full-screen surface, with chat as an overlay sheet
+   -------------------------------------------------------------------------- */
+
+.video-launcher {
+  position: fixed;
+  bottom: 96px;
+  left: 16px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
 }
 
-.conversation-panel.is-video-call .conversation-header {
-  grid-area: head;
+.video-launcher:hover {
+  background: var(--surface-muted);
 }
 
-.conversation-panel.is-video-call .conversation-thread {
-  grid-area: thread;
-  min-height: 0;
-  border-left: 1px solid var(--divider);
-}
-
-.video-stage {
-  position: relative;
+.video-room {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
   display: flex;
-  min-width: 0;
   min-height: 0;
   flex-direction: column;
-  margin: 10px;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: #0d0d12;
-  color: #f4f2fb;
+  background: #08080c;
+  color: #f6f4fb;
 }
 
-.video-stage-head {
+.video-room-head {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
+  gap: 12px;
+  padding: calc(12px + env(safe-area-inset-top)) clamp(14px, 3vw, 26px) 10px;
   font-size: 12px;
+}
+
+.video-room-title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .video-status {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  color: rgba(246, 244, 251, 0.72);
   font-weight: 600;
-  letter-spacing: 0.01em;
 }
 
 .video-status-dot {
@@ -3722,30 +3793,34 @@ a:focus:not(:focus-visible) {
   background: var(--danger);
 }
 
-.video-quality {
-  color: rgba(244, 242, 251, 0.55);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.video-room-note {
+  margin: 0 clamp(14px, 3vw, 26px) 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 93, 108, 0.16);
+  color: #ffc9cf;
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
-.video-stage-grid {
+.video-room-stage {
   display: grid;
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0 10px 8px;
+  padding: 0 10px;
   gap: 8px;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   align-content: stretch;
 }
 
 .video-tile {
+  position: relative;
   display: flex;
-  min-height: 140px;
+  min-height: 0;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: 18px;
   background: #000;
 }
 
@@ -3755,124 +3830,278 @@ a:focus:not(:focus-visible) {
   object-fit: cover;
 }
 
-.video-waiting {
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 20px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  text-align: center;
-}
-
-.video-waiting-icon {
-  display: grid;
-  width: 46px;
-  height: 46px;
-  place-items: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(244, 242, 251, 0.75);
-}
-
-.video-waiting p {
-  max-width: 34ch;
-  color: rgba(244, 242, 251, 0.7);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.video-local {
+.video-room-self {
   position: absolute;
-  right: 16px;
-  bottom: 68px;
-  width: clamp(110px, 22%, 190px);
+  top: calc(58px + env(safe-area-inset-top));
+  right: 14px;
+  z-index: 2;
+  width: clamp(96px, 16vw, 170px);
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 12px;
   background: #000;
 }
 
-.video-local video {
+.video-room-self video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   transform: scaleX(-1);
 }
 
-.video-controls {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 12px 14px;
+.video-room-self.is-solo {
+  top: calc(54px + env(safe-area-inset-top));
+  right: 10px;
+  bottom: calc(100px + env(safe-area-inset-bottom));
+  left: 10px;
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: 18px;
 }
 
-.video-button {
-  display: inline-flex;
+.video-room-dock {
+  display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 16px;
+  justify-content: center;
+  gap: clamp(14px, 6vw, 40px);
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+.video-dock-button {
+  display: inline-flex;
+  width: 68px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #f4f2fb;
-  font-size: 13px;
+  background: transparent;
+  color: rgba(246, 244, 251, 0.82);
+  font-size: 11px;
   font-weight: 600;
 }
 
-.video-button:hover {
-  background: rgba(255, 255, 255, 0.2);
+.video-dock-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.13);
+  transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
 }
 
-.video-button.is-off {
-  background: rgba(244, 196, 92, 0.22);
+.video-dock-button:hover .video-dock-icon {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.video-dock-button.is-active .video-dock-icon {
+  background: #fff;
+  color: #12121a;
+}
+
+.video-dock-button.is-off .video-dock-icon {
+  background: rgba(244, 196, 92, 0.24);
   color: #f5d79a;
 }
 
-.video-button--danger {
+.video-dock-button--danger .video-dock-icon {
   background: var(--danger);
   color: #fff;
 }
 
-.video-button--danger:hover {
+.video-dock-button--danger:hover .video-dock-icon {
   background: var(--danger-hover);
 }
 
-.app-shell .header-action--video {
-  display: inline-flex;
+/* The chat opens over the call, so the video always keeps the full screen. */
+.app-shell--video .conversation-thread {
+  position: fixed;
+  right: 0;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 95;
+  width: min(560px, calc(100% - 20px));
+  height: min(60vh, 520px);
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 -18px 48px rgba(0, 0, 0, 0.42);
+}
+
+.app-shell--video:not(.app-shell--video-chat) .conversation-thread {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .video-launcher {
+    bottom: 84px;
+    left: 12px;
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 12px;
+  }
+
+  .video-dock-button {
+    width: 62px;
+  }
+
+  .video-dock-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .app-shell--video .conversation-thread {
+    height: min(64vh, 460px);
+  }
+}
+/* --------------------------------------------------------------------------
+   Host video controls
+   -------------------------------------------------------------------------- */
+
+.video-host-badge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.video-room-note--info {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(246, 244, 251, 0.86);
+}
+
+.video-room-camera-off {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #000;
+  color: rgba(246, 244, 251, 0.7);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.video-host-panel {
+  position: absolute;
+  right: 12px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 12px;
+  z-index: 3;
+  width: min(460px, calc(100% - 24px));
+  max-height: min(48vh, 420px);
+  margin: 0 auto;
+  padding: 14px;
+  overflow-y: auto;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  background: #14141d;
+  color: #f4f2fb;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+.video-host-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.video-host-close {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: inherit;
+}
+
+.video-host-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.video-host-actions button,
+.video-host-member-actions button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.video-host-actions button.is-danger {
+  background: rgba(255, 93, 108, 0.22);
+  color: #ffc9cf;
+}
+
+.video-host-actions button:disabled,
+.video-host-member-actions button:disabled {
+  opacity: 0.5;
+}
+
+.video-host-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.video-host-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+}
+
+.video-host-member {
+  font-weight: 600;
+}
+
+.video-host-member-actions {
+  display: flex;
   gap: 6px;
 }
 
-@media (max-width: 900px) {
-  .conversation-panel.is-video-call {
-    grid-template-areas:
-      "head"
-      "video"
-      "thread";
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
+.video-host-member-note {
+  color: rgba(246, 244, 251, 0.5);
+  font-size: 11px;
+}
 
-  .conversation-panel.is-video-call .conversation-thread {
-    border-left: 0;
-    border-top: 1px solid var(--divider);
-  }
-
-  .conversation-panel.is-video-call .video-stage {
-    margin: 8px;
-    min-height: 40vh;
-  }
-
-  .video-local {
-    bottom: 66px;
-    width: clamp(88px, 26%, 140px);
-  }
+.participant-flag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }

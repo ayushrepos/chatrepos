@@ -451,6 +451,20 @@ body {
   color: var(--text);
 }
 
+.app-shell .hero-action--video {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-color: transparent;
+  background: var(--surface-card-random);
+  color: var(--text);
+}
+
+.app-shell .hero-action--video:hover {
+  background: var(--surface-card-random);
+  transform: none;
+}
+
 .app-shell .hero-action--join:hover {
   background: var(--surface-card-join);
 }
@@ -514,6 +528,12 @@ body {
 
 :root[data-theme] .app-shell .hero-action--join {
   background: var(--surface-card-join);
+  color: var(--text);
+}
+
+:root[data-theme] .app-shell .hero-action--video,
+:root[data-theme] .app-shell .hero-action--video:hover {
+  background: var(--surface-card-random);
   color: var(--text);
 }
 
@@ -1388,12 +1408,15 @@ body {
     border-radius: var(--radius-lg);
   }
 
-  .app-shell .hero-stats > div {
+  :root[data-theme] .app-shell .hero-stats > div,
+  :root[data-theme] .app-shell .hero-stats > div:not(:first-child) {
     border-right: 0;
   }
 
-  .app-shell .hero-stats > div:nth-child(odd) {
-    border-right: 0;
+  /* Two columns here: keep only the divider between them, so no stray line
+     sits against the right edge of the top row. */
+  :root[data-theme] .app-shell .hero-stats > div:nth-child(odd):not(:last-child) {
+    border-right: 1px solid var(--divider);
   }
 
   .app-shell .hero-stats > div:nth-child(-n + 2) {
@@ -1454,6 +1477,34 @@ body {
   background: color-mix(in srgb, var(--surface-card-neutral) 40%, var(--surface) 60%);
 }
 
-.app-shell .landing-intro:hover {
-  background: var(--surface);
+/* --------------------------------------------------------------------------
+   Hero: no hover feedback on the buttons, intro card or stats
+   -------------------------------------------------------------------------- */
+
+.app-shell .hero-actions .hero-action:hover,
+.app-shell .hero-actions .hero-action:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  filter: none;
+}
+
+.app-shell .hero-actions .hero-action--primary:hover:not(:disabled),
+.app-shell .hero-actions .hero-action--primary:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.app-shell .hero-actions .hero-action--create:hover {
+  background: var(--surface-card-neutral);
+  color: var(--text);
+}
+
+.app-shell .hero-actions .hero-action--join:hover {
+  background: var(--surface-card-join);
+  color: var(--text);
+}
+
+.app-shell .hero-actions .hero-action--video:hover {
+  background: var(--surface-card-random);
+  color: var(--text);
 }
