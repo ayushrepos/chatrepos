@@ -976,8 +976,13 @@ body {
 
 .app-shell .message-composer:focus-within {
   border-color: transparent;
-  outline: 2px solid var(--accent-soft);
-  outline-offset: 1px;
+  outline: none;
+  background: var(--surface);
+}
+
+.app-shell .message-input:focus,
+.app-shell .message-input:focus-visible {
+  outline: none;
 }
 
 .app-shell .message-input {
