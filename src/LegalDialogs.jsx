@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Button, Input } from "./ui.jsx";
-import { ChatBubbleIcon } from "./icons.jsx";
 
 function keepInputVisible(event) {
   const input = event.currentTarget;
@@ -25,7 +24,13 @@ export function AgeGate({ country, onAccept, onOpenPolicy }) {
         aria-describedby="age-gate-description"
       >
         <div className="age-gate-mark" aria-hidden="true">
-          <ChatBubbleIcon size={24} />
+          <img
+            className="age-gate-logo"
+            src="/favicon.svg?v=asterisk"
+            alt=""
+            width="64"
+            height="64"
+          />
         </div>
         {denied ? (
           <>
