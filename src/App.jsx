@@ -1755,7 +1755,7 @@ export default function App() {
     videoActive &&
       phase === "chatting" &&
       roomId &&
-      (isRandomRoom || Boolean(roomInfo.videoEnabled) || Boolean(roomInfo.isHost))
+      (isRandomRoom ? videoActive : Boolean(roomInfo.videoEnabled) || Boolean(roomInfo.isHost))
   );
   const canUseVideo =
     phase === "chatting" &&
