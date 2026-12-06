@@ -95,6 +95,17 @@ export async function onRequest({ request: req, env }) {
     const access = await readRoomAccess(db, roomId, sessionId);
     if (access.error) return access.error;
 
+    // Cheap cursor read so a restarted call can skip signals that belong to a
+    // previous call. Replaying old offers and hangups tears down fresh peer
+    // connections and leaves the remote video blank.
+    if (url.searchParams.get("cursor") === "1") {
+      const cursorResult = await db.execute({
+        sql: "SELECT MAX(id) AS max_id FROM video_signals WHERE room_id = ?",
+        args: [roomId],
+      });
+      return json({ cursor: Number(cursorResult.rows[0]?.max_id) || 0 });
+    }
+
     const result = await db.execute({
       sql: `SELECT id, from_session, kind, payload, created_at FROM video_signals
             WHERE room_id = ? AND id > ? AND from_session <> ?

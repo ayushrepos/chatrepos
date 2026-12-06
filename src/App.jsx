@@ -1611,7 +1611,9 @@ export default function App() {
   }
 
   async function controlRoom(action, participantSessionId = "") {
-    if (!roomId || (!roomInfo.isHost && !roomInfo.myCohost) || managingRoom) return false;
+    if (roomInfo.type !== "group" || !roomId || !roomInfo.isHost || managingRoom) {
+      return false;
+    }
     setManagingRoom(action);
     setStatusNote("");
     try {
@@ -1751,7 +1753,7 @@ export default function App() {
   }
 
   const composing = composerFocused && phase === "chatting";
-  const isHost = Boolean(roomInfo.isHost);
+  const isHost = roomInfo.type === "group" && Boolean(roomInfo.isHost);
   const canModerateRoom = isHost;
   const chatLocked =
     phase === "chatting" && Boolean(roomInfo.chatLocked) && !canModerateRoom;

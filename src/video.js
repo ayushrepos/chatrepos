@@ -247,6 +247,22 @@ export function createVideoCall({ roomId, sessionId, onState, onPeers, onError }
 
     running = true;
     onState?.("live");
+    // Start from the newest signal in the room. A call that was stopped and
+    // restarted (host turned room video off and back on) would otherwise
+    // replay the previous call's offers and hangups, clobbering the new peer
+    // connections and leaving the other person's video blank.
+    try {
+      const cursorResponse = await fetch(
+        `/api/video-signal?roomId=${encodeURIComponent(roomId)}&cursor=1`,
+        { credentials: "same-origin" }
+      );
+      if (cursorResponse.ok) {
+        const cursorData = await cursorResponse.json();
+        afterId = Number(cursorData.cursor) || 0;
+      }
+    } catch {
+      /* fall back to reading from the start if the cursor read fails */
+    }
     await send("hello", null, null);
     poll();
     return localStream;

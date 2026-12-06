@@ -3894,10 +3894,10 @@ body:has(.app-layout--idle) {
   width: clamp(112px, 22%, 210px);
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 0;
   border-radius: 12px;
   background: #16151f;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+  box-shadow: none;
 }
 
 .video-local.is-solo {
