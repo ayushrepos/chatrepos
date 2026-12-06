@@ -41,7 +41,7 @@ export async function onRequest({ request: req, env }) {
 
     const result = await db.execute({
       sql: `SELECT jr.status, r.status AS room_status, r.name, r.code,
-                   r.host_session_id, r.locked, r.video_enabled,
+                   r.host_session_id, r.locked,
                    (SELECT COUNT(*) FROM room_members
                     WHERE room_id = r.id AND left_at IS NULL) AS participant_count
             FROM room_join_requests jr
@@ -62,7 +62,6 @@ export async function onRequest({ request: req, env }) {
       code: request.code,
       isHost: request.host_session_id === sessionId,
       locked: Number(request.locked) === 1,
-      videoEnabled: Number(request.video_enabled) === 1,
       participantCount: Number(request.participant_count),
     });
   }
@@ -112,7 +111,7 @@ export async function onRequest({ request: req, env }) {
     if (result.rowsAffected === 0) {
       const current = await db.execute({
         sql: `SELECT jr.status, r.status AS room_status, r.name, r.code,
-                     r.host_session_id, r.video_enabled,
+                     r.host_session_id,
                      (SELECT COUNT(*) FROM room_members
                       WHERE room_id = r.id AND left_at IS NULL) AS participant_count
               FROM room_join_requests jr
@@ -128,8 +127,7 @@ export async function onRequest({ request: req, env }) {
           name: request.name,
           code: request.code,
           isHost: request.host_session_id === sessionId,
-          videoEnabled: Number(request.video_enabled) === 1,
-          participantCount: Number(request.participant_count),
+              participantCount: Number(request.participant_count),
         });
       }
       if (request?.room_status !== "active") {

@@ -162,7 +162,7 @@ export async function onRequest({ request: req, env }) {
     const msgsRes = await db.execute({
       sql: `SELECT r.status AS room_status, r.closed_by, r.room_type, r.name,
                    r.host_session_id, r.locked, r.user_a, r.chat_locked,
-                   r.video_enabled, r.audio_locked,
+                   r.audio_locked,
                    (SELECT COUNT(*) FROM room_members
                     WHERE room_id = r.id AND left_at IS NULL) AS participant_count,
                    m.id, m.sender_id, m.body, m.created_at, m.kind AS message_kind,
@@ -311,7 +311,6 @@ export async function onRequest({ request: req, env }) {
       roomName: snapshot.name,
       isHost,
       locked: Number(snapshot.locked) === 1,
-      videoEnabled: Number(snapshot.video_enabled) === 1,
       myMicBlocked,
       myCameraBlocked,
       chatLocked: Number(snapshot.chat_locked) === 1,

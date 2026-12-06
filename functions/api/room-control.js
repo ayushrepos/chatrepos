@@ -11,8 +11,6 @@ import {
 } from "../_shared/_security.js";
 
 const ACTIONS = new Set([
-  "video-on",
-  "video-off",
   "audio-lock",
   "audio-unlock",
   "chat-lock",
@@ -38,11 +36,8 @@ const TARGET_ACTIONS = new Set([
   "make-host",
 ]);
 
-// Only the room owner can hand out co-host rights, change who owns the room,
-// or switch the room-wide video feature on or off.
+// Only the room owner can hand out co-host rights or change who owns the room.
 const HOST_ONLY_ACTIONS = new Set([
-  "video-on",
-  "video-off",
   "cohost-add",
   "cohost-remove",
   "make-host",
@@ -124,27 +119,6 @@ export async function onRequest({ request: req, env }) {
 
   if (!isHost && !(isCohost && !HOST_ONLY_ACTIONS.has(action))) {
     return json({ error: "Only the room host can do that." }, { status: 403 });
-  }
-
-  if (action === "video-on" || action === "video-off") {
-    const nextEnabled = action === "video-on";
-    await db.batch(
-      [
-        {
-          sql: "UPDATE rooms SET video_enabled = ? WHERE id = ? AND status = 'active'",
-          args: [nextEnabled ? 1 : 0, roomId],
-        },
-        {
-          // Re-enabling video lets every participant's camera start from a
-          // clean slate; turning it off clears any per-member camera blocks.
-          sql: `UPDATE room_members SET camera_blocked = 0
-                WHERE room_id = ? AND left_at IS NULL`,
-          args: [roomId],
-        },
-      ],
-      "write"
-    );
-    return json({ status: action });
   }
 
   if (action === "audio-lock" || action === "mute-all") {
