@@ -108,17 +108,17 @@
   color-scheme: dark;
 
   /* A soft, low-glare charcoal â€” deliberately not pure black. */
-  --background: #17161f;
-  --background-elevated: #1e1d29;
-  --surface: #232231;
-  --surface-soft: #2b2a3a;
-  --surface-muted: #2f2e40;
+  --background: #23212d;
+  --background-elevated: #2a2836;
+  --surface: #2f2d3d;
+  --surface-soft: #373548;
+  --surface-muted: #3e3b51;
   --surface-inverse: #eceaf4;
-  --surface-card-neutral: #2e2d45;
-  --surface-card-random: #322f4d;
-  --surface-card-group: #332a4a;
-  --surface-card-join: #2f2c55;
-  --surface-card-roster: #2d2c44;
+  --surface-card-neutral: #3b3851;
+  --surface-card-random: #403c5c;
+  --surface-card-group: #413758;
+  --surface-card-join: #3d3963;
+  --surface-card-roster: #3a384f;
 
   --text: #eceaf4;
   --text-secondary: #b5afc6;
@@ -152,12 +152,12 @@
   --warning: #e0bf85;
   --warning-soft: rgba(224, 191, 133, 0.14);
 
-  --bubble-incoming: #2c2b3c;
+  --bubble-incoming: #38364a;
   --bubble-incoming-text: #eceaf4;
   --bubble-outgoing: #7658b3;
   --bubble-outgoing-text: #ffffff;
 
-  --portfolio-highlight: #2f2e40;
+  --portfolio-highlight: #3e3b51;
   --portfolio-highlight-text: #eceaf4;
   --portfolio-title-muted: #c3bdd2;
 
@@ -1204,6 +1204,21 @@ body {
   border: 0;
   border-radius: var(--radius-xl);
   background: var(--surface);
+}
+
+/* The popup uses the site mark rather than a generic chat icon. */
+.app-shell .age-gate-mark {
+  width: 64px;
+  height: 64px;
+  padding: 10px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+:root[data-theme="dark"] .app-shell .age-gate-mark {
+  background: #f7f4ff;
 }
 
 .app-shell .age-gate-backdrop,.app-shell .legal-dialog-backdrop {

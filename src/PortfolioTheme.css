@@ -1252,7 +1252,7 @@ button {
 }
 
 :root[data-theme="dark"] body {
-  background: #15161a;
+  background: var(--background);
 }
 
 :root[data-theme="dark"] .app-shell > .topbar,
@@ -1261,7 +1261,7 @@ button {
 :root[data-theme="dark"] .app-shell .conversation-header,
 :root[data-theme="dark"] .app-shell .room-tools,
 :root[data-theme="dark"] .app-shell .message-list {
-  background: #15161a;
+  background: var(--background);
 }
 
 :root[data-theme="dark"] .app-shell .landing-eyebrow {
