@@ -11,17 +11,42 @@ import {
 } from "../_shared/_security.js";
 
 const ACTIONS = new Set([
+  "video-on",
+  "video-off",
+  "audio-lock",
+  "audio-unlock",
   "chat-lock",
   "chat-unlock",
+  "mute",
+  "unmute",
+  "mute-all",
+  "unmute-all",
+  "camera-off",
+  "camera-on",
   "cohost-add",
   "cohost-remove",
   "make-host",
 ]);
 
-const TARGET_ACTIONS = new Set(["cohost-add", "cohost-remove", "make-host"]);
+const TARGET_ACTIONS = new Set([
+  "mute",
+  "unmute",
+  "camera-off",
+  "camera-on",
+  "cohost-add",
+  "cohost-remove",
+  "make-host",
+]);
 
-// Only the room owner can hand out co-host rights or change who owns the room.
-const HOST_ONLY_ACTIONS = new Set(["cohost-add", "cohost-remove", "make-host"]);
+// Only the room owner can hand out co-host rights, change who owns the room,
+// or switch the room-wide video feature on or off.
+const HOST_ONLY_ACTIONS = new Set([
+  "video-on",
+  "video-off",
+  "cohost-add",
+  "cohost-remove",
+  "make-host",
+]);
 
 const MAX_COHOSTS = 25;
 
@@ -101,6 +126,63 @@ export async function onRequest({ request: req, env }) {
     return json({ error: "Only the room host can do that." }, { status: 403 });
   }
 
+  if (action === "video-on" || action === "video-off") {
+    const nextEnabled = action === "video-on";
+    await db.batch(
+      [
+        {
+          sql: "UPDATE rooms SET video_enabled = ? WHERE id = ? AND status = 'active'",
+          args: [nextEnabled ? 1 : 0, roomId],
+        },
+        {
+          // Re-enabling video lets every participant's camera start from a
+          // clean slate; turning it off clears any per-member camera blocks.
+          sql: `UPDATE room_members SET camera_blocked = 0
+                WHERE room_id = ? AND left_at IS NULL`,
+          args: [roomId],
+        },
+      ],
+      "write"
+    );
+    return json({ status: action });
+  }
+
+  if (action === "audio-lock" || action === "mute-all") {
+    await db.batch(
+      [
+        {
+          sql: "UPDATE rooms SET audio_locked = 1 WHERE id = ? AND status = 'active'",
+          args: [roomId],
+        },
+        {
+          sql: `UPDATE room_members SET mic_blocked = 1
+                WHERE room_id = ? AND left_at IS NULL AND session_id <> ?`,
+          args: [roomId, sessionId],
+        },
+      ],
+      "write"
+    );
+    return json({ status: action });
+  }
+
+  if (action === "audio-unlock" || action === "unmute-all") {
+    await db.batch(
+      [
+        {
+          sql: "UPDATE rooms SET audio_locked = 0 WHERE id = ? AND status = 'active'",
+          args: [roomId],
+        },
+        {
+          sql: `UPDATE room_members SET mic_blocked = 0
+                WHERE room_id = ? AND left_at IS NULL`,
+          args: [roomId],
+        },
+      ],
+      "write"
+    );
+    return json({ status: action });
+  }
+
   if (action === "chat-lock" || action === "chat-unlock") {
     await db.execute({
       sql: "UPDATE rooms SET chat_locked = ? WHERE id = ? AND status = 'active'",
@@ -159,5 +241,17 @@ export async function onRequest({ request: req, env }) {
     return json({ status: action });
   }
 
-  return json({ error: "Invalid room control action." }, { status: 400 });
+  const column = action === "mute" || action === "unmute" ? "mic_blocked" : "camera_blocked";
+  const value = action === "mute" || action === "camera-off" ? 1 : 0;
+  const updated = await db.execute({
+    sql: `UPDATE room_members SET ${column} = ?
+          WHERE room_id = ? AND session_id = ? AND left_at IS NULL
+          RETURNING session_id`,
+    args: [value, roomId, participantSessionId],
+  });
+  if (updated.rows.length === 0) {
+    return json({ error: "That participant is no longer in the room." }, { status: 404 });
+  }
+
+  return json({ status: action });
 }
