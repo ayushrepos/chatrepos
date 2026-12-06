@@ -49,26 +49,6 @@ export function MicIcon(props) {
   );
 }
 
-export function MicOffIcon(props) {
-  return (
-    <Icon {...props}>
-      <path d="m3 3 18 18" />
-      <path d="M9 9v2a3 3 0 0 0 5.1 2.1M15 9V6a3 3 0 0 0-5.8-1" />
-      <path d="M5.5 11a6.5 6.5 0 0 0 11.6 4.1M18.5 11a6.5 6.5 0 0 1-.3 1.9" />
-      <path d="M12 17.5V21m-3 0h6" />
-    </Icon>
-  );
-}
-
-export function VideoIcon(props) {
-  return (
-    <Icon {...props}>
-      <rect x="2.5" y="6" width="12.5" height="12" rx="3" />
-      <path d="m15 10.5 5.5-3v9l-5.5-3" />
-    </Icon>
-  );
-}
-
 export function SmileIcon(props) {
   return (
     <Icon {...props}>
@@ -272,28 +252,10 @@ export function PlusIcon(props) {
   );
 }
 
-export function CrownIcon(props) {
-  return (
-    <Icon {...props}>
-      <path d="m4 8 3.5 3L12 5l4.5 6L20 8l-1.4 10H5.4L4 8Z" />
-      <path d="M5.4 18h13.2" />
-    </Icon>
-  );
-}
-
 export function ChatBubbleIcon(props) {
   return (
     <Icon {...props}>
       <path d="M20.5 11.5a8 8 0 0 1-8 8H7.5L3.5 22v-5.3a8 8 0 0 1 9-12.6 8 8 0 0 1 8 7.4Z" />
-    </Icon>
-  );
-}
-
-export function SkipIcon(props) {
-  return (
-    <Icon {...props}>
-      <path d="M6 5.5 15 12l-9 6.5v-13Z" />
-      <path d="M18.5 5v14" />
     </Icon>
   );
 }

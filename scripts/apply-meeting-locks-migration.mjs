@@ -58,11 +58,7 @@ const members = await client.execute({ sql: "PRAGMA table_info(room_members)", a
 const roomColumns = new Set(rooms.rows.map((row) => row.name));
 const memberColumns = new Set(members.rows.map((row) => row.name));
 
-if (
-  !roomColumns.has("audio_locked") ||
-  !roomColumns.has("chat_locked") ||
-  !memberColumns.has("is_cohost")
-) {
+if (!roomColumns.has("chat_locked") || !memberColumns.has("is_cohost")) {
   console.error("Migration ran but the meeting lock columns were not created.");
   process.exit(1);
 }
