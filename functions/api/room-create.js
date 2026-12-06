@@ -76,8 +76,8 @@ export async function onRequest({ request: req, env }) {
           {
             sql: `INSERT INTO rooms
                     (id, user_a, user_b, status, created_at, room_type, name, code,
-                     host_session_id)
-                  VALUES (?, ?, '', 'active', ?, 'group', ?, ?, ?)`,
+                     host_session_id, video_enabled)
+                  VALUES (?, ?, '', 'active', ?, 'group', ?, ?, ?, 0)`,
             args: [roomId, sessionId, now, name, code, sessionId],
           },
           {
@@ -100,6 +100,7 @@ export async function onRequest({ request: req, env }) {
             type: "group",
             participantCount: 1,
             isHost: true,
+            videoEnabled: false,
           },
         },
         { status: 201 }

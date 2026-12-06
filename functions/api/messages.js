@@ -162,6 +162,7 @@ export async function onRequest({ request: req, env }) {
     const msgsRes = await db.execute({
       sql: `SELECT r.status AS room_status, r.closed_by, r.room_type, r.name,
                    r.host_session_id, r.locked, r.user_a, r.chat_locked,
+                   r.video_enabled, r.audio_locked,
                    (SELECT COUNT(*) FROM room_members
                     WHERE room_id = r.id AND left_at IS NULL) AS participant_count,
                    m.id, m.sender_id, m.body, m.created_at, m.kind AS message_kind,
@@ -184,6 +185,23 @@ export async function onRequest({ request: req, env }) {
     }
     const isHost =
       snapshot.room_type === "group" && snapshot.host_session_id === sessionId;
+
+    // Self flags are needed by every participant so host-enforced mic and
+    // camera locks take effect even when the roster is not exposed to them.
+    let myMicBlocked = false;
+    let myCameraBlocked = false;
+    let myCohost = false;
+    if (snapshot.room_type === "group") {
+      const selfResult = await db.execute({
+        sql: `SELECT mic_blocked, camera_blocked, is_cohost FROM room_members
+              WHERE room_id = ? AND session_id = ? AND left_at IS NULL LIMIT 1`,
+        args: [roomId, sessionId],
+      });
+      const selfMember = selfResult.rows[0];
+      myMicBlocked = Number(selfMember?.mic_blocked) === 1;
+      myCameraBlocked = Number(selfMember?.camera_blocked) === 1;
+      myCohost = Number(selfMember?.is_cohost) === 1;
+    }
 
     const reactionsRes = await db.execute({
       sql: `SELECT message_id, session_id, emoji FROM message_reactions
@@ -226,8 +244,8 @@ export async function onRequest({ request: req, env }) {
         createdAt: event.created_at,
       }));
     }
-    if (isHost && snapshot.room_status === "active") {
-      if (url.searchParams.get("includeRequests") === "1") {
+    if ((isHost || myCohost) && snapshot.room_status === "active") {
+      if (isHost && url.searchParams.get("includeRequests") === "1") {
         const requestResult = await db.execute({
           sql: `SELECT session_id, created_at, last_seen FROM room_join_requests
                 WHERE room_id = ? AND status = 'pending'
@@ -262,7 +280,7 @@ export async function onRequest({ request: req, env }) {
       }
 
       const participantResult = await db.execute({
-        sql: `SELECT session_id, joined_at, last_seen, is_cohost
+        sql: `SELECT session_id, joined_at, last_seen, mic_blocked, camera_blocked, is_cohost
               FROM room_members
               WHERE room_id = ? AND left_at IS NULL
               ORDER BY joined_at ASC`,
@@ -274,6 +292,8 @@ export async function onRequest({ request: req, env }) {
         id: String(participant.session_id).slice(0, 8),
         joinedAt: participant.joined_at,
         online: Number(participant.last_seen) >= now - HEARTBEAT_TIMEOUT_MS,
+        micBlocked: Number(participant.mic_blocked) === 1,
+        cameraBlocked: Number(participant.camera_blocked) === 1,
         isCohost: Number(participant.is_cohost) === 1,
       }));
     }
@@ -291,10 +311,12 @@ export async function onRequest({ request: req, env }) {
       roomName: snapshot.name,
       isHost,
       locked: Number(snapshot.locked) === 1,
+      videoEnabled: Number(snapshot.video_enabled) === 1,
+      myMicBlocked,
+      myCameraBlocked,
       chatLocked: Number(snapshot.chat_locked) === 1,
-      myCohost: Boolean(
-        participants.find((participant) => participant.sessionId === sessionId)?.isCohost
-      ),
+      audioLocked: Number(snapshot.audio_locked) === 1,
+      myCohost,
       participantCount:
         snapshot.room_type === "group" ? Number(snapshot.participant_count) : null,
       roomEvents,

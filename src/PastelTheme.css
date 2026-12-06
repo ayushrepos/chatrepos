@@ -450,6 +450,17 @@ body {
   background: var(--surface-card-join);
 }
 
+.app-shell .hero-action--video {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.app-shell .hero-action--video:hover {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
 .app-shell .hero-stats {
   overflow: hidden;
   max-width: none;
@@ -512,12 +523,22 @@ body {
   color: var(--text);
 }
 
+:root[data-theme] .app-shell .hero-action--video {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
 :root[data-theme] .app-shell .hero-action--create:hover {
   background: var(--surface-card-neutral);
 }
 
 :root[data-theme] .app-shell .hero-action--join:hover {
   background: var(--surface-card-join);
+}
+
+:root[data-theme] .app-shell .hero-action--video:hover {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
 
 :root[data-theme] .app-shell .hero-stats > div,

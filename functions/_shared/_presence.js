@@ -14,6 +14,7 @@ export async function eraseRoom(db, roomId) {
       { sql: "DELETE FROM message_reactions WHERE room_id = ?", args: [roomId] },
       { sql: "DELETE FROM message_media WHERE room_id = ?", args: [roomId] },
       { sql: "DELETE FROM messages WHERE room_id = ?", args: [roomId] },
+      { sql: "DELETE FROM video_signals WHERE room_id = ?", args: [roomId] },
       { sql: "DELETE FROM room_events WHERE room_id = ?", args: [roomId] },
       { sql: "DELETE FROM room_join_requests WHERE room_id = ?", args: [roomId] },
       { sql: "DELETE FROM room_members WHERE room_id = ?", args: [roomId] },
