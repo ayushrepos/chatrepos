@@ -10,9 +10,6 @@
     "lint": "eslint .",
     "test": "node --test",
     "preview": "wrangler pages dev dist",
-    "migrate:video": "node scripts/apply-video-migration.mjs",
-    "migrate:room-video": "node scripts/apply-room-video-migration.mjs",
-    "migrate:video-controls": "node scripts/apply-video-controls-migration.mjs",
     "migrate:meeting-locks": "node scripts/apply-meeting-locks-migration.mjs",
     "deploy": "npm run build && wrangler pages deploy dist --project-name=chatrepos"
   },

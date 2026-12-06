@@ -18,10 +18,8 @@ import {
   StickerIcon,
   StopIcon,
   UnlockIcon,
-  VideoIcon,
   XIcon,
 } from "./icons.jsx";
-import VideoRoom from "./VideoRoom.jsx";
 import {
   ImageMessage,
   MediaLightbox,
@@ -297,12 +295,6 @@ export default function App() {
   const [managingRoom, setManagingRoom] = useState("");
   const [roomCodeHidden, setRoomCodeHidden] = useState(false);
   const [roomControlsOpen, setRoomControlsOpen] = useState(false);
-  const [videoRoom, setVideoRoom] = useState(null);
-  const [videoMode, setVideoMode] = useState(false);
-  const [videoChatOpen, setVideoChatOpen] = useState(false);
-  const [videoUnread, setVideoUnread] = useState(0);
-  const [videoEnded, setVideoEnded] = useState(false);
-  const [videoPrompt, setVideoPrompt] = useState(null);
   const [composerFocused, setComposerFocused] = useState(false);
   const [endedRoomType, setEndedRoomType] = useState("random");
   const [draft, setDraft] = useState("");
@@ -338,20 +330,9 @@ export default function App() {
   const recordStartedRef = useRef(0);
   const roomCueTimerRef = useRef(null);
   const requeueChatRef = useRef(null);
-  const videoRoomRef = useRef(null);
-  const videoModeRef = useRef(false);
-  const videoChatOpenRef = useRef(false);
-  const sessionIdRef = useRef("");
   const matchCooldownUntilRef = useRef(0);
 
   useEffect(() => () => window.clearTimeout(roomCueTimerRef.current), []);
-
-  // A new meeting asks first, and the question goes away after five seconds.
-  useEffect(() => {
-    if (!videoPrompt) return undefined;
-    const timer = window.setTimeout(() => setVideoPrompt(null), 5000);
-    return () => window.clearTimeout(timer);
-  }, [videoPrompt]);
 
   useEffect(() => {
     if (!messageMenuId) return undefined;
@@ -589,82 +570,6 @@ export default function App() {
     };
   }, [pendingJoin]);
 
-  async function endVideoMeeting() {
-    const currentRoom = roomId;
-    setVideoEnded(true);
-    setVideoRoom(null);
-    setVideoChatOpen(false);
-    setVideoUnread(0);
-
-    if (roomInfo.type === "random" && currentRoom) {
-      // End the meeting instead of dropping the person into the text chat.
-      await apiFetch("/api/leave", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ roomId: currentRoom }),
-      }).catch((error) => console.error("Ending the meeting failed.", error));
-      storeChatState("idle");
-      setRoomId(null);
-      setRoomInfo({ type: "random", name: "", code: "" });
-      setMessages([]);
-      setRoomEvents([]);
-      setJoinRequests([]);
-      setPhase("idle");
-      setStatusNote("");
-    }
-  }
-
-  function cancelVideoMeeting() {
-    setVideoMode(false);
-    setVideoEnded(false);
-    setVideoRoom(null);
-    setVideoChatOpen(false);
-    setVideoUnread(0);
-    if (phase !== "idle") leaveRoom("idle", "");
-  }
-
-  function exitVideoMeeting() {
-    setVideoMode(false);
-    setVideoEnded(false);
-    setVideoRoom(null);
-    setVideoChatOpen(false);
-    setVideoUnread(0);
-    if (roomInfo.type === "random" && phase !== "idle") leaveRoom("idle", "");
-  }
-
-  function restartVideoMeeting() {
-    setVideoEnded(false);
-    setVideoUnread(0);
-    setVideoChatOpen(false);
-    setVideoPrompt(roomId && phase === "chatting" ? "room" : "new");
-  }
-
-  function confirmVideoMeeting() {
-    const target = videoPrompt;
-    setVideoPrompt(null);
-    if (!target) return;
-    if (target === "room" && roomId && phase === "chatting") {
-      setVideoEnded(false);
-      setVideoChatOpen(false);
-      setVideoUnread(0);
-      setVideoMode(true);
-      setVideoRoom(roomId);
-      return;
-    }
-    startVideoChat();
-  }
-
-  function startVideoChat() {
-    // Join a random chat first; the match poll opens the meeting as soon as the
-    // pairing comes back.
-    setVideoEnded(false);
-    setVideoRoom(null);
-    setVideoChatOpen(false);
-    setVideoUnread(0);
-    setVideoMode(true);
-    joinRandomRoom();
-  }
-
   function joinRandomRoom() {
     stopRecording(false);
     setPendingImage(null);
@@ -693,9 +598,6 @@ export default function App() {
     setComposerFocused(false);
     setMessageMenuId(null);
     setStatusNote("");
-    setVideoRoom(null);
-    setVideoChatOpen(false);
-    setVideoUnread(0);
     lastIdRef.current = 0;
     lastRoomEventIdRef.current = 0;
     setMessages([]);
@@ -708,10 +610,6 @@ export default function App() {
 
   // Polling effects call this through a ref so they keep a stable dependency list.
   requeueChatRef.current = requeueForNewChat;
-  videoRoomRef.current = videoRoom;
-  videoModeRef.current = videoMode;
-  videoChatOpenRef.current = videoChatOpen;
-  sessionIdRef.current = sessionId;
 
   async function reactToMessage(messageId, emoji) {
     if (!roomId) return;
@@ -772,9 +670,6 @@ export default function App() {
     setRoomControlsOpen(false);
     setComposerFocused(false);
     setStatusNote("");
-    setVideoRoom(null);
-    setVideoChatOpen(false);
-    setVideoUnread(0);
 
     // Release the room first so the next match cannot pair us back with the
     // same stranger.
@@ -807,11 +702,6 @@ export default function App() {
     setRoomControlsOpen(false);
     setComposerFocused(false);
     setMessageMenuId(null);
-    setVideoRoom(null);
-    setVideoMode(false);
-    setVideoEnded(false);
-    setVideoChatOpen(false);
-    setVideoUnread(0);
     setPhase(nextPhase);
     setStatusNote(note);
 
@@ -826,11 +716,6 @@ export default function App() {
   }
 
   function backToHome() {
-    setVideoRoom(null);
-    setVideoMode(false);
-    setVideoEnded(false);
-    setVideoChatOpen(false);
-    setVideoUnread(0);
     storeChatState("idle");
     setRoomId(null);
     setRoomInfo({ type: "random", name: "", code: "" });
@@ -867,11 +752,6 @@ export default function App() {
           setRoomId(data.roomId);
           setRoomInfo(nextRoomInfo);
           setPhase("chatting");
-          if (videoModeRef.current) {
-            setVideoChatOpen(false);
-            setVideoUnread(0);
-            setVideoRoom(data.roomId);
-          }
         }
       } catch (error) {
         console.error("Matching request failed.", error);
@@ -937,12 +817,6 @@ export default function App() {
         }
         const data = await res.json();
         if (cancelled) return;
-        if (data.roomType === "group" && !data.videoEnabled && videoRoomRef.current === roomId) {
-          videoRoomRef.current = null;
-          setVideoRoom(null);
-          setVideoChatOpen(false);
-          setRoomManagementNotice("The host turned video off for this room.");
-        }
         if (data.roomType === "group") {
           setRoomInfo((current) => {
             const nextParticipants = Array.isArray(data.participants)
@@ -964,11 +838,7 @@ export default function App() {
             const nextParticipantCount = data.participantCount;
             const nextIsHost = Boolean(data.isHost);
             const nextLocked = Boolean(data.locked);
-            const nextVideoEnabled = Boolean(data.videoEnabled);
-            const nextMicBlocked = Boolean(data.myMicBlocked);
-            const nextCameraBlocked = Boolean(data.myCameraBlocked);
             const nextChatLocked = Boolean(data.chatLocked);
-            const nextAudioLocked = Boolean(data.audioLocked);
             const nextCohost = Boolean(data.myCohost);
 
             if (
@@ -977,11 +847,7 @@ export default function App() {
               current.participantCount === nextParticipantCount &&
               current.isHost === nextIsHost &&
               current.locked === nextLocked &&
-              Boolean(current.videoEnabled) === nextVideoEnabled &&
-              Boolean(current.myMicBlocked) === nextMicBlocked &&
-              Boolean(current.myCameraBlocked) === nextCameraBlocked &&
               Boolean(current.chatLocked) === nextChatLocked &&
-              Boolean(current.audioLocked) === nextAudioLocked &&
               Boolean(current.myCohost) === nextCohost &&
               !participantsChanged
             ) {
@@ -995,11 +861,7 @@ export default function App() {
               participantCount: nextParticipantCount,
               isHost: nextIsHost,
               locked: nextLocked,
-              videoEnabled: nextVideoEnabled,
-              myMicBlocked: nextMicBlocked,
-              myCameraBlocked: nextCameraBlocked,
               chatLocked: nextChatLocked,
-              audioLocked: nextAudioLocked,
               myCohost: nextCohost,
               participants: nextParticipants,
             };
@@ -1030,12 +892,6 @@ export default function App() {
           const newMessages = data.messages.filter((message) => message.id > lastIdRef.current);
           if (newMessages.length > 0) {
             lastIdRef.current = newMessages[newMessages.length - 1].id;
-            const incomingCount = newMessages.filter(
-              (message) => message.sender_id !== sessionIdRef.current
-            ).length;
-            if (incomingCount > 0 && videoModeRef.current && !videoChatOpenRef.current) {
-              setVideoUnread((count) => count + incomingCount);
-            }
             setMessages((prev) => {
               const pending = prev.find(
                 (message) =>
@@ -1454,7 +1310,6 @@ export default function App() {
         code: data.code,
         participantCount: data.participantCount,
         isHost: Boolean(data.isHost),
-        videoEnabled: Boolean(data.videoEnabled),
       });
       setRoomCodeInput("");
       setStatusNote("");
@@ -1481,7 +1336,6 @@ export default function App() {
       code: room.code,
       participantCount: room.participantCount,
       isHost: Boolean(room.isHost),
-      videoEnabled: Boolean(room.videoEnabled),
       locked: typeof room.locked === "boolean" ? room.locked : null,
       participants: [],
     };
@@ -1614,12 +1468,12 @@ export default function App() {
     }
   }
 
-  async function controlRoomVideo(action, participantSessionId = "") {
+  async function controlRoom(action, participantSessionId = "") {
     if (!roomId || (!roomInfo.isHost && !roomInfo.myCohost) || managingRoom) return;
     setManagingRoom(action);
     setStatusNote("");
     try {
-      const res = await apiFetch("/api/room-video-control", {
+      const res = await apiFetch("/api/room-control", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1629,52 +1483,22 @@ export default function App() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not update video controls.");
+      if (!res.ok) throw new Error(data.error || "Could not update room controls.");
 
-      if (action === "video-on" || action === "video-off") {
-        const nextEnabled = action === "video-on";
-        setRoomInfo((current) => ({ ...current, videoEnabled: nextEnabled }));
-        if (!nextEnabled) {
-          setVideoRoom(null);
-          setVideoChatOpen(false);
-        }
-        setRoomManagementNotice(
-          nextEnabled
-            ? "Video is on for this room."
-            : "Video is off for everyone in this room."
-        );
-      } else if (action === "mute-all" || action === "unmute-all") {
-        const locked = action === "mute-all";
-        setRoomInfo((current) => ({ ...current, audioLocked: locked }));
-        setRoomManagementNotice(
-          locked
-            ? "Everyone was muted. Only the host can turn mics back on."
-            : "Everyone can use their mic again."
-        );
-      } else if (action === "chat-lock" || action === "chat-unlock") {
+      if (action === "chat-lock" || action === "chat-unlock") {
         const locked = action === "chat-lock";
         setRoomInfo((current) => ({ ...current, chatLocked: locked }));
         setRoomManagementNotice(locked ? "Chat locked." : "Chat unlocked.");
-      } else if (action === "audio-lock" || action === "audio-unlock") {
-        const locked = action === "audio-lock";
-        setRoomInfo((current) => ({ ...current, audioLocked: locked }));
-        setRoomManagementNotice(
-          locked
-            ? "Audio locked. Only the host can turn mics back on."
-            : "Audio unlocked."
-        );
       } else if (action === "cohost-add" || action === "cohost-remove") {
         setRoomManagementNotice(
           action === "cohost-add" ? "Co-host added." : "Co-host removed."
         );
       } else if (action === "make-host") {
         setRoomManagementNotice("Ownership transferred to that participant.");
-      } else {
-        setRoomManagementNotice("Video control updated.");
       }
     } catch (error) {
-      console.error("Video control failed.", error);
-      setStatusNote(error.message || "Could not update video controls.");
+      console.error("Room control failed.", error);
+      setStatusNote(error.message || "Could not update room controls.");
     } finally {
       setManagingRoom("");
     }
@@ -1720,14 +1544,9 @@ export default function App() {
   }
 
   const composing = composerFocused && phase === "chatting";
-  const videoOpen = videoMode;
-  const videoCallRoom = videoRoom && roomId && videoRoom === roomId ? roomId : null;
   const canModerateRoom = Boolean(roomInfo.isHost || roomInfo.myCohost);
   const chatLocked =
     phase === "chatting" && Boolean(roomInfo.chatLocked) && !canModerateRoom;
-  const micLocked =
-    Boolean(roomInfo.myMicBlocked) ||
-    (Boolean(roomInfo.audioLocked) && !canModerateRoom);
   const chatEntries = [
     ...messages
       .map((message) => ({
@@ -1745,11 +1564,7 @@ export default function App() {
   ].sort((first, second) => first.createdAt - second.createdAt);
 
   return (
-    <main
-      className={`app-shell${composing ? " app-shell--composing" : ""}${
-        videoOpen ? " app-shell--video" : ""
-      }${videoOpen && videoChatOpen ? " app-shell--video-chat" : ""}`}
-    >
+    <main className={`app-shell${composing ? " app-shell--composing" : ""}`}>
       <header className="topbar">
         <a className="brand" href="/" aria-label="ChatRepos home">
           <img className="brand-mark" src="/favicon.svg?v=asterisk" alt="" />
@@ -1868,14 +1683,6 @@ export default function App() {
                       >
                         Start chatting
                         <ArrowRightIcon size={16} />
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        className="hero-action hero-action--video"
-                        onPress={() => setVideoPrompt("new")}
-                      >
-                        <VideoIcon size={16} />
-                        Video chat
                       </Button>
                       <a
                         className="hero-action hero-action--create"
@@ -2101,7 +1908,7 @@ export default function App() {
                       <details>
                         <summary>Can I send photos, voice notes, and stickers?</summary>
                         <p>
-                          Yes. Use the camera, mic, and sticker buttons beside the message field.
+                          Yes. Use the photo, mic, and sticker buttons beside the message field.
                           Photos are compressed in your browser before upload, voice notes are
                           capped at three minutes, and media is stored only while the conversation
                           is active.
@@ -2221,56 +2028,6 @@ export default function App() {
                                 : <><LockIcon size={14} /> Lock room</>}
                           </Button>
                         </div>
-                        {roomInfo.isHost && (
-                          <div className="room-host-controls">
-                            <div>
-                              <h3>
-                                <VideoIcon size={15} />
-                                Video lock
-                              </h3>
-                              <p>
-                                {roomInfo.videoEnabled
-                                  ? "On · Members can start a full-screen call."
-                                  : "Locked · Nobody in this room can start a call."}
-                              </p>
-                            </div>
-                            <Button
-                              className="room-lock-button"
-                              variant={roomInfo.videoEnabled ? "secondary" : "primary"}
-                              size="sm"
-                              isDisabled={Boolean(managingRoom)}
-                              onPress={() =>
-                                controlRoomVideo(roomInfo.videoEnabled ? "video-off" : "video-on")
-                              }
-                            >
-                              {roomInfo.videoEnabled ? "Turn off video" : "Turn on video"}
-                            </Button>
-                          </div>
-                        )}
-                        <div className="room-host-controls">
-                          <div>
-                            <h3>
-                              <MicIcon size={15} />
-                              Audio lock
-                            </h3>
-                            <p>
-                              {roomInfo.audioLocked
-                                ? "Locked · Only you can turn microphones back on."
-                                : "Open · Participants can use their microphone."}
-                            </p>
-                          </div>
-                          <Button
-                            className="room-lock-button"
-                            variant={roomInfo.audioLocked ? "primary" : "secondary"}
-                            size="sm"
-                            isDisabled={Boolean(managingRoom)}
-                            onPress={() =>
-                              controlRoomVideo(roomInfo.audioLocked ? "audio-unlock" : "audio-lock")
-                            }
-                          >
-                            {roomInfo.audioLocked ? "Unlock audio" : "Lock audio"}
-                          </Button>
-                        </div>
                         <div className="room-host-controls">
                           <div>
                             <h3>
@@ -2289,7 +2046,7 @@ export default function App() {
                             size="sm"
                             isDisabled={Boolean(managingRoom)}
                             onPress={() =>
-                              controlRoomVideo(roomInfo.chatLocked ? "chat-unlock" : "chat-lock")
+                              controlRoom(roomInfo.chatLocked ? "chat-unlock" : "chat-lock")
                             }
                           >
                             {roomInfo.chatLocked ? "Unlock chat" : "Lock chat"}
@@ -2310,12 +2067,6 @@ export default function App() {
                                       : `Member ${participant.id}`}
                                   </span>
                                   <span>{participant.online ? "Online" : "Inactive"}</span>
-                                  {participant.micBlocked && (
-                                    <span className="participant-flag">Muted</span>
-                                  )}
-                                  {participant.cameraBlocked && (
-                                    <span className="participant-flag">Camera off</span>
-                                  )}
                                   {participant.isCohost && (
                                     <span className="participant-flag">Co-host</span>
                                   )}
@@ -2327,7 +2078,7 @@ export default function App() {
                                         size="sm"
                                         isDisabled={Boolean(managingRoom)}
                                         onPress={() =>
-                                          controlRoomVideo(
+                                          controlRoom(
                                             participant.isCohost ? "cohost-remove" : "cohost-add",
                                             participant.sessionId
                                           )
@@ -2341,7 +2092,7 @@ export default function App() {
                                         size="sm"
                                         isDisabled={Boolean(managingRoom)}
                                         onPress={() =>
-                                          controlRoomVideo("make-host", participant.sessionId)
+                                          controlRoom("make-host", participant.sessionId)
                                         }
                                       >
                                         Make host
@@ -2643,17 +2394,6 @@ export default function App() {
                       tabIndex={-1}
                     />
                     <div className="composer-tools">
-                      {(roomInfo.type === "random" || roomInfo.videoEnabled) && (
-                        <button
-                          type="button"
-                          className="composer-icon composer-icon--video"
-                          onClick={() => setVideoPrompt("room")}
-                          aria-label="Start a video chat"
-                          title="Video chat"
-                        >
-                          <VideoIcon size={20} />
-                        </button>
-                      )}
                       <button
                         type="button"
                         className="composer-icon"
@@ -2746,35 +2486,6 @@ export default function App() {
           </div>
         </section>
       </div>
-      {videoOpen && (
-        <VideoRoom
-          roomId={videoCallRoom}
-          sessionId={sessionId}
-          roomLabel={roomInfo.type === "group" ? roomInfo.name : "Random chat"}
-          chatOpen={videoChatOpen}
-          unread={videoUnread}
-          onToggleChat={() => {
-            setVideoChatOpen((open) => {
-              if (!open) setVideoUnread(0);
-              return !open;
-            });
-          }}
-          onEnd={endVideoMeeting}
-          onCancel={cancelVideoMeeting}
-          onSkip={skipConversation}
-          canSkip={roomInfo.type === "random"}
-          isHost={roomInfo.type === "group" && Boolean(roomInfo.isHost)}
-          participants={roomInfo.participants || []}
-          micBlocked={micLocked}
-          cameraBlocked={Boolean(roomInfo.myCameraBlocked)}
-          hostBusy={Boolean(managingRoom)}
-          onHostAction={controlRoomVideo}
-          ended={videoEnded}
-          onRestart={restartVideoMeeting}
-          onExit={exitVideoMeeting}
-          isGroup={roomInfo.type === "group"}
-        />
-      )}
       {phase === "idle" && !ageConfirmed && (
         <AgeGate
           country={visitorCountry}
@@ -2784,31 +2495,6 @@ export default function App() {
           }}
           onOpenPolicy={setLegalDocument}
         />
-      )}
-      {videoPrompt && (
-        <div
-          className="video-prompt-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Start a video meeting"
-        >
-          <div className="video-prompt">
-            <span className="video-prompt-icon">
-              <VideoIcon size={22} />
-            </span>
-            <h2>Start a video meeting?</h2>
-            <p>Your camera and microphone turn on when the meeting starts.</p>
-            <div className="video-prompt-actions">
-              <Button variant="primary" onPress={confirmVideoMeeting}>
-                Start meeting
-              </Button>
-              <Button variant="ghost" onPress={() => setVideoPrompt(null)}>
-                Not now
-              </Button>
-            </div>
-            <span className="video-prompt-timer" aria-hidden="true" />
-          </div>
-        </div>
       )}
       <MediaLightbox item={lightbox} onClose={() => setLightbox(null)} />
       <LegalDocumentDialog

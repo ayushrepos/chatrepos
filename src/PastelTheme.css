@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    Soft lavender UI â€” floating rounded surfaces, white capsules, plum accents.
    Loaded last so it refines the existing structure without moving anything.
    Ships two comfortable themes (light + dark) with no glow and no shadows.
@@ -446,20 +446,6 @@ body {
   color: var(--text);
 }
 
-.app-shell .hero-action--video {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border-color: transparent;
-  background: var(--surface-card-random);
-  color: var(--text);
-}
-
-.app-shell .hero-action--video:hover {
-  background: var(--surface-card-random);
-  transform: none;
-}
-
 .app-shell .hero-action--join:hover {
   background: var(--surface-card-join);
 }
@@ -523,12 +509,6 @@ body {
 
 :root[data-theme] .app-shell .hero-action--join {
   background: var(--surface-card-join);
-  color: var(--text);
-}
-
-:root[data-theme] .app-shell .hero-action--video,
-:root[data-theme] .app-shell .hero-action--video:hover {
-  background: var(--surface-card-random);
   color: var(--text);
 }
 
@@ -1499,10 +1479,6 @@ body {
   color: var(--text);
 }
 
-.app-shell .hero-actions .hero-action--video:hover {
-  background: var(--surface-card-random);
-  color: var(--text);
-}
 /* --------------------------------------------------------------------------
    No card lifts, rings or tints anywhere on hover
    -------------------------------------------------------------------------- */
@@ -1604,15 +1580,4 @@ body {
   .app-shell .landing-option.is-cued::after {
     animation: none !important;
   }
-}
-
-/* Video chat lives with the other composer tools, beside the chat bar. */
-.app-shell .composer-icon--video {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
-
-.app-shell .composer-icon--video:hover:not(:disabled) {
-  background: var(--accent);
-  color: #fff;
 }

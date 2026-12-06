@@ -161,8 +161,7 @@ export async function onRequest({ request: req, env }) {
 
     const msgsRes = await db.execute({
       sql: `SELECT r.status AS room_status, r.closed_by, r.room_type, r.name,
-                   r.host_session_id, r.locked, r.user_a, r.video_enabled,
-                   r.chat_locked, r.audio_locked,
+                   r.host_session_id, r.locked, r.user_a, r.chat_locked,
                    (SELECT COUNT(*) FROM room_members
                     WHERE room_id = r.id AND left_at IS NULL) AS participant_count,
                    m.id, m.sender_id, m.body, m.created_at, m.kind AS message_kind,
@@ -263,7 +262,7 @@ export async function onRequest({ request: req, env }) {
       }
 
       const participantResult = await db.execute({
-        sql: `SELECT session_id, joined_at, last_seen, mic_blocked, camera_blocked, is_cohost
+        sql: `SELECT session_id, joined_at, last_seen, is_cohost
               FROM room_members
               WHERE room_id = ? AND left_at IS NULL
               ORDER BY joined_at ASC`,
@@ -275,8 +274,6 @@ export async function onRequest({ request: req, env }) {
         id: String(participant.session_id).slice(0, 8),
         joinedAt: participant.joined_at,
         online: Number(participant.last_seen) >= now - HEARTBEAT_TIMEOUT_MS,
-        micBlocked: Number(participant.mic_blocked) === 1,
-        cameraBlocked: Number(participant.camera_blocked) === 1,
         isCohost: Number(participant.is_cohost) === 1,
       }));
     }
@@ -294,15 +291,7 @@ export async function onRequest({ request: req, env }) {
       roomName: snapshot.name,
       isHost,
       locked: Number(snapshot.locked) === 1,
-      videoEnabled: Number(snapshot.video_enabled) === 1,
-      myMicBlocked: Boolean(
-        participants.find((participant) => participant.sessionId === sessionId)?.micBlocked
-      ),
-      myCameraBlocked: Boolean(
-        participants.find((participant) => participant.sessionId === sessionId)?.cameraBlocked
-      ),
       chatLocked: Number(snapshot.chat_locked) === 1,
-      audioLocked: Number(snapshot.audio_locked) === 1,
       myCohost: Boolean(
         participants.find((participant) => participant.sessionId === sessionId)?.isCohost
       ),
