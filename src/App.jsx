@@ -1750,16 +1750,17 @@ export default function App() {
   const micLocked =
     Boolean(roomInfo.myMicBlocked) ||
     (Boolean(roomInfo.audioLocked) && !canModerateRoom);
+  const isRandomRoom = roomInfo.type === "random";
   const videoOpen = Boolean(
     videoActive &&
       phase === "chatting" &&
       roomId &&
-      (roomInfo.type !== "group" || Boolean(roomInfo.videoEnabled) || Boolean(roomInfo.isHost))
+      (isRandomRoom || Boolean(roomInfo.videoEnabled) || Boolean(roomInfo.isHost))
   );
   const canUseVideo =
     phase === "chatting" &&
     Boolean(roomId) &&
-    (roomInfo.type === "random" || Boolean(roomInfo.videoEnabled) || Boolean(roomInfo.isHost));
+    (isRandomRoom || Boolean(roomInfo.videoEnabled) || Boolean(roomInfo.isHost));
   const chatEntries = [
     ...messages
       .map((message) => ({
