@@ -929,6 +929,9 @@ export default function App() {
             setVideoUnread(0);
             setRoomManagementNotice("The host turned video off for this room.");
           }
+          if (!wasVideoEnabled && data.videoEnabled) {
+            setRoomManagementNotice("The host turned video on for this room. You can join the video call.");
+          }
           setRoomInfo((current) => {
             const nextParticipants = Array.isArray(data.participants)
               ? data.participants
@@ -2820,11 +2823,13 @@ export default function App() {
                               : endVideoChat()
                             : startVideo()
                         }
-                        aria-label={videoOpen ? "Leave video call" : "Start video call"}
+                        aria-label={videoOpen ? (isRandomRoom ? "Switch to chat mode" : "Leave video call") : "Start video call"}
                         aria-pressed={videoOpen}
                         title={
                           videoOpen
-                            ? "Leave video call"
+                            ? isRandomRoom
+                              ? "Switch to chat mode"
+                              : "Leave video call"
                             : roomInfo.type === "group" && !roomInfo.videoEnabled
                               ? "Enable video for this room"
                               : "Start video call"

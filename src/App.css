@@ -3737,11 +3737,9 @@ body:has(.app-layout--idle) {
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-  margin: 10px;
   overflow: hidden;
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 50% 0%, #33313f 0%, #1b1a24 52%, #111017 100%);
+  background: transparent;
   color: #f5f3fb;
   grid-area: video;
 }
