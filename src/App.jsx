@@ -931,6 +931,7 @@ export default function App() {
           }
           if (!wasVideoEnabled && data.videoEnabled) {
             setRoomManagementNotice("The host turned video on for this room. You can join the video call.");
+            setVideoActive(true);
           }
           setRoomInfo((current) => {
             const nextParticipants = Array.isArray(data.participants)
@@ -1630,7 +1631,10 @@ export default function App() {
         const nextEnabled = action === "video-on";
         roomVideoEnabledRef.current = nextEnabled;
         setRoomInfo((current) => ({ ...current, videoEnabled: nextEnabled }));
-        if (!nextEnabled) {
+        if (nextEnabled) {
+          setVideoActive(true);
+          setVideoUnread(0);
+        } else {
           setVideoActive(false);
           setVideoUnread(0);
         }
@@ -1747,7 +1751,8 @@ export default function App() {
   }
 
   const composing = composerFocused && phase === "chatting";
-  const canModerateRoom = Boolean(roomInfo.isHost || roomInfo.myCohost);
+  const isHost = Boolean(roomInfo.isHost);
+  const canModerateRoom = isHost;
   const chatLocked =
     phase === "chatting" && Boolean(roomInfo.chatLocked) && !canModerateRoom;
   const micLocked =
