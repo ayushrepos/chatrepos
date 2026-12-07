@@ -11,11 +11,11 @@ import {
 } from "../_shared/_security.js";
 
 // Host controls are one-way except co-host assignment, which can be toggled.
-const ACTIONS = new Set(["mute-all", "mute", "camera-off", "cohost-add", "cohost-remove"]);
+const ACTIONS = new Set(["mute-all", "mute", "cohost-add", "cohost-remove"]);
 
-const TARGET_ACTIONS = new Set(["mute", "camera-off", "cohost-add", "cohost-remove"]);
+const TARGET_ACTIONS = new Set(["mute", "cohost-add", "cohost-remove"]);
 
-const HOST_ONLY_ACTIONS = new Set(["cohost-add", "cohost-remove"]);
+const HOST_ONLY_ACTIONS = new Set([]);
 
 const MAX_COHOSTS = 25;
 
@@ -138,16 +138,18 @@ export async function onRequest({ request: req, env }) {
     return json({ status: action });
   }
 
-  const column = action === "mute" ? "mic_blocked" : "camera_blocked";
-  const updated = await db.execute({
-    sql: `UPDATE room_members SET ${column} = 1
-          WHERE room_id = ? AND session_id = ? AND left_at IS NULL
-          RETURNING session_id`,
-    args: [roomId, participantSessionId],
-  });
-  if (updated.rows.length === 0) {
-    return json({ error: "That participant is no longer in the room." }, { status: 404 });
+  if (action === "mute") {
+    const updated = await db.execute({
+      sql: `UPDATE room_members SET mic_blocked = 1
+            WHERE room_id = ? AND session_id = ? AND left_at IS NULL
+            RETURNING session_id`,
+      args: [roomId, participantSessionId],
+    });
+    if (updated.rows.length === 0) {
+      return json({ error: "That participant is no longer in the room." }, { status: 404 });
+    }
+    return json({ status: action });
   }
 
-  return json({ status: action });
+  return json({ error: "Invalid room control action." }, { status: 400 });
 }

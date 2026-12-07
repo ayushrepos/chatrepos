@@ -244,7 +244,7 @@ export async function onRequest({ request: req, env }) {
       }));
     }
     if ((isHost || myCohost) && snapshot.room_status === "active") {
-      if (isHost && url.searchParams.get("includeRequests") === "1") {
+      if ((isHost || myCohost) && url.searchParams.get("includeRequests") === "1") {
         const requestResult = await db.execute({
           sql: `SELECT session_id, created_at, last_seen FROM room_join_requests
                 WHERE room_id = ? AND status = 'pending'
@@ -294,6 +294,7 @@ export async function onRequest({ request: req, env }) {
         micBlocked: Number(participant.mic_blocked) === 1,
         cameraBlocked: Number(participant.camera_blocked) === 1,
         isCohost: Number(participant.is_cohost) === 1,
+        isHost: String(participant.session_id) === String(snapshot.host_session_id),
       }));
     }
 

@@ -141,20 +141,33 @@ export async function onRequest({ request: req, env }) {
     return json({ error: "A valid requester session is required." }, { status: 400 });
   }
 
+  const actorRoom = await db.execute({
+    sql: `SELECT r.host_session_id, m.is_cohost
+          FROM rooms r
+          JOIN room_members m ON m.room_id = r.id AND m.session_id = ? AND m.left_at IS NULL
+          WHERE r.id = ? AND r.room_type = 'group' AND r.status = 'active'
+          LIMIT 1`,
+    args: [sessionId, roomId],
+  });
+  const actor = actorRoom.rows[0];
+  const canManage =
+    actor &&
+    (String(actor.host_session_id) === sessionId || Number(actor.is_cohost) === 1);
+  if (!canManage) {
+    return json({ error: "Only the host or a co-host can manage join requests." }, { status: 403 });
+  }
+
   if (decision === "reject") {
-    // The host is the authenticated caller. Never trust a hostSessionId from the body.
     const result = await db.execute({
       sql: `UPDATE room_join_requests
             SET status = 'rejected', decided_at = ?
             WHERE room_id = ? AND session_id = ? AND status = 'pending'
               AND EXISTS (
                 SELECT 1 FROM rooms r
-                JOIN room_members m ON m.room_id = r.id AND m.session_id = ?
                 WHERE r.id = room_join_requests.room_id
-                  AND r.status = 'active' AND r.host_session_id = ?
-                  AND m.left_at IS NULL
+                  AND r.status = 'active' AND r.room_type = 'group'
               )`,
-      args: [Date.now(), roomId, requesterSessionId, sessionId, sessionId],
+      args: [Date.now(), roomId, requesterSessionId],
     });
     if (result.rowsAffected === 0) {
       return json(
@@ -174,17 +187,15 @@ export async function onRequest({ request: req, env }) {
                 SELECT r.id, jr.session_id, ?, ?, NULL
                 FROM room_join_requests jr
                 JOIN rooms r ON r.id = jr.room_id
-                JOIN room_members host
-                  ON host.room_id = r.id AND host.session_id = ? AND host.left_at IS NULL
                 WHERE jr.room_id = ? AND jr.session_id = ? AND jr.status = 'pending'
-                  AND r.status = 'active' AND r.host_session_id = ?
+                  AND r.status = 'active' AND r.room_type = 'group'
                 ON CONFLICT(room_id, session_id)
                 DO UPDATE SET joined_at = excluded.joined_at,
                               last_seen = excluded.last_seen,
                               disconnect_requested_at = NULL,
                               left_at = NULL
                 RETURNING session_id`,
-          args: [now, now, sessionId, roomId, requesterSessionId, sessionId],
+          args: [now, now, roomId, requesterSessionId],
         },
         {
           sql: `UPDATE room_join_requests
@@ -192,16 +203,14 @@ export async function onRequest({ request: req, env }) {
                 WHERE room_id = ? AND session_id = ? AND status = 'pending'
                   AND EXISTS (
                     SELECT 1 FROM rooms r
-                    JOIN room_members host
-                      ON host.room_id = r.id AND host.session_id = ? AND host.left_at IS NULL
                     JOIN room_members entrant
                       ON entrant.room_id = r.id
                       AND entrant.session_id = room_join_requests.session_id
                       AND entrant.left_at IS NULL
                     WHERE r.id = room_join_requests.room_id
-                      AND r.status = 'active' AND r.host_session_id = ?
+                      AND r.status = 'active' AND r.room_type = 'group'
                   )`,
-          args: [now, roomId, requesterSessionId, sessionId, sessionId],
+          args: [now, roomId, requesterSessionId],
         },
       ],
       "write"

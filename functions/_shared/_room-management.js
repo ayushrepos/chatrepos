@@ -1,14 +1,16 @@
-export async function setGroupRoomLock(db, roomId, locked, now, hostSessionId = null) {
-  const hostGuard = hostSessionId === null
+export async function setGroupRoomLock(db, roomId, locked, now, actorSessionId = null) {
+  const hostGuard = actorSessionId === null
     ? ""
-    : `AND EXISTS (
-         SELECT 1 FROM room_members
-         WHERE room_id = rooms.id AND session_id = ? AND left_at IS NULL
-       )
-       AND host_session_id = ?`;
-  const args = hostSessionId === null
+    : `AND (
+         host_session_id = ?
+         OR EXISTS (
+           SELECT 1 FROM room_members
+           WHERE room_id = rooms.id AND session_id = ? AND left_at IS NULL AND is_cohost = 1
+         )
+       )`;
+  const args = actorSessionId === null
     ? [locked ? 1 : 0, roomId]
-    : [locked ? 1 : 0, roomId, hostSessionId, hostSessionId];
+    : [locked ? 1 : 0, roomId, actorSessionId, actorSessionId];
   const statements = [
     {
       sql: `UPDATE rooms SET locked = ?
@@ -45,12 +47,12 @@ export async function setGroupRoomLock(db, roomId, locked, now, hostSessionId = 
     args: [
       roomId,
       locked ? "room_locked" : "room_unlocked",
-      hostSessionId === null ? "admin" : "member",
-      hostSessionId,
+      actorSessionId === null ? "admin" : "member",
+      actorSessionId,
       now,
       roomId,
       locked ? 1 : 0,
-      ...(hostSessionId === null ? [] : [hostSessionId, hostSessionId]),
+      ...(actorSessionId === null ? [] : [actorSessionId, actorSessionId]),
     ],
   });
   const results = await db.batch(statements, "write");
@@ -62,9 +64,9 @@ export async function kickGroupParticipant(
   roomId,
   participantSessionId,
   now,
-  hostSessionId = null
+  actorSessionId = null
 ) {
-  const hostGuard = hostSessionId === null
+  const hostGuard = actorSessionId === null
     ? ""
     : `AND EXISTS (
          SELECT 1 FROM rooms actor_room
@@ -72,12 +74,12 @@ export async function kickGroupParticipant(
            ON actor_member.room_id = actor_room.id
          WHERE actor_room.id = ? AND actor_room.room_type = 'group'
            AND actor_room.status = 'active'
-           AND actor_room.host_session_id = ?
+           AND (actor_room.host_session_id = ? OR actor_member.is_cohost = 1)
            AND actor_member.session_id = ? AND actor_member.left_at IS NULL
        )`;
-  const hostArgs = hostSessionId === null
+  const hostArgs = actorSessionId === null
     ? []
-    : [roomId, hostSessionId, hostSessionId];
+    : [roomId, actorSessionId, actorSessionId];
   const results = await db.batch(
     [
       {
@@ -87,9 +89,13 @@ export async function kickGroupParticipant(
                   SELECT 1 FROM rooms
                   WHERE id = ? AND room_type = 'group' AND status = 'active'
                 )
+                AND NOT EXISTS (
+                  SELECT 1 FROM rooms
+                  WHERE id = ? AND room_type = 'group' AND host_session_id = room_members.session_id
+                )
                 ${hostGuard}
               RETURNING session_id`,
-        args: [now, roomId, participantSessionId, roomId, ...hostArgs],
+        args: [now, roomId, participantSessionId, roomId, roomId, ...hostArgs],
       },
       {
         sql: `INSERT INTO room_events (
@@ -103,8 +109,8 @@ export async function kickGroupParticipant(
               )`,
         args: [
           roomId,
-          hostSessionId === null ? "admin" : "member",
-          hostSessionId,
+          actorSessionId === null ? "admin" : "member",
+          actorSessionId,
           participantSessionId,
           now,
           roomId,

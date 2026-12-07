@@ -5,7 +5,6 @@ import { AgeGate, LegalDocumentDialog } from "./LegalDialogs.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import {
   ArrowRightIcon,
-  CameraOffIcon,
   CheckIcon,
   CopyIcon,
   CrownIcon,
@@ -843,7 +842,8 @@ export default function App() {
                   participant.online !== previous?.online ||
                   participant.micBlocked !== previous?.micBlocked ||
                   participant.cameraBlocked !== previous?.cameraBlocked ||
-                  participant.isCohost !== previous?.isCohost
+                  participant.isCohost !== previous?.isCohost ||
+                  participant.isHost !== previous?.isHost
                 );
               });
             const nextName = data.roomName || current.name;
@@ -1023,7 +1023,8 @@ export default function App() {
   }, [messages]);
 
   const isHost = roomInfo.type === "group" && Boolean(roomInfo.isHost);
-  const canModerateRoom = isHost;
+  const isCohost = roomInfo.type === "group" && Boolean(roomInfo.myCohost);
+  const canModerateRoom = isHost || isCohost;
   const micLocked =
     phase === "chatting" &&
     !canModerateRoom &&
@@ -1419,7 +1420,7 @@ export default function App() {
   }
 
   async function decideJoinRequest(requesterSessionId, decision) {
-    if (!roomId || !roomInfo.isHost || decidingJoinRequest) return;
+    if (!roomId || !canModerateRoom || decidingJoinRequest) return;
     setDecidingJoinRequest(requesterSessionId);
     setStatusNote("");
     try {
@@ -1446,7 +1447,7 @@ export default function App() {
   }
 
   async function manageGroupRoom(action, participantSessionId = "") {
-    if (!roomId || !roomInfo.isHost || managingRoom) return;
+    if (!roomId || !canModerateRoom || managingRoom) return;
     if (
       action === "lock" &&
       !window.confirm(
@@ -1498,7 +1499,7 @@ export default function App() {
   }
 
   async function controlRoom(action, participantSessionId = "") {
-    if (roomInfo.type !== "group" || !roomId || !roomInfo.isHost || managingRoom) {
+    if (roomInfo.type !== "group" || !roomId || !canModerateRoom || managingRoom) {
       return false;
     }
     setManagingRoom(action);
@@ -1537,16 +1538,6 @@ export default function App() {
           ),
         }));
         setRoomManagementNotice("Participant muted.");
-      } else if (action === "camera-off") {
-        setRoomInfo((current) => ({
-          ...current,
-          participants: (current.participants || []).map((participant) =>
-            participant.sessionId === participantSessionId
-              ? { ...participant, cameraBlocked: true }
-              : participant
-          ),
-        }));
-        setRoomManagementNotice("Participant’s camera turned off.");
       } else if (action === "cohost-add" || action === "cohost-remove") {
         const makeCohost = action === "cohost-add";
         setRoomInfo((current) => ({
@@ -1662,8 +1653,8 @@ export default function App() {
                     {roomInfo.type === "group" && roomInfo.locked === true && (
                       <strong className="room-locked-label"> · Locked</strong>
                     )}
-                    {roomInfo.type === "group" && roomInfo.isHost &&
-                      " · You’re host"}
+                    {roomInfo.type === "group" && roomInfo.isHost && " · You’re host"}
+                    {roomInfo.type === "group" && !roomInfo.isHost && roomInfo.myCohost && " · You’re co-host"}
                   </p>
                 </div>
                 <div className="conversation-actions">
@@ -2092,10 +2083,9 @@ export default function App() {
                         <ul>
                           {roomInfo.participants.map((participant) => {
                             const isSelf = participant.sessionId === sessionId;
-                            const hasFlags =
-                              participant.micBlocked ||
-                              participant.cameraBlocked ||
-                              participant.isCohost;
+                            const showCohostFlag = Boolean(participant.isCohost);
+                            const muted = Boolean(participant.micBlocked);
+                            const canKick = !participant.isHost;
                             return (
                               <li key={participant.sessionId}>
                                 <span
@@ -2109,57 +2099,28 @@ export default function App() {
                                 />
                                 <span className="participant-name">
                                   {isSelf ? "You" : `Member ${participant.id}`}
-                                  {isSelf && <span className="participant-self-tag">host</span>}
+                                  {participant.isHost && <span className="participant-self-tag">host</span>}
                                 </span>
-                                {hasFlags && (
+                                {showCohostFlag && (
                                   <span className="participant-flags" aria-label="Participant status">
-                                    {participant.isCohost && (
-                                      <span className="participant-flag" title="Co-host">
-                                        <CrownIcon size={12} />
-                                      </span>
-                                    )}
-                                    {participant.micBlocked && (
-                                      <span className="participant-flag" title="Muted">
-                                        <MicOffIcon size={12} />
-                                      </span>
-                                    )}
-                                    {participant.cameraBlocked && (
-                                      <span className="participant-flag" title="Camera off">
-                                        <CameraOffIcon size={12} />
-                                      </span>
-                                    )}
+                                    <span className="participant-flag participant-flag--cohost" title="Co-host">
+                                      <CrownIcon size={13} />
+                                    </span>
                                   </span>
                                 )}
                                 {!isSelf && (
                                   <span className="participant-actions">
-                                    {!participant.micBlocked && (
-                                      <button
-                                        type="button"
-                                        className="participant-action"
-                                        title="Mute"
-                                        aria-label={`Mute member ${participant.id}`}
-                                        disabled={Boolean(managingRoom)}
-                                        onClick={() =>
-                                          controlRoom("mute", participant.sessionId)
-                                        }
-                                      >
-                                        <MicOffIcon size={15} />
-                                      </button>
-                                    )}
-                                    {!participant.cameraBlocked && (
-                                      <button
-                                        type="button"
-                                        className="participant-action"
-                                        title="Turn off camera"
-                                        aria-label={`Turn off camera for member ${participant.id}`}
-                                        disabled={Boolean(managingRoom)}
-                                        onClick={() =>
-                                          controlRoom("camera-off", participant.sessionId)
-                                        }
-                                      >
-                                        <CameraOffIcon size={15} />
-                                      </button>
-                                    )}
+                                    <button
+                                      type="button"
+                                      className={`participant-action participant-action--mic${muted ? " is-muted" : ""}`}
+                                      title={muted ? "Muted" : "Mute"}
+                                      aria-label={muted ? `Member ${participant.id} is muted` : `Mute member ${participant.id}`}
+                                      aria-pressed={muted}
+                                      disabled={Boolean(managingRoom) || muted}
+                                      onClick={() => controlRoom("mute", participant.sessionId)}
+                                    >
+                                      {muted ? <MicOffIcon size={16} /> : <MicIcon size={16} />}
+                                    </button>
                                     <button
                                       type="button"
                                       className={`participant-action${participant.isCohost ? " is-active" : ""}`}
@@ -2178,20 +2139,29 @@ export default function App() {
                                         )
                                       }
                                     >
-                                      <CrownIcon size={15} />
+                                      <CrownIcon size={16} />
                                     </button>
-                                    <button
-                                      type="button"
-                                      className="participant-action participant-action--danger"
-                                      title="Kick"
-                                      aria-label={`Kick member ${participant.id}`}
-                                      disabled={Boolean(managingRoom)}
-                                      onClick={() =>
-                                        manageGroupRoom("kick", participant.sessionId)
-                                      }
-                                    >
-                                      <XIcon size={15} />
-                                    </button>
+                                    {canKick && (
+                                      <button
+                                        type="button"
+                                        className="participant-action participant-action--danger"
+                                        title="Kick"
+                                        aria-label={`Kick member ${participant.id}`}
+                                        disabled={Boolean(managingRoom)}
+                                        onClick={() =>
+                                          manageGroupRoom("kick", participant.sessionId)
+                                        }
+                                      >
+                                        <XIcon size={16} />
+                                      </button>
+                                    )}
+                                  </span>
+                                )}
+                                {isSelf && muted && (
+                                  <span className="participant-flags" aria-label="Participant status">
+                                    <span className="participant-flag participant-flag--muted" title="Muted">
+                                      <MicOffIcon size={13} />
+                                    </span>
                                   </span>
                                 )}
                               </li>
@@ -2213,7 +2183,7 @@ export default function App() {
                 </section>
               )}
               {roomInfo.type === "group" &&
-                roomInfo.isHost &&
+                canModerateRoom &&
                 joinRequests.length > 0 && (
                   <section className="join-requests" aria-label="Room join requests">
                     <h3>Requests to join</h3>

@@ -64,7 +64,7 @@ export async function onRequest({ request: req, env }) {
   if (action === "lock" || action === "unlock") {
     const updated = await setGroupRoomLock(db, roomId, action === "lock", now, sessionId);
     if (!updated) {
-      return json({ error: "Only the active room host can manage this room." }, {
+      return json({ error: "Only the host or a co-host can manage this room." }, {
         status: 403,
       });
     }
@@ -80,7 +80,7 @@ export async function onRequest({ request: req, env }) {
   );
   if (!kicked) {
     return json(
-      { error: "Participant not found, or you are no longer the room host." },
+      { error: "Participant not found, or you don't have permission to remove them." },
       { status: 403 }
     );
   }
