@@ -277,11 +277,7 @@ body {
   font-weight: 560;
 }
 
-.topbar .landing-nav button:hover,
-.topbar .landing-nav a:hover {
-  background: var(--surface);
-  color: var(--text);
-}
+
 
 .theme-toggle {
   display: inline-grid;
@@ -298,10 +294,7 @@ body {
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-.theme-toggle:hover {
-  background: var(--surface-soft);
-  color: var(--text);
-}
+
 
 :root[data-theme] .theme-toggle {
   border: 0;
@@ -309,10 +302,7 @@ body {
   color: var(--text-secondary);
 }
 
-:root[data-theme] .theme-toggle:hover {
-  background: var(--surface-soft);
-  color: var(--text);
-}
+
 
 .admin-shell .admin-logout {
   border-radius: 999px;
@@ -320,9 +310,7 @@ body {
   color: var(--text);
 }
 
-.admin-shell .admin-logout:hover:not(:disabled) {
-  background: var(--surface-soft);
-}
+
 
 /* --------------------------------------------------------------------------
    Landing
@@ -422,12 +410,7 @@ body {
   color: var(--on-accent);
 }
 
-.app-shell .hero-action--primary:hover:not(:disabled),
-.app-shell .hero-actions .hero-action--primary:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--on-accent);
-  transform: none;
-}
+
 
 .app-shell .hero-action--create {
   border-color: transparent;
@@ -435,10 +418,7 @@ body {
   color: var(--text);
 }
 
-.app-shell .hero-action--create:hover {
-  background: var(--surface-card-neutral);
-  transform: none;
-}
+
 
 .app-shell .hero-action--join {
   border-color: transparent;
@@ -446,9 +426,7 @@ body {
   color: var(--text);
 }
 
-.app-shell .hero-action--join:hover {
-  background: var(--surface-card-join);
-}
+
 
 .app-shell .hero-stats {
   overflow: hidden;
@@ -496,11 +474,7 @@ body {
   color: var(--on-accent);
 }
 
-:root[data-theme] .app-shell .hero-actions .hero-action--primary:hover:not(:disabled),
-:root[data-theme] .app-shell .hero-action--primary:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--on-accent);
-}
+
 
 :root[data-theme] .app-shell .hero-action--create {
   background: var(--surface-card-neutral);
@@ -512,13 +486,9 @@ body {
   color: var(--text);
 }
 
-:root[data-theme] .app-shell .hero-action--create:hover {
-  background: var(--surface-card-neutral);
-}
 
-:root[data-theme] .app-shell .hero-action--join:hover {
-  background: var(--surface-card-join);
-}
+
+
 
 :root[data-theme] .app-shell .hero-stats > div,
 :root[data-theme] .app-shell .hero-stats > div:not(:first-child) {
@@ -581,33 +551,20 @@ body {
   border-radius: var(--radius-lg);
 }
 
-.app-shell .landing-option:hover {
-  border-color: transparent;
-  border-radius: var(--radius-lg);
-  background: var(--surface-card-random);
-  transform: none;
-  transition: none;
-}
+
 
 .app-shell .landing-option--group {
   background: var(--surface-card-group);
 }
 
-.app-shell .landing-option--group:hover {
-  background: var(--surface-card-group);
-  border-color: transparent;
-}
+
 
 .app-shell .landing-option--join {
   border-radius: var(--radius-lg);
   background: var(--surface-card-join);
 }
 
-.app-shell .landing-option--join:hover {
-  border-color: transparent;
-  border-radius: var(--radius-lg);
-  background: var(--surface-card-join);
-}
+
 
 .app-shell .landing-option-icon {
   width: 48px;
@@ -669,10 +626,7 @@ body {
   color: var(--text);
 }
 
-.app-shell .ui-button:hover:not(:disabled),
-.admin-shell .ui-button:hover:not(:disabled) {
-  background: var(--surface-soft);
-}
+
 
 .app-shell .ui-button--primary,
 .admin-shell .ui-button--primary {
@@ -681,10 +635,7 @@ body {
   color: var(--on-accent);
 }
 
-.app-shell .ui-button--primary:hover:not(:disabled),
-.admin-shell .ui-button--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
+
 
 .app-shell .ui-button--primary:disabled,
 .admin-shell .ui-button--primary:disabled {
@@ -720,9 +671,7 @@ body {
   font-weight: 620;
 }
 
-.app-shell .home-start-button:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
+
 
 .app-shell .ui-input,
 .app-shell .ui-textarea,
@@ -797,10 +746,7 @@ body {
   color: var(--on-accent);
 }
 
-.app-shell .room-join-button:hover:not(:disabled),
-.app-shell .room-create-button:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
+
 
 .app-shell .ui-badge,
 .admin-shell .ui-badge {
@@ -964,9 +910,7 @@ body {
   color: var(--text);
 }
 
-.app-shell .header-action:hover:not(:disabled) {
-  background: var(--surface-soft);
-}
+
 
 .app-shell .header-action--danger {
   border-color: transparent;
@@ -974,10 +918,7 @@ body {
   color: var(--danger);
 }
 
-.app-shell .header-action--danger:hover:not(:disabled) {
-  background: var(--danger);
-  color: #ffffff;
-}
+
 
 :root[data-theme] .app-shell .room-tools {
   border-bottom: 0;
@@ -992,7 +933,6 @@ body {
 }
 
 .app-shell .room-controls,
-.app-shell .room-host-controls,
 .app-shell .join-requests,
 .app-shell .room-roster {
   border: 0;
@@ -1006,9 +946,7 @@ body {
   color: var(--text);
 }
 
-.app-shell .room-controls-toggle:hover {
-  background: var(--surface-soft);
-}
+
 
 :root[data-theme] .app-shell .message-list {
   background: var(--background);
@@ -1082,10 +1020,7 @@ body {
   color: var(--text-secondary);
 }
 
-.app-shell .composer-icon:hover:not(:disabled) {
-  background: var(--surface-soft);
-  color: var(--accent-ink);
-}
+
 
 .app-shell .send-button {
   border-radius: 999px;
@@ -1093,9 +1028,7 @@ body {
   color: var(--on-accent);
 }
 
-.app-shell .send-button:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
+
 
 .app-shell .attachment-preview {
   border: 0;
@@ -1302,10 +1235,7 @@ body {
   color: var(--on-accent);
 }
 
-.admin-shell .admin-login form button:hover:not(:disabled),
-.admin-shell .admin-create-card button:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
+
 
 .admin-shell .admin-login form button:disabled,
 .admin-shell .admin-create-card button:disabled {
@@ -1429,123 +1359,45 @@ body {
    No hover feedback on cards or the stat numbers
    -------------------------------------------------------------------------- */
 
-.app-shell .landing-intro:hover,
-.app-shell .landing-intro:hover *,
-.app-shell .landing-options:hover *,
-.app-shell .landing-option:hover,
-.app-shell .landing-option--random:hover,
-.app-shell .landing-option--group:hover,
-.app-shell .landing-option--join:hover,
-.app-shell .feature-strip > div:hover,
-.app-shell .landing-info-section:hover,
-.app-shell .hero-stats:hover,
-.app-shell .hero-stats > div:hover,
-.admin-shell .admin-stat-card:hover,
-.admin-shell .admin-insight-card:hover,
-.admin-shell .admin-chart-card:hover {
-  transform: none;
-  box-shadow: none;
-}
 
-.app-shell .landing-option--random:hover {
-  background: var(--surface-card-random);
-}
 
-.app-shell .landing-option--group:hover {
-  background: var(--surface-card-group);
-}
 
-.app-shell .landing-option--join:hover {
-  background: var(--surface-card-join);
-}
 
-.app-shell .landing-info-section:hover {
-  background: var(--surface-card-neutral);
-}
 
-.app-shell .feature-strip > div:hover {
-  background: color-mix(in srgb, var(--surface-card-neutral) 40%, var(--surface) 60%);
-}
+
+
+
+
+
+
 
 /* --------------------------------------------------------------------------
    Hero: no hover feedback on the buttons, intro card or stats
    -------------------------------------------------------------------------- */
 
-.app-shell .hero-actions .hero-action:hover,
-.app-shell .hero-actions .hero-action:hover:not(:disabled) {
-  transform: none;
-  box-shadow: none;
-  filter: none;
-}
 
-.app-shell .hero-actions .hero-action--primary:hover:not(:disabled),
-.app-shell .hero-actions .hero-action--primary:hover {
-  background: var(--accent);
-  color: var(--on-accent);
-}
 
-.app-shell .hero-actions .hero-action--create:hover {
-  background: var(--surface-card-neutral);
-  color: var(--text);
-}
 
-.app-shell .hero-actions .hero-action--join:hover {
-  background: var(--surface-card-join);
-  color: var(--text);
-}
+
+
+
+
 
 /* --------------------------------------------------------------------------
    No card lifts, rings or tints anywhere on hover
    -------------------------------------------------------------------------- */
 
-:root[data-theme] .app-shell .landing-intro:hover,
-:root[data-theme] .app-shell .landing-option:hover,
-:root[data-theme] .app-shell .feature-strip > div:hover,
-:root[data-theme] .app-shell .landing-info-section:hover,
-:root[data-theme] .app-shell .hero-stats:hover,
-:root[data-theme] .app-shell .hero-stats > div:hover,
-:root[data-theme] .admin-shell .admin-room-card:hover,
-:root[data-theme] .admin-shell .admin-create-card:hover,
-:root[data-theme] .admin-shell .admin-login:hover,
-:root[data-theme] .admin-shell .admin-insight-card:hover,
-:root[data-theme] .admin-shell .admin-chart-card:hover {
-  border: 0;
-  box-shadow: none;
-  transform: none;
-  filter: none;
-}
 
-:root[data-theme] .admin-shell .admin-room-card:hover,
-:root[data-theme] .admin-shell .admin-login:hover {
-  background: var(--surface);
-}
 
-:root[data-theme] .admin-shell .admin-create-card:hover,
-:root[data-theme] .admin-shell .admin-insight-card:hover,
-:root[data-theme] .admin-shell .admin-chart-card:hover {
-  background: var(--surface-muted);
-}
 
-:root[data-theme] .admin-shell .admin-stat-card:not(.admin-stat-card--accent):not(.admin-stat-card--online):hover {
-  border: 0;
-  background: var(--surface-muted);
-  box-shadow: none;
-  transform: none;
-}
 
-:root[data-theme] .admin-shell .admin-stat-card--accent:hover {
-  border: 0;
-  background: var(--accent-soft);
-  box-shadow: none;
-  transform: none;
-}
 
-:root[data-theme] .admin-shell .admin-stat-card--online:hover {
-  border: 0;
-  background: var(--surface-card-join);
-  box-shadow: none;
-  transform: none;
-}
+
+
+
+
+
+
 
 /* --------------------------------------------------------------------------
    Golden liquid border around the card you were sent to

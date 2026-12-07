@@ -43,11 +43,7 @@
   transition: background-color 160ms ease, box-shadow 160ms ease;
 }
 
-.admin-logout:hover:not(:disabled) {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  box-shadow: var(--shadow-xs);
-}
+
 
 .admin-content {
   max-width: 1440px;
@@ -172,12 +168,7 @@
   transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 
-.admin-login form button:hover:not(:disabled),
-.admin-create-card button:hover:not(:disabled) {
-  background: var(--accent-hover);
-  box-shadow: var(--shadow-sm);
-  transform: translateY(-1px);
-}
+
 
 .admin-login form button:disabled,
 .admin-create-card button:disabled {
@@ -247,11 +238,7 @@
   transition: background-color 160ms ease, box-shadow 160ms ease;
 }
 
-.admin-stats-actions button:hover:not(:disabled),
-.admin-range-toggle button:hover {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
+
 
 .admin-stats-actions .admin-cleanup-button {
   border-color: transparent;
@@ -259,10 +246,7 @@
   color: var(--warning);
 }
 
-.admin-cleanup-button:hover:not(:disabled) {
-  background: var(--warning);
-  color: var(--surface);
-}
+
 
 .admin-stat-grid {
   gap: 14px;
@@ -279,11 +263,7 @@
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
-.admin-stat-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-sm);
-  transform: translateY(-2px);
-}
+
 
 .admin-stat-card > span {
   color: var(--text-secondary);
@@ -535,10 +515,7 @@
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.admin-room-card:hover {
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-sm);
-}
+
 
 .admin-room-summary {
   gap: 20px;
@@ -596,13 +573,7 @@
   transition: background-color 160ms ease, box-shadow 160ms ease;
 }
 
-.admin-room-code-actions button:hover,
-.admin-lock-button:hover,
-.admin-kick-button:hover,
-.admin-close-button:hover {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
+
 
 .admin-room-stats {
   gap: 6px;
@@ -629,10 +600,7 @@
   color: var(--danger);
 }
 
-.admin-close-button:hover:not(:disabled) {
-  background: var(--danger);
-  color: var(--surface);
-}
+
 
 .admin-participants {
   gap: 4px;
@@ -649,9 +617,7 @@
   font-size: 13px;
 }
 
-.admin-participants li:hover {
-  background: var(--surface-soft);
-}
+
 
 .admin-participants li > span:nth-child(3),
 .admin-participants time {
@@ -668,10 +634,7 @@
   color: var(--danger);
 }
 
-.admin-kick-button:hover {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
+
 
 .admin-no-participants {
   margin-top: 18px;

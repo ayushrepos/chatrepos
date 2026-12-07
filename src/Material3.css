@@ -212,11 +212,7 @@
   font-weight: 560;
 }
 
-.landing-nav button:hover,
-.landing-nav a:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 .theme-toggle {
   width: 42px;
@@ -226,11 +222,7 @@
   color: var(--accent-ink);
 }
 
-.theme-toggle:hover {
-  border-color: var(--border-strong);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
+
 
 .ui-button,
 .home-start-button,
@@ -268,10 +260,7 @@
   box-shadow: var(--shadow-xs);
 }
 
-.ui-button--primary:hover:not(:disabled) {
-  box-shadow: var(--shadow-sm);
-  transform: translateY(-1px);
-}
+
 
 .ui-icon-button {
   width: 42px;
@@ -501,12 +490,7 @@
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
-.landing-option:hover {
-  border-color: var(--border-strong);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-3px);
-}
+
 
 .landing-option-icon {
   width: 48px;
@@ -718,7 +702,6 @@
 }
 
 .room-code-card,
-.room-host-controls,
 .room-roster {
   padding: 14px 16px;
   border: 1px solid var(--border);
@@ -820,7 +803,6 @@
   color: var(--text-secondary);
 }
 
-.composer-icon:hover:not(:disabled),
 .composer-icon.is-active {
   background: var(--accent-soft);
   color: var(--accent-ink);
@@ -855,9 +837,7 @@
   border-radius: 14px;
 }
 
-.sticker-option:hover {
-  background: var(--accent-soft);
-}
+
 
 .attachment-preview {
   border-radius: 18px;

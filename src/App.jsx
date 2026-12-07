@@ -5,8 +5,10 @@ import { AgeGate, LegalDocumentDialog } from "./LegalDialogs.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import {
   ArrowRightIcon,
+  CameraOffIcon,
   CheckIcon,
   CopyIcon,
+  CrownIcon,
   EyeIcon,
   EyeOffIcon,
   ImageIcon,
@@ -14,10 +16,12 @@ import {
   ChatBubbleIcon,
   MoreIcon,
   MicIcon,
+  MicOffIcon,
   SendIcon,
   StickerIcon,
   StopIcon,
   UnlockIcon,
+  UsersIcon,
   XIcon,
 } from "./icons.jsx";
 import {
@@ -547,7 +551,7 @@ export default function App() {
           setPendingJoin(null);
           setStatusNote(
             data.locked
-              ? "This room is locked. Ask the host to unlock it."
+              ? "This room is locked and is not accepting new members."
               : "The host declined your request."
           );
         } else if (data.status === "closed") {
@@ -848,7 +852,6 @@ export default function App() {
             const nextLocked = Boolean(data.locked);
             const nextMicBlocked = Boolean(data.myMicBlocked);
             const nextCameraBlocked = Boolean(data.myCameraBlocked);
-            const nextChatLocked = Boolean(data.chatLocked);
             const nextAudioLocked = Boolean(data.audioLocked);
             const nextCohost = Boolean(data.myCohost);
 
@@ -860,7 +863,6 @@ export default function App() {
               current.locked === nextLocked &&
               Boolean(current.myMicBlocked) === nextMicBlocked &&
               Boolean(current.myCameraBlocked) === nextCameraBlocked &&
-              Boolean(current.chatLocked) === nextChatLocked &&
               Boolean(current.audioLocked) === nextAudioLocked &&
               Boolean(current.myCohost) === nextCohost &&
               !participantsChanged
@@ -877,7 +879,6 @@ export default function App() {
               locked: nextLocked,
               myMicBlocked: nextMicBlocked,
               myCameraBlocked: nextCameraBlocked,
-              chatLocked: nextChatLocked,
               audioLocked: nextAudioLocked,
               myCohost: nextCohost,
               participants: nextParticipants,
@@ -1020,6 +1021,13 @@ export default function App() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  const isHost = roomInfo.type === "group" && Boolean(roomInfo.isHost);
+  const canModerateRoom = isHost;
+  const micLocked =
+    phase === "chatting" &&
+    !canModerateRoom &&
+    (Boolean(roomInfo.myMicBlocked) || Boolean(roomInfo.audioLocked));
 
   async function uploadAttachment(blob, kind, durationMs = null) {
     if (!roomId) throw new Error("Reconnect to a room before sending media.");
@@ -1188,6 +1196,10 @@ export default function App() {
 
   async function startRecording() {
     if (recording || uploading || sending) return;
+    if (micLocked) {
+      setStatusNote("The host muted voice notes in this room.");
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setStatusNote("Voice notes are not supported in this browser.");
       return;
@@ -1469,15 +1481,15 @@ export default function App() {
       if (!res.ok) throw new Error(data.error || "Could not update room settings.");
       if (action === "lock" || action === "unlock") {
         setRoomInfo((current) => ({ ...current, locked: action === "lock" }));
+        if (action === "lock") setJoinRequests([]);
       }
       setRoomManagementNotice(
         action === "lock"
-          ? "Room locked."
+          ? "Room locked. New members can no longer join."
           : action === "unlock"
-            ? "Room unlocked."
+            ? "Room unlocked. New members can request to join."
             : `Participant ${participantSessionId.slice(0, 8)} was removed.`
       );
-      if (action === "lock") setJoinRequests([]);
     } catch (error) {
       setStatusNote(error.message || "Could not update room settings.");
     } finally {
@@ -1504,7 +1516,7 @@ export default function App() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not update room controls.");
 
-      if (action === "mute-all" || action === "audio-lock") {
+      if (action === "mute-all") {
         setRoomInfo((current) => ({
           ...current,
           audioLocked: true,
@@ -1514,53 +1526,38 @@ export default function App() {
               : { ...participant, micBlocked: true }
           ),
         }));
-        setRoomManagementNotice(
-          "Everyone was muted. Only you and co-hosts can turn mics back on."
-        );
-      } else if (action === "unmute-all" || action === "audio-unlock") {
-        setRoomInfo((current) => ({
-          ...current,
-          audioLocked: false,
-          participants: (current.participants || []).map((participant) => ({
-            ...participant,
-            micBlocked: false,
-          })),
-        }));
-        setRoomManagementNotice("Everyone can use their microphone again.");
-      } else if (action === "mute" || action === "unmute") {
-        const blocked = action === "mute";
+        setRoomManagementNotice("Everyone else was muted.");
+      } else if (action === "mute") {
         setRoomInfo((current) => ({
           ...current,
           participants: (current.participants || []).map((participant) =>
             participant.sessionId === participantSessionId
-              ? { ...participant, micBlocked: blocked }
+              ? { ...participant, micBlocked: true }
               : participant
           ),
         }));
-        setRoomManagementNotice(blocked ? "Participant muted." : "Participant unmuted.");
-      } else if (action === "camera-off" || action === "camera-on") {
-        const blocked = action === "camera-off";
+        setRoomManagementNotice("Participant muted.");
+      } else if (action === "camera-off") {
         setRoomInfo((current) => ({
           ...current,
           participants: (current.participants || []).map((participant) =>
             participant.sessionId === participantSessionId
-              ? { ...participant, cameraBlocked: blocked }
+              ? { ...participant, cameraBlocked: true }
               : participant
           ),
         }));
-        setRoomManagementNotice(
-          blocked ? "Participant’s camera turned off." : "Participant’s camera turned on."
-        );
-      } else if (action === "chat-lock" || action === "chat-unlock") {
-        const locked = action === "chat-lock";
-        setRoomInfo((current) => ({ ...current, chatLocked: locked }));
-        setRoomManagementNotice(locked ? "Chat locked." : "Chat unlocked.");
+        setRoomManagementNotice("Participant’s camera turned off.");
       } else if (action === "cohost-add" || action === "cohost-remove") {
-        setRoomManagementNotice(
-          action === "cohost-add" ? "Co-host added." : "Co-host removed."
-        );
-      } else if (action === "make-host") {
-        setRoomManagementNotice("Ownership transferred to that participant.");
+        const makeCohost = action === "cohost-add";
+        setRoomInfo((current) => ({
+          ...current,
+          participants: (current.participants || []).map((participant) =>
+            participant.sessionId === participantSessionId
+              ? { ...participant, isCohost: makeCohost }
+              : participant
+          ),
+        }));
+        setRoomManagementNotice(makeCohost ? "Co-host added." : "Co-host removed.");
       }
       return true;
     } catch (error) {
@@ -1612,10 +1609,6 @@ export default function App() {
   }
 
   const composing = composerFocused && phase === "chatting";
-  const isHost = roomInfo.type === "group" && Boolean(roomInfo.isHost);
-  const canModerateRoom = isHost;
-  const chatLocked =
-    phase === "chatting" && Boolean(roomInfo.chatLocked) && !canModerateRoom;
   const chatEntries = [
     ...messages
       .map((message) => ({
@@ -2054,202 +2047,163 @@ export default function App() {
                     </div>
                   </div>
                   {canModerateRoom && (
-                    <>
+                    <div className="room-host-bar">
+                      <div className="room-abilities" aria-label="Host controls">
+                        <button
+                          type="button"
+                          className={`room-ability${roomInfo.locked ? " is-active" : ""}`}
+                          aria-label={roomInfo.locked ? "Unlock room" : "Lock room"}
+                          title={roomInfo.locked ? "Unlock room" : "Lock room"}
+                          aria-pressed={Boolean(roomInfo.locked)}
+                          disabled={Boolean(managingRoom) || roomInfo.locked === null}
+                          onClick={() => manageGroupRoom(roomInfo.locked ? "unlock" : "lock")}
+                        >
+                          {roomInfo.locked ? <UnlockIcon size={17} /> : <LockIcon size={17} />}
+                        </button>
+                        <button
+                          type="button"
+                          className={`room-ability${roomInfo.audioLocked ? " is-active" : ""}`}
+                          aria-label={roomInfo.audioLocked ? "Everyone is muted" : "Mute everyone"}
+                          title={roomInfo.audioLocked ? "Everyone is muted" : "Mute everyone"}
+                          aria-pressed={Boolean(roomInfo.audioLocked)}
+                          disabled={Boolean(managingRoom) || Boolean(roomInfo.audioLocked)}
+                          onClick={() => controlRoom("mute-all")}
+                        >
+                          <MicOffIcon size={17} />
+                        </button>
+                      </div>
                       <button
                         type="button"
-                        className="room-controls-toggle"
+                        className={`room-participants-toggle${roomControlsOpen ? " is-open" : ""}`}
                         aria-expanded={roomControlsOpen}
-                        aria-controls="room-host-controls"
+                        aria-controls="room-roster-panel"
+                        aria-label={roomControlsOpen ? "Hide participants" : "Show participants"}
+                        title="Participants"
                         onClick={() => setRoomControlsOpen((open) => !open)}
                       >
-                        <span>Host controls &amp; participants</span>
-                        <span aria-hidden="true">{roomControlsOpen ? "−" : "+"}</span>
+                        <UsersIcon size={16} />
+                        <span className="room-participants-count">{roomInfo.participantCount || 0}</span>
                       </button>
-                      <div
-                        id="room-host-controls"
-                        className={`room-controls${roomControlsOpen ? " room-controls--open" : ""}`}
-                      >
-                        <div className="room-host-controls">
-                          <div>
-                            <h3>
-                              {roomInfo.locked ? <LockIcon size={15} /> : <UnlockIcon size={15} />}
-                              Host controls
-                            </h3>
-                            <p>
-                              {roomInfo.locked === null
-                                ? "Checking room access…"
-                                : roomInfo.locked
-                                ? "Locked · New participants cannot join."
-                                : "Open · New participants can request to join."}
-                            </p>
-                          </div>
-                          <Button
-                            className="room-lock-button"
-                            variant={roomInfo.locked ? "primary" : "secondary"}
-                            size="sm"
-                            isDisabled={Boolean(managingRoom) || roomInfo.locked === null}
-                            onPress={() => manageGroupRoom(roomInfo.locked ? "unlock" : "lock")}
-                          >
-                            {roomInfo.locked === null
-                              ? "Checking…"
-                              : managingRoom
-                              ? "Updating…"
-                              : roomInfo.locked
-                                ? <><UnlockIcon size={14} /> Unlock room</>
-                                : <><LockIcon size={14} /> Lock room</>}
-                          </Button>
-                        </div>
-                        <div className="room-host-controls">
-                          <div>
-                            <h3>
-                              <MicIcon size={15} />
-                              Audio
-                            </h3>
-                            <p>
-                              {roomInfo.audioLocked
-                                ? "Muted · Only you and co-hosts can turn microphones back on."
-                                : "Open · Participants can use their microphone."}
-                            </p>
-                          </div>
-                          <Button
-                            className="room-lock-button"
-                            variant={roomInfo.audioLocked ? "primary" : "secondary"}
-                            size="sm"
-                            isDisabled={Boolean(managingRoom)}
-                            onPress={() =>
-                              controlRoom(roomInfo.audioLocked ? "unmute-all" : "mute-all")
-                            }
-                          >
-                            {roomInfo.audioLocked ? "Unmute everyone" : "Mute everyone"}
-                          </Button>
-                        </div>
-                        <div className="room-host-controls">
-                          <div>
-                            <h3>
-                              <ChatBubbleIcon size={15} />
-                              Chat lock
-                            </h3>
-                            <p>
-                              {roomInfo.chatLocked
-                                ? "Locked · Only you and co-hosts can send messages."
-                                : "Open · Everyone can send messages."}
-                            </p>
-                          </div>
-                          <Button
-                            className="room-lock-button"
-                            variant={roomInfo.chatLocked ? "primary" : "secondary"}
-                            size="sm"
-                            isDisabled={Boolean(managingRoom)}
-                            onPress={() =>
-                              controlRoom(roomInfo.chatLocked ? "chat-unlock" : "chat-lock")
-                            }
-                          >
-                            {roomInfo.chatLocked ? "Unlock chat" : "Lock chat"}
-                          </Button>
-                        </div>
-                        <div className="room-roster">
-                          <h3>
-                            Participants <span>{roomInfo.participantCount || 0}</span>
-                          </h3>
-                          {roomInfo.participants?.length ? (
-                            <ul>
-                              {roomInfo.participants.map((participant) => (
-                                <li key={participant.sessionId}>
-                                  <span className={participant.online ? "participant-dot participant-dot--online" : "participant-dot"} />
-                                  <span>
-                                    {participant.sessionId === sessionId
-                                      ? "You (host)"
-                                      : `Member ${participant.id}`}
+                    </div>
+                  )}
+                  {canModerateRoom && roomControlsOpen && (
+                    <div id="room-roster-panel" className="room-roster">
+                      {roomInfo.participants?.length ? (
+                        <ul>
+                          {roomInfo.participants.map((participant) => {
+                            const isSelf = participant.sessionId === sessionId;
+                            const hasFlags =
+                              participant.micBlocked ||
+                              participant.cameraBlocked ||
+                              participant.isCohost;
+                            return (
+                              <li key={participant.sessionId}>
+                                <span
+                                  className={
+                                    participant.online
+                                      ? "participant-dot participant-dot--online"
+                                      : "participant-dot"
+                                  }
+                                  title={participant.online ? "Online" : "Inactive"}
+                                  aria-label={participant.online ? "Online" : "Inactive"}
+                                />
+                                <span className="participant-name">
+                                  {isSelf ? "You" : `Member ${participant.id}`}
+                                  {isSelf && <span className="participant-self-tag">host</span>}
+                                </span>
+                                {hasFlags && (
+                                  <span className="participant-flags" aria-label="Participant status">
+                                    {participant.isCohost && (
+                                      <span className="participant-flag" title="Co-host">
+                                        <CrownIcon size={12} />
+                                      </span>
+                                    )}
+                                    {participant.micBlocked && (
+                                      <span className="participant-flag" title="Muted">
+                                        <MicOffIcon size={12} />
+                                      </span>
+                                    )}
+                                    {participant.cameraBlocked && (
+                                      <span className="participant-flag" title="Camera off">
+                                        <CameraOffIcon size={12} />
+                                      </span>
+                                    )}
                                   </span>
-                                  <span>{participant.online ? "Online" : "Inactive"}</span>
-                                  {participant.micBlocked && (
-                                    <span className="participant-flag">Muted</span>
-                                  )}
-                                  {participant.cameraBlocked && (
-                                    <span className="participant-flag">Camera off</span>
-                                  )}
-                                  {participant.isCohost && (
-                                    <span className="participant-flag">Co-host</span>
-                                  )}
-                                  {roomInfo.isHost && participant.sessionId !== sessionId && (
-                                    <>
-                                      <Button
-                                        className="room-kick-button"
-                                        variant="secondary"
-                                        size="sm"
-                                        isDisabled={Boolean(managingRoom)}
-                                        onPress={() =>
-                                          controlRoom(
-                                            participant.micBlocked ? "unmute" : "mute",
-                                            participant.sessionId
-                                          )
+                                )}
+                                {!isSelf && (
+                                  <span className="participant-actions">
+                                    {!participant.micBlocked && (
+                                      <button
+                                        type="button"
+                                        className="participant-action"
+                                        title="Mute"
+                                        aria-label={`Mute member ${participant.id}`}
+                                        disabled={Boolean(managingRoom)}
+                                        onClick={() =>
+                                          controlRoom("mute", participant.sessionId)
                                         }
                                       >
-                                        {participant.micBlocked ? "Unmute" : "Mute"}
-                                      </Button>
-                                      <Button
-                                        className="room-kick-button"
-                                        variant="secondary"
-                                        size="sm"
-                                        isDisabled={Boolean(managingRoom)}
-                                        onPress={() =>
-                                          controlRoom(
-                                            participant.cameraBlocked ? "camera-on" : "camera-off",
-                                            participant.sessionId
-                                          )
+                                        <MicOffIcon size={15} />
+                                      </button>
+                                    )}
+                                    {!participant.cameraBlocked && (
+                                      <button
+                                        type="button"
+                                        className="participant-action"
+                                        title="Turn off camera"
+                                        aria-label={`Turn off camera for member ${participant.id}`}
+                                        disabled={Boolean(managingRoom)}
+                                        onClick={() =>
+                                          controlRoom("camera-off", participant.sessionId)
                                         }
                                       >
-                                        {participant.cameraBlocked ? "Camera on" : "Camera off"}
-                                      </Button>
-                                      <Button
-                                        className="room-kick-button"
-                                        variant="secondary"
-                                        size="sm"
-                                        isDisabled={Boolean(managingRoom)}
-                                        onPress={() =>
-                                          controlRoom(
-                                            participant.isCohost ? "cohost-remove" : "cohost-add",
-                                            participant.sessionId
-                                          )
-                                        }
-                                      >
-                                        {participant.isCohost ? "Remove co-host" : "Co-host"}
-                                      </Button>
-                                      <Button
-                                        className="room-kick-button"
-                                        variant="secondary"
-                                        size="sm"
-                                        isDisabled={Boolean(managingRoom)}
-                                        onPress={() =>
-                                          controlRoom("make-host", participant.sessionId)
-                                        }
-                                      >
-                                        Make host
-                                      </Button>
-                                    </>
-                                  )}
-                                  {participant.sessionId !== sessionId && (
-                                    <Button
-                                      className="room-kick-button"
-                                      variant="danger"
-                                      size="sm"
-                                      isDisabled={Boolean(managingRoom)}
-                                      onPress={() => manageGroupRoom("kick", participant.sessionId)}
+                                        <CameraOffIcon size={15} />
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      className={`participant-action${participant.isCohost ? " is-active" : ""}`}
+                                      title={participant.isCohost ? "Remove co-host" : "Make co-host"}
+                                      aria-label={
+                                        participant.isCohost
+                                          ? `Remove co-host from member ${participant.id}`
+                                          : `Make member ${participant.id} a co-host`
+                                      }
+                                      aria-pressed={Boolean(participant.isCohost)}
+                                      disabled={Boolean(managingRoom)}
+                                      onClick={() =>
+                                        controlRoom(
+                                          participant.isCohost ? "cohost-remove" : "cohost-add",
+                                          participant.sessionId
+                                        )
+                                      }
                                     >
-                                      Kick
-                                    </Button>
-                                  )}
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            roomInfo.participantCount <= 1 && (
-                              <p>No other participants yet.</p>
-                            )
-                          )}
-                        </div>
-                      </div>
-                    </>
+                                      <CrownIcon size={15} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="participant-action participant-action--danger"
+                                      title="Kick"
+                                      aria-label={`Kick member ${participant.id}`}
+                                      disabled={Boolean(managingRoom)}
+                                      onClick={() =>
+                                        manageGroupRoom("kick", participant.sessionId)
+                                      }
+                                    >
+                                      <XIcon size={15} />
+                                    </button>
+                                  </span>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        roomInfo.participantCount <= 1 && (
+                          <p className="room-roster-empty">No other participants yet.</p>
+                        )
+                      )}
+                    </div>
                   )}
                   {roomManagementNotice && (
                     <p className="room-management-notice" role="status">
@@ -2471,13 +2425,6 @@ export default function App() {
                 })}
                 <div ref={bottomRef} />
               </div>
-              {chatLocked && (
-                <div className="chat-lock-bar" role="status">
-                  <LockIcon size={16} />
-                  The host locked the chat.
-                </div>
-              )}
-              {!chatLocked && (
               <form className="message-form" onSubmit={handleSend}>
                 {pendingImage && (
                   <div className="attachment-preview">
@@ -2547,9 +2494,9 @@ export default function App() {
                         type="button"
                         className="composer-icon"
                         onClick={startRecording}
-                        aria-label="Record a voice note"
-                        title="Voice note"
-                        disabled={uploading || sending}
+                        aria-label={micLocked ? "Voice notes are muted by the host" : "Record a voice note"}
+                        title={micLocked ? "Voice notes are muted by the host" : "Voice note"}
+                        disabled={uploading || sending || micLocked}
                       >
                         <MicIcon size={20} />
                       </button>
@@ -2589,7 +2536,6 @@ export default function App() {
                 )}
                 {statusNote && <p className="send-error" role="status">{statusNote}</p>}
               </form>
-              )}
             </>
           )}
 

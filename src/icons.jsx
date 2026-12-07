@@ -137,6 +137,16 @@ export function UnlockIcon(props) {
   );
 }
 
+export function CameraOffIcon(props) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="6" width="12" height="12" rx="2.5" />
+      <path d="m15 10 6-3v10l-6-3" />
+      <path d="m3 3 18 18" />
+    </Icon>
+  );
+}
+
 export function UsersIcon(props) {
   return (
     <Icon {...props}>

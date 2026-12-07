@@ -65,7 +65,7 @@ export async function onRequest({ request: req, env }) {
     if (Number(room.locked) === 1) {
       return json(
         {
-          error: "This room is locked. Ask the host to unlock it.",
+          error: "This room is locked and is not accepting new members.",
           code: "room_locked",
         },
         { status: 409 }
@@ -175,7 +175,7 @@ export async function onRequest({ request: req, env }) {
     if (Number(room.locked) === 1) {
       return json(
         {
-          error: "This room is locked. Ask the host to unlock it.",
+          error: "This room is locked and is not accepting new members.",
           code: "room_locked",
         },
         { status: 409 }
@@ -207,7 +207,7 @@ export async function onRequest({ request: req, env }) {
       ) {
         return json(
           {
-            error: "This room is locked. Ask the host to unlock it.",
+            error: "This room is locked and is not accepting new members.",
             code: "room_locked",
           },
           { status: 409 }

@@ -10,38 +10,12 @@ import {
   tooManyRequests,
 } from "../_shared/_security.js";
 
-const ACTIONS = new Set([
-  "audio-lock",
-  "audio-unlock",
-  "chat-lock",
-  "chat-unlock",
-  "mute",
-  "unmute",
-  "mute-all",
-  "unmute-all",
-  "camera-off",
-  "camera-on",
-  "cohost-add",
-  "cohost-remove",
-  "make-host",
-]);
+// Host controls are one-way except co-host assignment, which can be toggled.
+const ACTIONS = new Set(["mute-all", "mute", "camera-off", "cohost-add", "cohost-remove"]);
 
-const TARGET_ACTIONS = new Set([
-  "mute",
-  "unmute",
-  "camera-off",
-  "camera-on",
-  "cohost-add",
-  "cohost-remove",
-  "make-host",
-]);
+const TARGET_ACTIONS = new Set(["mute", "camera-off", "cohost-add", "cohost-remove"]);
 
-// Only the room owner can hand out co-host rights or change who owns the room.
-const HOST_ONLY_ACTIONS = new Set([
-  "cohost-add",
-  "cohost-remove",
-  "make-host",
-]);
+const HOST_ONLY_ACTIONS = new Set(["cohost-add", "cohost-remove"]);
 
 const MAX_COHOSTS = 25;
 
@@ -121,7 +95,7 @@ export async function onRequest({ request: req, env }) {
     return json({ error: "Only the room host can do that." }, { status: 403 });
   }
 
-  if (action === "audio-lock" || action === "mute-all") {
+  if (action === "mute-all") {
     await db.batch(
       [
         {
@@ -139,70 +113,19 @@ export async function onRequest({ request: req, env }) {
     return json({ status: action });
   }
 
-  if (action === "audio-unlock" || action === "unmute-all") {
-    await db.batch(
-      [
-        {
-          sql: "UPDATE rooms SET audio_locked = 0 WHERE id = ? AND status = 'active'",
-          args: [roomId],
-        },
-        {
-          sql: `UPDATE room_members SET mic_blocked = 0
-                WHERE room_id = ? AND left_at IS NULL`,
-          args: [roomId],
-        },
-      ],
-      "write"
-    );
-    return json({ status: action });
-  }
-
-  if (action === "chat-lock" || action === "chat-unlock") {
-    await db.execute({
-      sql: "UPDATE rooms SET chat_locked = ? WHERE id = ? AND status = 'active'",
-      args: [action === "chat-lock" ? 1 : 0, roomId],
-    });
-    return json({ status: action });
-  }
-
-  if (action === "cohost-add") {
-    const countResult = await db.execute({
-      sql: `SELECT COUNT(*) AS count FROM room_members
-            WHERE room_id = ? AND left_at IS NULL AND is_cohost = 1`,
-      args: [roomId],
-    });
-    if (Number(countResult.rows[0]?.count || 0) >= MAX_COHOSTS) {
-      return json({ error: `A room can have at most ${MAX_COHOSTS} co-hosts.` }, {
-        status: 409,
-      });
-    }
-  }
-
-  if (action === "make-host") {
-    // Ownership moves to the new host; the previous owner stays as a co-host.
-    await db.batch(
-      [
-        {
-          sql: "UPDATE rooms SET host_session_id = ? WHERE id = ? AND status = 'active'",
-          args: [participantSessionId, roomId],
-        },
-        {
-          sql: `UPDATE room_members SET is_cohost = 1
-                WHERE room_id = ? AND session_id = ?`,
-          args: [roomId, sessionId],
-        },
-        {
-          sql: `UPDATE room_members SET is_cohost = 0
-                WHERE room_id = ? AND session_id = ?`,
-          args: [roomId, participantSessionId],
-        },
-      ],
-      "write"
-    );
-    return json({ status: "make-host" });
-  }
-
   if (action === "cohost-add" || action === "cohost-remove") {
+    if (action === "cohost-add") {
+      const countResult = await db.execute({
+        sql: `SELECT COUNT(*) AS count FROM room_members
+              WHERE room_id = ? AND left_at IS NULL AND is_cohost = 1`,
+        args: [roomId],
+      });
+      if (Number(countResult.rows[0]?.count || 0) >= MAX_COHOSTS) {
+        return json({ error: `A room can have at most ${MAX_COHOSTS} co-hosts.` }, {
+          status: 409,
+        });
+      }
+    }
     const updated = await db.execute({
       sql: `UPDATE room_members SET is_cohost = ?
             WHERE room_id = ? AND session_id = ? AND left_at IS NULL
@@ -215,13 +138,12 @@ export async function onRequest({ request: req, env }) {
     return json({ status: action });
   }
 
-  const column = action === "mute" || action === "unmute" ? "mic_blocked" : "camera_blocked";
-  const value = action === "mute" || action === "camera-off" ? 1 : 0;
+  const column = action === "mute" ? "mic_blocked" : "camera_blocked";
   const updated = await db.execute({
-    sql: `UPDATE room_members SET ${column} = ?
+    sql: `UPDATE room_members SET ${column} = 1
           WHERE room_id = ? AND session_id = ? AND left_at IS NULL
           RETURNING session_id`,
-    args: [value, roomId, participantSessionId],
+    args: [roomId, participantSessionId],
   });
   if (updated.rows.length === 0) {
     return json({ error: "That participant is no longer in the room." }, { status: 404 });

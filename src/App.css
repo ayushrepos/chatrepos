@@ -212,9 +212,7 @@ a:focus:not(:focus-visible) {
     box-shadow 0.18s var(--ease), transform 0.12s var(--ease), color 0.18s var(--ease);
 }
 
-.ui-button:hover:not(:disabled) {
-  background: var(--surface-muted);
-}
+
 
 .ui-button:active:not(:disabled) {
   transform: scale(0.98);
@@ -238,9 +236,7 @@ a:focus:not(:focus-visible) {
   color: var(--on-accent);
 }
 
-.ui-button--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
+
 
 .ui-button--primary:active:not(:disabled) {
   background: var(--accent-press);
@@ -252,9 +248,7 @@ a:focus:not(:focus-visible) {
   color: var(--text);
 }
 
-.ui-button--secondary:hover:not(:disabled) {
-  background: var(--surface-muted);
-}
+
 
 .ui-button--ghost {
   border-color: transparent;
@@ -262,10 +256,7 @@ a:focus:not(:focus-visible) {
   color: var(--text-secondary);
 }
 
-.ui-button--ghost:hover:not(:disabled) {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 .ui-button--danger {
   border-color: transparent;
@@ -273,10 +264,7 @@ a:focus:not(:focus-visible) {
   color: var(--danger);
 }
 
-.ui-button--danger:hover:not(:disabled) {
-  background: var(--danger);
-  color: #ffffff;
-}
+
 
 .ui-button--soft {
   border-color: transparent;
@@ -284,10 +272,7 @@ a:focus:not(:focus-visible) {
   color: var(--accent-ink);
 }
 
-.ui-button--soft:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--on-accent);
-}
+
 
 .ui-button--sm {
   min-height: 30px;
@@ -316,10 +301,7 @@ a:focus:not(:focus-visible) {
   color: var(--text-secondary);
 }
 
-.ui-icon-button:hover:not(:disabled) {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 .ui-input,
 .ui-textarea {
@@ -341,10 +323,7 @@ a:focus:not(:focus-visible) {
   color: var(--text-tertiary);
 }
 
-.ui-input:hover,
-.ui-textarea:hover {
-  border-color: var(--border-strong);
-}
+
 
 .ui-input:focus,
 .ui-textarea:focus {
@@ -461,11 +440,7 @@ a:focus:not(:focus-visible) {
   transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
 }
 
-.landing-nav button:hover,
-.landing-nav a:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 /* --------------------------------------------------------------------------
    Age gate and legal dialogs
@@ -851,10 +826,7 @@ a:focus:not(:focus-visible) {
   color: var(--danger);
 }
 
-.header-action--danger:hover:not(:disabled) {
-  background: var(--danger);
-  color: #ffffff;
-}
+
 
 .room-locked-label {
   color: var(--warning);
@@ -1310,12 +1282,7 @@ a:focus:not(:focus-visible) {
   border-right: 0;
 }
 
-.landing-option:hover {
-  border-color: var(--divider);
-  background: color-mix(in srgb, var(--surface) 46%, transparent);
-  box-shadow: none;
-  transform: none;
-}
+
 
 .landing-option-top {
   display: flex;
@@ -1426,10 +1393,7 @@ a:focus:not(:focus-visible) {
   transition: background-color 0.18s var(--ease), transform 0.12s var(--ease);
 }
 
-.room-join-button:hover:not(:disabled),
-.room-create-button:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
+
 
 .room-join-button:active:not(:disabled),
 .room-create-button:active:not(:disabled) {
@@ -1732,84 +1696,109 @@ a:focus:not(:focus-visible) {
   gap: 6px;
 }
 
-.room-controls-toggle {
+.room-host-bar {
   display: flex;
-  width: 100%;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 0 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-tertiary);
-  font-size: 11.5px;
-  font-weight: 520;
+  gap: 10px;
+  padding-top: 8px;
 }
 
-.room-controls-toggle:hover {
-  color: var(--text);
-}
-
-.room-controls {
-  display: none;
-  gap: 14px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.room-controls--open {
-  display: grid;
-}
-
-.room-host-controls,
-.room-roster {
-  min-width: 0;
-}
-
-.room-host-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.room-host-controls h3,
-.room-roster h3 {
+.room-abilities {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  font-weight: 620;
 }
 
-.room-roster h3 span {
+.room-ability {
   display: inline-grid;
-  min-width: 18px;
-  height: 18px;
+  width: 34px;
+  height: 34px;
   place-items: center;
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-muted);
-  color: var(--text-tertiary);
-  font-size: 10px;
-  font-weight: 600;
+  padding: 0;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.room-host-controls p,
-.room-roster > p {
+.room-ability:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.room-ability:disabled {
+  cursor: default;
+}
+
+.room-ability.is-active {
+  border-color: transparent;
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.room-ability.is-active:disabled {
+  opacity: 0.72;
+}
+
+.room-participants-toggle {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.room-participants-toggle:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.room-participants-toggle.is-open {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.room-participants-count {
+  min-width: 14px;
+  color: inherit;
+  font-size: 11px;
+  line-height: 1;
+  text-align: center;
+}
+
+.room-roster {
+  min-width: 0;
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.room-roster-empty {
   margin: 0;
+  padding: 8px 2px;
   color: var(--text-tertiary);
   font-size: 11.5px;
-  line-height: 1.45;
-}
-
-.room-lock-button {
-  align-self: flex-start;
 }
 
 .room-roster ul {
   display: flex;
-  max-height: 150px;
+  max-height: 180px;
   flex-direction: column;
-  gap: 4px;
-  margin: 9px 0 0;
+  gap: 2px;
+  margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
@@ -1817,24 +1806,90 @@ a:focus:not(:focus-visible) {
 
 .room-roster li {
   display: flex;
+  min-height: 36px;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
-  border-radius: var(--radius-xs);
-  background: var(--surface);
-  font-size: 11.5px;
+  padding: 4px 8px;
+  border-radius: 8px;
 }
 
-.room-roster li > span:nth-child(2) {
+.participant-name {
+  display: inline-flex;
+  min-width: 0;
   flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--text);
+  font-size: 12px;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.room-roster li > span:nth-child(3) {
+.participant-self-tag {
+  flex: 0 0 auto;
   color: var(--text-tertiary);
   font-size: 10.5px;
+}
+
+.participant-flags {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-tertiary);
+}
+
+.participant-flag {
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-tertiary);
+}
+
+.participant-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.participant-action {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.participant-action:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.participant-action.is-active {
+  color: var(--text);
+  background: var(--surface-muted);
+}
+
+.participant-action:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.participant-action--danger {
+  color: var(--danger);
+}
+
+.participant-action--danger:hover:not(:disabled) {
+  background: var(--danger-soft, rgba(220, 80, 80, 0.1));
+  color: var(--danger);
 }
 
 .participant-dot {
@@ -1843,17 +1898,13 @@ a:focus:not(:focus-visible) {
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--text-tertiary);
-  opacity: 0.5;
+  opacity: 0.45;
 }
 
 .participant-dot--online {
   background: var(--online);
   box-shadow: 0 0 0 3px var(--online-soft);
   opacity: 1;
-}
-
-.room-kick-button {
-  flex: 0 0 auto;
 }
 
 .room-management-notice {
@@ -2061,9 +2112,7 @@ a:focus:not(:focus-visible) {
   transition: transform 0.3s var(--ease);
 }
 
-.image-message:hover img {
-  transform: scale(1.015);
-}
+
 
 .message-row--sticker {
   gap: 2px;
@@ -2124,13 +2173,9 @@ a:focus:not(:focus-visible) {
   background: rgba(255, 255, 255, 0.22);
 }
 
-.voice-play:hover {
-  background: rgba(127, 127, 127, 0.38);
-}
 
-.message-row--mine .voice-play:hover {
-  background: rgba(255, 255, 255, 0.34);
-}
+
+
 
 .voice-track {
   position: relative;
@@ -2207,10 +2252,7 @@ a:focus:not(:focus-visible) {
   color: var(--text-tertiary);
 }
 
-.sticker-close:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 .sticker-grid {
   display: grid;
@@ -2230,10 +2272,7 @@ a:focus:not(:focus-visible) {
   transition: background-color 0.15s var(--ease), transform 0.15s var(--ease);
 }
 
-.sticker-option:hover {
-  background: var(--surface-muted);
-  transform: scale(1.16);
-}
+
 
 .sticker-option:active {
   transform: scale(0.98);
@@ -2295,9 +2334,7 @@ a:focus:not(:focus-visible) {
   color: #ffffff;
 }
 
-.lightbox-close:hover {
-  background: rgba(255, 255, 255, 0.24);
-}
+
 
 /* --------------------------------------------------------------------------
    Composer
@@ -2366,10 +2403,7 @@ a:focus:not(:focus-visible) {
   color: var(--text-secondary);
 }
 
-.attachment-remove:hover {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
+
 
 .message-composer {
   display: flex;
@@ -2408,10 +2442,7 @@ a:focus:not(:focus-visible) {
   transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
 }
 
-.composer-icon:hover:not(:disabled) {
-  background: var(--surface-muted);
-  color: var(--accent-ink);
-}
+
 
 .composer-icon.is-active {
   background: var(--accent-soft);
@@ -2432,7 +2463,6 @@ a:focus:not(:focus-visible) {
   box-shadow: none;
 }
 
-.message-input:hover,
 .message-input:focus {
   border: 0;
   box-shadow: none;
@@ -2456,9 +2486,7 @@ a:focus:not(:focus-visible) {
   transition: background-color 0.16s var(--ease), transform 0.12s var(--ease);
 }
 
-.send-button:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
+
 
 .send-button:active:not(:disabled) {
   transform: scale(0.94);
@@ -2551,10 +2579,7 @@ a:focus:not(:focus-visible) {
   transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
 }
 
-.admin-logout:hover:not(:disabled) {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 .admin-content {
   width: 100%;
@@ -2676,10 +2701,7 @@ a:focus:not(:focus-visible) {
   transition: background-color 0.18s var(--ease);
 }
 
-.admin-login form button:hover:not(:disabled),
-.admin-create-card button:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
+
 
 .admin-login form button:disabled,
 .admin-create-card button:disabled {
@@ -2865,13 +2887,7 @@ a:focus:not(:focus-visible) {
     border-color 0.16s var(--ease);
 }
 
-.admin-room-code-actions button:hover,
-.admin-lock-button:hover,
-.admin-kick-button:hover,
-.admin-close-button:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 .admin-room-code-actions button:disabled,
 .admin-lock-button:disabled,
@@ -2919,10 +2935,7 @@ a:focus:not(:focus-visible) {
   color: var(--danger);
 }
 
-.admin-close-button:hover:not(:disabled) {
-  background: var(--danger);
-  color: #ffffff;
-}
+
 
 .admin-participants {
   display: flex;
@@ -2943,9 +2956,7 @@ a:focus:not(:focus-visible) {
   font-size: 12px;
 }
 
-.admin-participants li:hover {
-  background: var(--surface-soft);
-}
+
 
 .admin-participants li > span:nth-child(2) {
   flex: 1 1 auto;
@@ -3041,11 +3052,7 @@ a:focus:not(:focus-visible) {
     border-color 0.16s var(--ease);
 }
 
-.admin-stats-actions button:hover:not(:disabled),
-.admin-range-toggle button:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 .admin-stats-actions button:disabled {
   opacity: 0.45;
@@ -3057,10 +3064,7 @@ a:focus:not(:focus-visible) {
   color: var(--warning);
 }
 
-.admin-cleanup-button:hover:not(:disabled) {
-  background: var(--warning);
-  color: #1d1d1f;
-}
+
 
 .admin-stat-grid {
   display: grid;
@@ -3211,9 +3215,7 @@ a:focus:not(:focus-visible) {
   transition: opacity 0.16s var(--ease);
 }
 
-.admin-chart-bar:hover {
-  opacity: 1;
-}
+
 
 .admin-chart-plot--online .admin-chart-bar {
   background: var(--online);
@@ -3496,9 +3498,7 @@ a:focus:not(:focus-visible) {
     border-top: 0;
   }
 
-  .landing-option:hover {
-    transform: none;
-  }
+  
 
   .landing-information {
     grid-template-columns: minmax(0, 1fr);
@@ -3526,10 +3526,6 @@ a:focus:not(:focus-visible) {
   .hero-bubble {
     max-width: 170px;
     font-size: 12.5px;
-  }
-
-  .room-controls {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .message-row {
@@ -3651,16 +3647,6 @@ a:focus:not(:focus-visible) {
   flex-direction: column;
 }
 
-.participant-flag {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--surface-muted);
-  color: var(--text-tertiary);
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
 /* --------------------------------------------------------------------------
    Home page scrolls with the document, so nothing can be clipped mid-card
    -------------------------------------------------------------------------- */
@@ -3685,20 +3671,5 @@ body:has(.app-layout--idle) {
 
 .app-shell:has(.app-layout--idle) .conversation-thread {
   flex: 0 0 auto;
-}
-/* Chat locked by the host: the composer is replaced by this notice. */
-.chat-lock-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 12px clamp(12px, 2.5vw, 20px);
-  padding: 14px 18px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
 }
 

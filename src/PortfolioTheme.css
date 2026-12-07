@@ -91,7 +91,6 @@
 }
 
 a,
-a:hover,
 a:focus,
 a:active,
 a:visited,
@@ -128,7 +127,6 @@ button {
 
 .brand,
 .topbar .landing-nav a,
-.topbar .landing-nav a:hover,
 .topbar .landing-nav a:focus-visible {
   text-decoration: none;
 }
@@ -146,9 +144,7 @@ button {
   transition: transform 0.2s ease;
 }
 
-.brand:hover .brand-mark {
-  transform: scale(1.05);
-}
+
 
 .brand-name {
   color: var(--text);
@@ -168,12 +164,10 @@ button {
 
 .topbar .landing-nav button,
 .topbar .landing-nav a,
-.topbar .landing-nav a:hover,
 .topbar .landing-nav a:focus,
 .topbar .landing-nav a:focus-visible,
 .topbar .landing-nav a:active,
 .topbar .landing-nav a:visited,
-.topbar .landing-nav button:hover,
 .topbar .landing-nav button:focus,
 .topbar .landing-nav button:focus-visible {
   text-decoration: none !important;
@@ -199,11 +193,7 @@ button {
   white-space: nowrap;
 }
 
-.topbar .landing-nav button:hover,
-.topbar .landing-nav a:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 .topbar .landing-nav button:focus-visible,
 .topbar .landing-nav a:focus-visible {
@@ -221,10 +211,7 @@ button {
   box-shadow: none;
 }
 
-.admin-shell .admin-logout:hover:not(:disabled) {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 .app-shell .home-view {
   background: var(--background);
@@ -441,19 +428,14 @@ button {
   box-shadow: 0 10px 24px -18px rgba(43, 43, 48, 0.5);
 }
 
-.app-shell .hero-action--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  transform: translateY(-1px);
-}
+
 
 .app-shell .hero-action--join {
   background: #f3f3f5;
   color: #202024;
 }
 
-.app-shell .hero-action--join:hover {
-  background: var(--surface-muted);
-}
+
 
 .app-shell .hero-action--create {
   border: 1px solid #dcd9d1;
@@ -461,10 +443,7 @@ button {
   color: var(--text);
 }
 
-.app-shell .hero-action--create:hover {
-  background: var(--surface-soft);
-  transform: translateY(-1px);
-}
+
 
 .app-shell .hero-action:focus-visible {
   outline: 2px solid #5b5b63;
@@ -478,11 +457,7 @@ button {
   color: #fff;
 }
 
-.app-shell .header-action--danger:hover:not(:disabled),
-.app-shell .ui-button--danger:hover:not(:disabled) {
-  background: var(--danger-hover);
-  color: #fff;
-}
+
 
 .app-shell .conversation-actions {
   display: flex;
@@ -497,20 +472,14 @@ button {
   color: #f6f4ee;
 }
 
-.app-shell .header-action--skip:hover:not(:disabled) {
-  background: #3e5f82;
-  color: #f6f4ee;
-}
+
 
 :root[data-theme="dark"] .app-shell .header-action--skip {
   background: #4f83b5;
   color: #0f1318;
 }
 
-:root[data-theme="dark"] .app-shell .header-action--skip:hover:not(:disabled) {
-  background: #6196c7;
-  color: #0f1318;
-}
+
 
 @media (max-width: 760px) {
   .app-shell .conversation-actions {
@@ -539,8 +508,7 @@ button {
 }
 
 .app-shell .landing-option,
-.app-shell .landing-option:last-child,
-.app-shell .landing-option:hover {
+.app-shell .landing-option:last-child {
   min-height: 0;
   gap: 18px;
   padding: 20px;
@@ -568,9 +536,7 @@ button {
   scroll-margin-block: 24px;
 }
 
-.app-shell .landing-option:hover {
-  background: color-mix(in srgb, var(--option-surface) 95%, var(--text) 5%);
-}
+
 
 .app-shell .room-scroll-cue {
   display: flex;
@@ -662,15 +628,7 @@ button {
   box-shadow: none;
 }
 
-.app-shell .landing-option .home-start-button:hover:not(:disabled),
-.app-shell .room-join-button:hover:not(:disabled),
-.app-shell .room-create-button:hover:not(:disabled),
-.admin-shell .admin-login form button:hover:not(:disabled),
-.admin-shell .admin-create-card button:hover:not(:disabled) {
-  background: var(--accent-hover);
-  box-shadow: none;
-  transform: none;
-}
+
 
 .app-shell .landing-option--random .home-start-button,
 .app-shell .hero-action--primary,
@@ -678,20 +636,14 @@ button {
   background: var(--action-blue);
 }
 
-.app-shell .landing-option--random .home-start-button:hover:not(:disabled),
-.app-shell .hero-action--primary:hover:not(:disabled),
-.app-shell .send-button:hover:not(:disabled) {
-  background: var(--action-blue-hover);
-}
+
 
 .app-shell .hero-actions .hero-action--primary {
   background: var(--accent);
   color: var(--on-accent);
 }
 
-.app-shell .hero-actions .hero-action--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
+
 
 .app-shell .landing-option--group .room-create-button,
 .app-shell .join-request-approve {
@@ -699,19 +651,14 @@ button {
   color: #fff;
 }
 
-.app-shell .landing-option--group .room-create-button:hover:not(:disabled),
-.app-shell .join-request-approve:hover:not(:disabled) {
-  background: var(--action-green-hover);
-}
+
 
 .app-shell .landing-option--join .room-join-button {
   background: var(--action-warm);
   color: #fff;
 }
 
-.app-shell .landing-option--join .room-join-button:hover:not(:disabled) {
-  background: var(--action-warm-hover);
-}
+
 
 .app-shell .room-name-input,
 .app-shell .room-code-input,
@@ -849,7 +796,6 @@ button {
 }
 
 .app-shell .room-code-card,
-.app-shell .room-host-controls,
 .app-shell .room-roster,
 .app-shell .join-requests,
 .app-shell .room-roster li,
@@ -866,14 +812,9 @@ button {
   background: var(--surface-card-random);
 }
 
-.app-shell .room-host-controls,
 .app-shell .room-roster {
   padding: 14px;
   border-radius: 10px;
-}
-
-.app-shell .room-host-controls {
-  background: var(--surface-card-group);
 }
 
 .app-shell .room-roster {
@@ -958,9 +899,7 @@ button {
   color: var(--on-accent);
 }
 
-.app-shell .send-button:hover:not(:disabled) {
-  background: var(--action-blue-hover);
-}
+
 
 .app-shell .age-gate-panel,
 .app-shell .legal-dialog {
@@ -1029,14 +968,7 @@ button {
   padding: 18px;
 }
 
-.admin-shell .admin-room-card:hover,
-.admin-shell .admin-stat-card:hover,
-.admin-shell .admin-create-card:hover {
-  border: 0;
-  background: var(--surface-card-neutral);
-  box-shadow: none;
-  transform: none;
-}
+
 
 .admin-shell .admin-login form button,
 .admin-shell .admin-create-card button,
@@ -1196,10 +1128,7 @@ button {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.theme-toggle:hover {
-  background: var(--surface-soft);
-  color: var(--text);
-}
+
 
 /* ---- Comfortable dark theme --------------------------------------------- */
 :root[data-theme="dark"] {
@@ -1276,11 +1205,7 @@ button {
   color: #14151a;
 }
 
-:root[data-theme="dark"] .app-shell .hero-actions .hero-action--primary:hover:not(:disabled),
-:root[data-theme="dark"] .app-shell .hero-action--primary:hover:not(:disabled) {
-  background: #ffffff;
-  color: #14151a;
-}
+
 
 :root[data-theme="dark"] .app-shell .hero-action--create {
   border-color: #2b2e35;
@@ -1288,18 +1213,14 @@ button {
   color: #e7e8ec;
 }
 
-:root[data-theme="dark"] .app-shell .hero-action--create:hover {
-  background: #24272d;
-}
+
 
 :root[data-theme="dark"] .app-shell .hero-action--join {
   background: #24272d;
   color: #e7e8ec;
 }
 
-:root[data-theme="dark"] .app-shell .hero-action--join:hover {
-  background: #2b2e35;
-}
+
 
 :root[data-theme="dark"] .app-shell .hero-stats > div,
 :root[data-theme="dark"] .app-shell .hero-stats > div:not(:first-child) {
@@ -1320,10 +1241,7 @@ button {
   color: #d6d8de;
 }
 
-:root[data-theme="dark"] .theme-toggle:hover {
-  background: #24272d;
-  color: #ffffff;
-}
+
 
 :root[data-theme="dark"] .hero-particles {
   opacity: 0.75;
@@ -1390,16 +1308,12 @@ button {
   transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
-.app-shell .message-row:hover .message-menu-button,
 .app-shell .message-menu-button:focus-visible,
 .app-shell .message-menu-button[aria-expanded="true"] {
   opacity: 1;
 }
 
-.app-shell .message-menu-button:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
+
 
 .app-shell .message-menu {
   position: absolute;
@@ -1459,9 +1373,7 @@ button {
   cursor: pointer;
 }
 
-.app-shell .message-menu-emoji:hover {
-  background: var(--surface-muted);
-}
+
 
 .app-shell .message-menu-item {
   padding: 8px 10px;
@@ -1475,9 +1387,7 @@ button {
   cursor: pointer;
 }
 
-.app-shell .message-menu-item:hover {
-  background: var(--surface-muted);
-}
+
 
 .app-shell .message-reactions {
   display: flex;
@@ -1508,7 +1418,6 @@ button {
 /* ---- Light mode card contrast ------------------------------------------- */
 :root[data-theme="light"] .app-shell .conversation-panel,
 :root[data-theme="light"] .app-shell .room-code-card,
-:root[data-theme="light"] .app-shell .room-host-controls,
 :root[data-theme="light"] .app-shell .room-roster,
 :root[data-theme="light"] .app-shell .join-requests,
 :root[data-theme="light"] .app-shell .age-gate-panel,
