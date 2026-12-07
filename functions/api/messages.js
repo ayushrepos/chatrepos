@@ -161,7 +161,7 @@ export async function onRequest({ request: req, env }) {
 
     const msgsRes = await db.execute({
       sql: `SELECT r.status AS room_status, r.closed_by, r.room_type, r.name,
-                   r.host_session_id, r.locked, r.user_a, r.audio_locked,
+                   r.host_session_id, r.locked, r.user_a, r.audio_locked, r.chat_locked,
                    (SELECT COUNT(*) FROM room_members
                     WHERE room_id = r.id AND left_at IS NULL) AS participant_count,
                    m.id, m.sender_id, m.body, m.created_at, m.kind AS message_kind,
@@ -185,14 +185,14 @@ export async function onRequest({ request: req, env }) {
     const isHost =
       snapshot.room_type === "group" && snapshot.host_session_id === sessionId;
 
-    // Self flags are needed by every participant so host-enforced mic and
-    // camera locks take effect even when the roster is not exposed to them.
+    // Self flags are needed by every participant so host-enforced locks take effect.
     let myMicBlocked = false;
     let myCameraBlocked = false;
     let myCohost = false;
+    let myChatBlocked = false;
     if (snapshot.room_type === "group") {
       const selfResult = await db.execute({
-        sql: `SELECT mic_blocked, camera_blocked, is_cohost FROM room_members
+        sql: `SELECT mic_blocked, camera_blocked, is_cohost, chat_blocked FROM room_members
               WHERE room_id = ? AND session_id = ? AND left_at IS NULL LIMIT 1`,
         args: [roomId, sessionId],
       });
@@ -200,6 +200,7 @@ export async function onRequest({ request: req, env }) {
       myMicBlocked = Number(selfMember?.mic_blocked) === 1;
       myCameraBlocked = Number(selfMember?.camera_blocked) === 1;
       myCohost = Number(selfMember?.is_cohost) === 1;
+      myChatBlocked = Number(selfMember?.chat_blocked) === 1;
     }
 
     const reactionsRes = await db.execute({
@@ -279,7 +280,7 @@ export async function onRequest({ request: req, env }) {
       }
 
       const participantResult = await db.execute({
-        sql: `SELECT session_id, joined_at, last_seen, mic_blocked, camera_blocked, is_cohost
+        sql: `SELECT session_id, joined_at, last_seen, mic_blocked, camera_blocked, is_cohost, chat_blocked
               FROM room_members
               WHERE room_id = ? AND left_at IS NULL
               ORDER BY joined_at ASC`,
@@ -294,6 +295,7 @@ export async function onRequest({ request: req, env }) {
         micBlocked: Number(participant.mic_blocked) === 1,
         cameraBlocked: Number(participant.camera_blocked) === 1,
         isCohost: Number(participant.is_cohost) === 1,
+        chatBlocked: Number(participant.chat_blocked) === 1,
         isHost: String(participant.session_id) === String(snapshot.host_session_id),
       }));
     }
@@ -313,7 +315,9 @@ export async function onRequest({ request: req, env }) {
       locked: Number(snapshot.locked) === 1,
       myMicBlocked,
       myCameraBlocked,
+      myChatBlocked,
       audioLocked: Number(snapshot.audio_locked) === 1,
+      chatLocked: Number(snapshot.chat_locked) === 1,
       myCohost,
       participantCount:
         snapshot.room_type === "group" ? Number(snapshot.participant_count) : null,
@@ -391,7 +395,8 @@ export async function onRequest({ request: req, env }) {
     }
 
     const lockResult = await db.execute({
-      sql: `SELECT r.audio_locked, r.host_session_id, m.mic_blocked
+      sql: `SELECT r.audio_locked, r.chat_locked, r.host_session_id,
+                   m.mic_blocked, m.chat_blocked, m.is_cohost
             FROM rooms r
             LEFT JOIN room_members m
               ON m.room_id = r.id AND m.session_id = ? AND m.left_at IS NULL
@@ -399,13 +404,23 @@ export async function onRequest({ request: req, env }) {
       args: [sessionId, roomId],
     });
     const lockRoom = lockResult.rows[0];
+    const isModerator =
+      lockRoom &&
+      (String(lockRoom.host_session_id) === sessionId || Number(lockRoom.is_cohost) === 1);
     if (
       kind === "voice" &&
       lockRoom &&
-      lockRoom.host_session_id !== sessionId &&
+      !isModerator &&
       (Number(lockRoom.audio_locked) === 1 || Number(lockRoom.mic_blocked) === 1)
     ) {
       return json({ error: "The host muted voice notes in this room." }, { status: 403 });
+    }
+    if (
+      lockRoom &&
+      !isModerator &&
+      (Number(lockRoom.chat_locked) === 1 || Number(lockRoom.chat_blocked) === 1)
+    ) {
+      return json({ error: "Chat is turned off for you in this room." }, { status: 403 });
     }
 
     // The sender is always the authenticated session, never client-supplied input.

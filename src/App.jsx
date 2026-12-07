@@ -13,6 +13,7 @@ import {
   ImageIcon,
   LockIcon,
   ChatBubbleIcon,
+  ChatOffIcon,
   MoreIcon,
   MicIcon,
   MicOffIcon,
@@ -842,6 +843,7 @@ export default function App() {
                   participant.online !== previous?.online ||
                   participant.micBlocked !== previous?.micBlocked ||
                   participant.cameraBlocked !== previous?.cameraBlocked ||
+                  participant.chatBlocked !== previous?.chatBlocked ||
                   participant.isCohost !== previous?.isCohost ||
                   participant.isHost !== previous?.isHost
                 );
@@ -852,7 +854,9 @@ export default function App() {
             const nextLocked = Boolean(data.locked);
             const nextMicBlocked = Boolean(data.myMicBlocked);
             const nextCameraBlocked = Boolean(data.myCameraBlocked);
+            const nextChatBlocked = Boolean(data.myChatBlocked);
             const nextAudioLocked = Boolean(data.audioLocked);
+            const nextChatLocked = Boolean(data.chatLocked);
             const nextCohost = Boolean(data.myCohost);
 
             if (
@@ -863,7 +867,9 @@ export default function App() {
               current.locked === nextLocked &&
               Boolean(current.myMicBlocked) === nextMicBlocked &&
               Boolean(current.myCameraBlocked) === nextCameraBlocked &&
+              Boolean(current.myChatBlocked) === nextChatBlocked &&
               Boolean(current.audioLocked) === nextAudioLocked &&
+              Boolean(current.chatLocked) === nextChatLocked &&
               Boolean(current.myCohost) === nextCohost &&
               !participantsChanged
             ) {
@@ -879,7 +885,9 @@ export default function App() {
               locked: nextLocked,
               myMicBlocked: nextMicBlocked,
               myCameraBlocked: nextCameraBlocked,
+              myChatBlocked: nextChatBlocked,
               audioLocked: nextAudioLocked,
+              chatLocked: nextChatLocked,
               myCohost: nextCohost,
               participants: nextParticipants,
             };
@@ -1029,6 +1037,10 @@ export default function App() {
     phase === "chatting" &&
     !canModerateRoom &&
     (Boolean(roomInfo.myMicBlocked) || Boolean(roomInfo.audioLocked));
+  const chatDisabled =
+    phase === "chatting" &&
+    !canModerateRoom &&
+    (Boolean(roomInfo.myChatBlocked) || Boolean(roomInfo.chatLocked));
 
   async function uploadAttachment(blob, kind, durationMs = null) {
     if (!roomId) throw new Error("Reconnect to a room before sending media.");
@@ -1137,6 +1149,10 @@ export default function App() {
   async function handleSend(event) {
     event.preventDefault();
     if (sendingRef.current || uploading) return;
+    if (chatDisabled) {
+      setStatusNote("Chat is turned off for you in this room.");
+      return;
+    }
 
     if (pendingImage) {
       const image = pendingImage;
@@ -1173,6 +1189,10 @@ export default function App() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || uploading || sending) return;
+    if (chatDisabled) {
+      setStatusNote("Chat is turned off for you in this room.");
+      return;
+    }
     setStatusNote("");
     setStickerOpen(false);
     try {
@@ -1192,6 +1212,10 @@ export default function App() {
   async function sendSticker(sticker) {
     setStickerOpen(false);
     if (!roomId || sendingRef.current) return;
+    if (chatDisabled) {
+      setStatusNote("Chat is turned off for you in this room.");
+      return;
+    }
     await sendMessagePayload({ kind: "sticker", body: sticker.emoji });
   }
 
@@ -1528,6 +1552,21 @@ export default function App() {
           ),
         }));
         setRoomManagementNotice("Everyone else was muted.");
+      } else if (action === "chat-lock" || action === "chat-unlock") {
+        const locked = action === "chat-lock";
+        setRoomInfo((current) => ({ ...current, chatLocked: locked }));
+        setRoomManagementNotice(locked ? "Chat turned off for everyone." : "Chat turned back on.");
+      } else if (action === "chat-mute" || action === "chat-unmute") {
+        const blocked = action === "chat-mute";
+        setRoomInfo((current) => ({
+          ...current,
+          participants: (current.participants || []).map((participant) =>
+            participant.sessionId === participantSessionId
+              ? { ...participant, chatBlocked: blocked }
+              : participant
+          ),
+        }));
+        setRoomManagementNotice(blocked ? "Chat turned off for participant." : "Chat turned back on for participant.");
       } else if (action === "mute") {
         setRoomInfo((current) => ({
           ...current,
@@ -2053,7 +2092,7 @@ export default function App() {
                         </button>
                         <button
                           type="button"
-                          className={`room-ability${roomInfo.audioLocked ? " is-active" : ""}`}
+                          className={`room-ability${roomInfo.audioLocked ? " is-active is-danger" : ""}`}
                           aria-label={roomInfo.audioLocked ? "Everyone is muted" : "Mute everyone"}
                           title={roomInfo.audioLocked ? "Everyone is muted" : "Mute everyone"}
                           aria-pressed={Boolean(roomInfo.audioLocked)}
@@ -2061,6 +2100,17 @@ export default function App() {
                           onClick={() => controlRoom("mute-all")}
                         >
                           <MicOffIcon size={17} />
+                        </button>
+                        <button
+                          type="button"
+                          className={`room-ability${roomInfo.chatLocked ? " is-active is-danger" : ""}`}
+                          aria-label={roomInfo.chatLocked ? "Turn chat on for everyone" : "Turn chat off for everyone"}
+                          title={roomInfo.chatLocked ? "Turn chat on for everyone" : "Turn chat off for everyone"}
+                          aria-pressed={Boolean(roomInfo.chatLocked)}
+                          disabled={Boolean(managingRoom)}
+                          onClick={() => controlRoom(roomInfo.chatLocked ? "chat-unlock" : "chat-lock")}
+                        >
+                          <ChatOffIcon size={17} />
                         </button>
                       </div>
                       <button
@@ -2120,6 +2170,26 @@ export default function App() {
                                       onClick={() => controlRoom("mute", participant.sessionId)}
                                     >
                                       {muted ? <MicOffIcon size={16} /> : <MicIcon size={16} />}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className={`participant-action${participant.chatBlocked ? " is-danger" : ""}`}
+                                      title={participant.chatBlocked ? "Turn chat on" : "Turn chat off"}
+                                      aria-label={
+                                        participant.chatBlocked
+                                          ? `Turn chat on for member ${participant.id}`
+                                          : `Turn chat off for member ${participant.id}`
+                                      }
+                                      aria-pressed={Boolean(participant.chatBlocked)}
+                                      disabled={Boolean(managingRoom)}
+                                      onClick={() =>
+                                        controlRoom(
+                                          participant.chatBlocked ? "chat-unmute" : "chat-mute",
+                                          participant.sessionId
+                                        )
+                                      }
+                                    >
+                                      <ChatOffIcon size={16} />
                                     </button>
                                     <button
                                       type="button"
@@ -2446,7 +2516,7 @@ export default function App() {
                         onClick={() => imageInputRef.current?.click()}
                         aria-label="Attach a photo"
                         title="Photo"
-                        disabled={uploading || sending}
+                        disabled={uploading || sending || chatDisabled}
                       >
                         <ImageIcon size={20} />
                       </button>
@@ -2457,6 +2527,7 @@ export default function App() {
                         aria-label="Send a sticker"
                         aria-expanded={stickerOpen}
                         title="Sticker"
+                        disabled={chatDisabled}
                       >
                         <StickerIcon size={20} />
                       </button>
@@ -2478,17 +2549,24 @@ export default function App() {
                       maxLength={1000}
                       enterKeyHint="send"
                       autoComplete="off"
-                      placeholder={pendingImage ? "Add a caption…" : "Write a message…"}
+                      placeholder={
+                        chatDisabled
+                          ? "Chat is turned off for you"
+                          : pendingImage
+                            ? "Add a caption…"
+                            : "Write a message…"
+                      }
                       value={draft}
                       onFocus={focusComposer}
                       onBlur={() => setComposerFocused(false)}
                       onChange={(event) => setDraft(event.target.value)}
+                      isDisabled={chatDisabled}
                     />
                     <Button
                       aria-label="Send message"
                       className="send-button"
                       type="submit"
-                      isDisabled={sending || uploading || (!draft.trim() && !pendingImage)}
+                      isDisabled={chatDisabled || sending || uploading || (!draft.trim() && !pendingImage)}
                     >
                       {uploading ? (
                         <span className="send-spinner" aria-hidden="true" />

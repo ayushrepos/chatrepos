@@ -1,0 +1,1 @@
+﻿ALTER TABLE room_members ADD COLUMN chat_blocked INTEGER NOT NULL DEFAULT 0;

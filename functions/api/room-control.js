@@ -10,10 +10,19 @@ import {
   tooManyRequests,
 } from "../_shared/_security.js";
 
-// Host controls are one-way except co-host assignment, which can be toggled.
-const ACTIONS = new Set(["mute-all", "mute", "cohost-add", "cohost-remove"]);
+// Host controls are one-way except co-host assignment and chat toggles.
+const ACTIONS = new Set([
+  "mute-all",
+  "mute",
+  "cohost-add",
+  "cohost-remove",
+  "chat-lock",
+  "chat-unlock",
+  "chat-mute",
+  "chat-unmute",
+]);
 
-const TARGET_ACTIONS = new Set(["mute", "cohost-add", "cohost-remove"]);
+const TARGET_ACTIONS = new Set(["mute", "cohost-add", "cohost-remove", "chat-mute", "chat-unmute"]);
 
 const HOST_ONLY_ACTIONS = new Set([]);
 
@@ -113,6 +122,14 @@ export async function onRequest({ request: req, env }) {
     return json({ status: action });
   }
 
+  if (action === "chat-lock" || action === "chat-unlock") {
+    await db.execute({
+      sql: "UPDATE rooms SET chat_locked = ? WHERE id = ? AND status = 'active'",
+      args: [action === "chat-lock" ? 1 : 0, roomId],
+    });
+    return json({ status: action });
+  }
+
   if (action === "cohost-add" || action === "cohost-remove") {
     if (action === "cohost-add") {
       const countResult = await db.execute({
@@ -144,6 +161,19 @@ export async function onRequest({ request: req, env }) {
             WHERE room_id = ? AND session_id = ? AND left_at IS NULL
             RETURNING session_id`,
       args: [roomId, participantSessionId],
+    });
+    if (updated.rows.length === 0) {
+      return json({ error: "That participant is no longer in the room." }, { status: 404 });
+    }
+    return json({ status: action });
+  }
+
+  if (action === "chat-mute" || action === "chat-unmute") {
+    const updated = await db.execute({
+      sql: `UPDATE room_members SET chat_blocked = ?
+            WHERE room_id = ? AND session_id = ? AND left_at IS NULL
+            RETURNING session_id`,
+      args: [action === "chat-mute" ? 1 : 0, roomId, participantSessionId],
     });
     if (updated.rows.length === 0) {
       return json({ error: "That participant is no longer in the room." }, { status: 404 });

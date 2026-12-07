@@ -281,6 +281,15 @@ export function ChatBubbleIcon(props) {
   );
 }
 
+export function ChatOffIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M20.5 11.5a8 8 0 0 1-8 8H7.5L3.5 22v-5.3a8 8 0 0 1 9-12.6 8 8 0 0 1 8 7.4Z" />
+      <path d="m3 3 18 18" />
+    </Icon>
+  );
+}
+
 export function CrownIcon(props) {
   return (
     <Icon {...props}>
